@@ -83,5 +83,14 @@ low-balance flag, ledger (topups / click deductions / refunds).
 not accepting), submits tx hash + amount as a top-up request. Admin verifies
 on-chain in a block explorer (amount, destination, confirmations), then
 approves — credit = **USD value at confirmation time** (volatility note).
-Future auto option (docs only, not wired): NOWPayments.
+**Auto crypto (NOWPayments IPN, wired):** `POST /ads/topup/invoice
+{advertiser,amountUsd}` creates a NOWPayments invoice; IPN webhook
+`POST /ads/topup/webhook` verifies HMAC-SHA512 signature (secret
+`NOWPAYMENTS_IPN_SECRET`, header `x-nowpayments-sig`, key-sorted JSON),
+credits USD balance on `finished/confirmed`, idempotent by `payment_id`,
+ledger entry written. Owner step: free NOWPayments account, set payout
+wallet address there, put `NOWPAYMENTS_API_KEY` + `NOWPAYMENTS_IPN_SECRET`
+into Worker secrets, set `payment.autoCrypto.enabled=true` in `../ads.json`.
+Until then invoice endpoint returns 503 and the portal button stays
+disabled ("setup pending") — manual crypto remains the fallback.
 Card checkout: placeholder only, payment setup pending.
