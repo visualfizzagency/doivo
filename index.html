@@ -30,6 +30,18 @@ table{width:100%;border-collapse:collapse;margin-top:30px;overflow:hidden}th,td{
 footer{padding:44px 0;border-top:1px solid #23234a;color:#8b8bb3;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
 select{background:#15152e;color:#fff;border:1px solid #34345e;border-radius:10px;padding:8px}
 @media(max-width:640px){.desktop{padding:28px}.composer{flex-direction:column}nav a:not(.btn){display:none}table{font-size:13px}th,td{padding:9px}}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;align-items:center}
+.search{flex:1;min-width:220px;background:#15152e;border:1px solid #34345e;border-radius:14px;padding:14px 16px;color:#fff;font-size:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fchip{padding:8px 14px;border-radius:99px;background:#15152e;border:1px solid #34345e;cursor:pointer;font-size:14px;color:#e7e7f7}
+.fchip.on{background:linear-gradient(135deg,#7c3aed,#06b6d4);border-color:transparent;font-weight:800}
+.count{color:#8b8bb3;margin-top:16px;font-size:14px}
+.model .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.model .n{color:#22d3ee;font-weight:900;white-space:nowrap}
+.terms{display:inline-block;margin-top:10px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid #34345e;color:#facc15;background:#1c1808}
+.terms.allow{color:#34d399;background:#06251b}
+@media(max-width:640px){.models{grid-template-columns:repeat(auto-fit,minmax(152px,1fr))}.model{padding:14px}.model .n{font-size:12px}.model b{font-size:15px}}
 </style></head><body>
 <div class="wrap"><nav><div class="logo">Doivo<span>.</span></div><div style="display:flex;gap:18px;align-items:center"><a href="#models">Free models</a><a href="#desktop">Desktop</a><a href="#faq">FAQ</a><a class="btn" style="padding:10px 18px" href="#try">Try free</a></div></nav></div>
 
@@ -59,10 +71,15 @@ select{background:#15152e;color:#fff;border:1px solid #34345e;border-radius:10px
 <div class="card"><div class="icon">🛡️</div><h3>You stay in control</h3><p>Risky actions always ask first. Your key stays in your browser. No card, ever, for the free plan.</p></div>
 </div></div></section>
 
-<section id="models" style="padding-top:10px"><div class="wrap"><h2>Every free model. One pool.</h2>
-<p class="lead">Doivo pools free tiers across providers through <a href="https://visualfizzagency.github.io/llmpool/" style="color:#22d3ee">LLMPool</a> — so a single provider's limit never stops you. Bring your own free key, or use the pool.</p>
+<section id="models" style="padding-top:10px"><div class="wrap"><h2>63 free providers. One pool.</h2>
+<p class="lead">Every free model API we catalogued — <b style="color:#fff">63 providers, 388 free listings</b> (checked 20 Dec 2026) — in one place, pooled through <a href="https://visualfizzagency.github.io/llmpool/" style="color:#22d3ee">LLMPool</a> so a single provider's limit never stops you.</p>
+<div class="tools"><input class="search" id="providerSearch" type="search" placeholder="Search 63 providers… e.g. Groq, Gemini, no key" aria-label="Search providers"></div>
+<div class="filters" id="providerFilters">
+<button class="fchip on" data-f="all">All 63</button><button class="fchip" data-f="no-key">No key needed</button><button class="fchip" data-f="daily">Resets daily</button><button class="fchip" data-f="monthly">Resets monthly</button><button class="fchip" data-f="starter">Starter credit</button><button class="fchip" data-f="rate">Rate limited</button><button class="fchip" data-f="allow">Terms: allow</button>
+</div>
+<p class="count" id="providerCount"></p>
 <div class="models" id="modelGrid"></div>
-<p style="color:#8b8bb3;margin-top:18px;font-size:14px">Honest note: free tiers have provider limits and quality varies. For critical work, paid Claude/Gemini can be better — Doivo also accepts your own keys (BYOK).</p>
+<p style="color:#8b8bb3;margin-top:18px;font-size:14px">Honest note: this is the full catalog we're pooling — not all 63 are live-routed on this page today. Live answers here currently need your own free OpenRouter key (stored only in your browser), or use demo mode; the shared pool backend is next. Free tiers have provider limits and quality varies; starter credits are finite bonus capacity, not permanent free. Terms flags: <b>allow</b> = terms permit this use; <b>caution / unclear / unknown / varies</b> = verify before sending private data — some free listings may train on prompts, so never send secrets to caution-flagged providers. For critical work, paid Claude/Gemini can be better — Doivo also accepts your own keys (BYOK).</p>
 </div></section>
 
 <section id="desktop"><div class="wrap"><div class="desktop">
@@ -93,8 +110,16 @@ select{background:#15152e;color:#fff;border:1px solid #34345e;border-radius:10px
 <div class="wrap"><footer><span><b style="color:#fff">Doivo.</b> Say it. It does it.</span><span><a href="https://visualfizzagency.github.io/llmpool/">LLMPool</a> · <a href="https://github.com/visualfizzagency/doivo">GitHub</a> · <a href="https://www.supportkori.com/hellomdayub">Support</a></span></footer></div>
 
 <script>
-const providers=[["OpenRouter","Free router + :free models","One key, many free models"],["Google Gemini","Free tier","Fast, multimodal"],["Groq","Free tier","Very fast Llama/Mixtral"],["Cerebras","Free tier","Fastest inference"],["Mistral","Free tier","Codestral + Mistral"],["GitHub Models","Free with GitHub","GPT/Llama/Phi access"],["Cloudflare Workers AI","Free allocation","Edge models"],["Hugging Face","Free inference","Open models"],["SambaNova","Free tier","Llama at speed"],["NVIDIA NIM","Free credits","Nemotron + Llama"],["Cohere","Trial key","Command models"],["Together AI","Free credits","Open model zoo"]];
-document.getElementById('modelGrid').innerHTML=providers.map(p=>`<div class="model"><span>${p[1]}</span><b>${p[0]}</b><p>${p[2]}</p></div>`).join('');
+const providers=[["xKiro", 39, "Resets daily", "caution"], ["BazaarLink", 32, "Resets daily", "caution"], ["HuggingChat", 24, "Resets monthly", "caution"], ["Pollinations", 24, "No key needed", "caution"], ["BluesMinds", 22, "Resets daily", "unclear"], ["DeepInfra", 22, "Starter credit", "caution"], ["Google Vertex AI", 16, "Starter credit", "caution"], ["Onomeo", 13, "Free, rate limited", "caution"], ["Kilo Gateway", 12, "Free, rate limited", "caution"], ["Cloudflare Workers AI", 9, "Resets daily", "caution"], ["Qoder", 9, "Starter credit", "caution"], ["Hyperbolic", 8, "Starter credit", "allow"], ["Nara", 8, "Resets daily", "caution"], ["Routeway", 8, "Free, rate limited", "caution"], ["AINative", 7, "Free, rate limited", "caution"], ["API Airforce", 7, "Resets daily", "caution"], ["Cohere", 6, "Resets monthly", "caution"], ["Hugging Face", 6, "Resets monthly", "caution"], ["Nscale", 6, "Starter credit", "caution"], ["Scaleway", 6, "Starter credit", "allow"], ["Aion Labs", 5, "Free, rate limited", "allow"], ["Groq", 5, "Resets daily", "caution"], ["Mistral", 5, "Resets monthly", "caution"], ["OVHcloud", 5, "No key needed", "allow"], ["SambaNova", 5, "Resets daily", "caution"], ["SEA-LION", 5, "Free, rate limited", "allow"], ["FreeModel Dev", 4, "Starter credit", "unknown"], ["Google Gemini", 4, "Free, rate limited", "caution"], ["LLM7", 4, "Resets daily", "caution"], ["Zhipu BigModel", 4, "Varies by model", "allow"], ["AgentRouter", 3, "Starter credit", "caution"], ["Agnes AI", 3, "Free, rate limited", "allow"], ["Agnes AI China", 3, "Free, rate limited", "allow"], ["AI Horde", 3, "No key needed", "allow"], ["Inference.net", 3, "Resets monthly", "caution"], ["NVIDIA", 3, "Free, rate limited", "caution"], ["OpenRouter", 3, "Resets daily", "caution"], ["PublicAI", 3, "Starter credit", "caution"], ["Requesty", 3, "Free, rate limited", "varies"], ["Cerebras", 2, "Starter credit", "caution"], ["DeepSeek", 2, "Starter credit", "allow"], ["ModelScope", 2, "Resets daily", "caution"], ["Morph", 2, "Resets monthly", "allow"], ["Reka", 2, "Resets monthly", "caution"], ["TokenHarbor", 2, "Free, rate limited", "caution"], ["Z.ai GLM", 2, "Free, rate limited", "allow"], ["Arcee AI", 1, "Resets daily", "caution"], ["Baichuan", 1, "Starter credit", "unclear"], ["Baidu", 1, "Free, rate limited", "caution"], ["Bytez", 1, "Monthly credit", "unclear"], ["Doubao", 1, "Starter credit", "unclear"], ["iFlytek Spark", 1, "No key needed", "caution"], ["Liquid", 1, "No key needed", "unknown"], ["LongCat", 1, "Starter credit", "caution"], ["MonsterAPI", 1, "Starter credit", "unclear"], ["Navy", 1, "Resets daily", "allow"], ["Nebius", 1, "Starter credit", "caution"], ["Novita", 1, "Starter credit", "caution"], ["Ollama Cloud", 1, "Free, rate limited", "unclear"], ["Predibase", 1, "Starter credit", "caution"], ["SenseNova", 1, "Starter credit", "caution"], ["StepFun", 1, "Starter credit", "allow"], ["UncloseAI", 1, "No key needed", "caution"]];
+let activeFilter='all';
+const catOf=t=>t==='No key needed'?'no-key':t==='Resets daily'?'daily':(t==='Resets monthly'||t==='Monthly credit')?'monthly':t==='Starter credit'?'starter':t==='Free, rate limited'?'rate':'varies';
+function renderProviders(){const q=document.getElementById('providerSearch').value.trim().toLowerCase();
+const list=providers.filter(p=>(activeFilter==='all'||catOf(p[2])===activeFilter||(activeFilter==='allow'&&p[3]==='allow'))&&(!q||(p[0]+' '+p[2]+' '+p[3]).toLowerCase().includes(q)));
+document.getElementById('providerCount').textContent='Showing '+list.length+' of 63 providers · 388 free listings catalogued (checked 20 Dec 2026)';
+document.getElementById('modelGrid').innerHTML=list.length?list.map(p=>`<div class="model"><div class="top"><b>${p[0]}</b><span class="n">${p[1]} model${p[1]==1?'':'s'}</span></div><p>${p[2]}</p><span class="terms ${p[3]==='allow'?'allow':''}">${p[3]==='allow'?'✓ Terms: allow':'⚠ Terms: '+p[3]}</span></div>`).join(''):'<p style="color:#a9a9c9">No provider matches — try another search.</p>';}
+document.getElementById('providerSearch').addEventListener('input',renderProviders);
+document.querySelectorAll('#providerFilters .fchip').forEach(b=>b.onclick=()=>{document.querySelectorAll('#providerFilters .fchip').forEach(x=>x.classList.remove('on'));b.classList.add('on');activeFilter=b.dataset.f;renderProviders();});
+renderProviders();
 const msgs=document.getElementById('msgs');
 function add(t,c,m){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;if(m){const s=document.createElement('div');s.className='meta';s.textContent=m;d.appendChild(s)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 function ask(el){document.getElementById('input').value=el.textContent;send()}
