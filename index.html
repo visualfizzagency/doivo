@@ -1,6 +1,29 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Doivo — The free AI agent</title>
-<meta name="description" content="Doivo is a free AI agent for chat, coding and your Windows desktop by voice. We provide the free APIs — no key needed. 38 verified free providers pooled in the background. No card.">
+<title>Doivo — Free AI Agent, No API Key Needed | doivoai.com</title>
+<meta name="description" content="Doivo is a free AI agent for chat and coding — no API key, no card. We pool 38 verified free AI providers in the background; you just chat. Free Windows desktop voice agent coming soon.">
+<link rel="canonical" href="https://doivoai.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Doivo">
+<meta property="og:title" content="Doivo — The free AI agent. Say it. It does it.">
+<meta property="og:description" content="Free AI agent for chat and coding. No API key, no card — 38 verified free providers pooled in the background.">
+<meta property="og:url" content="https://doivoai.com/">
+<meta property="og:image" content="https://doivoai.com/preview/doivo-desktop.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Doivo — Free AI Agent, No API Key Needed">
+<meta name="twitter:description" content="Chat and code with a free AI agent. No key, no card. Free desktop voice agent coming soon.">
+<meta name="twitter:image" content="https://doivoai.com/preview/doivo-desktop.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://doivoai.com/#org","name":"Doivo","url":"https://doivoai.com/","sameAs":["https://github.com/visualfizzagency/doivo"]},
+{"@type":"SoftwareApplication","name":"Doivo","url":"https://doivoai.com/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Windows (coming soon)","description":"Free AI agent for chat and coding with no API key or card required. Pools verified free AI providers in the background. A free Windows desktop voice agent is in development.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@id":"https://doivoai.com/#org"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is a free AI agent?","acceptedAnswer":{"@type":"Answer","text":"A free AI agent is an AI assistant that can plan and carry out multi-step tasks — answering questions, writing and fixing code, building projects — without charging the user. Doivo does this by pooling free AI model tiers in the background."}},
+{"@type":"Question","name":"Do I need an API key to use Doivo?","acceptedAnswer":{"@type":"Answer","text":"No. Doivo provides the APIs. Free providers are pooled server-side and no-key providers answer in the browser, so users need no API key and no credit card."}},
+{"@type":"Question","name":"Is Doivo really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Requests run on free model tiers and cost $0. One clearly labelled, dismissible sponsor slot above the chat box helps cover running costs; ads never appear inside replies."}},
+{"@type":"Question","name":"How is Doivo different from other free AI agents?","acceptedAnswer":{"@type":"Answer","text":"Doivo publishes an honest provider registry (38 verified usable free providers, dead free tiers excluded), makes no fake unlimited claim, supports every language, replying in yours, and is adding a free Windows desktop voice agent with privacy blackout and confirm-before-risky-action safety."}},
+{"@type":"Question","name":"When is Doivo Desktop ready?","acceptedAnswer":{"@type":"Answer","text":"The Windows desktop voice agent is in development and not yet released. The web agent and models catalogue are live now."}}
+]}]}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%236d28d9'/><circle cx='50' cy='50' r='18' fill='white'/></svg>">
 <style>
 *{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;background:#fff;line-height:1.6}
@@ -34,7 +57,7 @@ details{border-bottom:1px solid #e5e7eb;padding:18px 0}summary{font-weight:800;c
 </style></head><body><div class="wrap">
 <nav><a class="logo" href="#">doivo<span>.</span></a><div class="links"><a href="#action">In action</a><a href="#how">How it works</a><a href="#editor">Editor & API</a><a href="#models">Models</a><a href="#desktop">Desktop</a><a href="#free">Why free</a><a href="advertise.html">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></nav>
 
-<header class="hero"><span class="pill">Free forever · No card · Bangla + English</span>
+<header class="hero"><span class="pill">Free forever · No card · Every language</span>
 <h1>The free AI agent.<br><em>Say it. It does it.</em></h1>
 <p class="sub">Ask a question, build a project, fix code — or talk to your Windows PC and watch it click and type for you. <b>We provide the free APIs. No key needed.</b> All models are pooled in the background — you just chat.</p>
 
@@ -49,7 +72,7 @@ details{border-bottom:1px solid #e5e7eb;padding:18px 0}summary{font-weight:800;c
 <button class="btn g" id="authToggle" type="button">Already have an account? Log in</button></p>
 <p class="meta" id="authMsg"></p></form></div>
 <div class="chat" id="chat">
-<div class="chathead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><b>Doivo agent</b><span>· Free · $0 · no key needed</span><span style="margin-left:auto"><details style="display:inline"><summary style="cursor:pointer;font-size:12px">Advanced: own key</summary><input id="key" type="password" placeholder="Optional OpenRouter key" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"></details></span></div>
+<div class="chathead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><b>Doivo agent</b><span>· Free · $0 · no key needed</span><span style="margin-left:auto"><details style="display:inline"><summary style="cursor:pointer;font-size:12px">Settings</summary><span style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="setName" placeholder="Assistant name (Doivo)" maxlength="40" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"><select id="setLang" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"><option value="auto">Language: auto (yours)</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select><button class="btn g" id="clearChat" type="button">Clear history</button></span></details> <details style="display:inline"><summary style="cursor:pointer;font-size:12px">Advanced: own key</summary><input id="key" type="password" placeholder="Optional OpenRouter key" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"></details></span></div>
 <div class="msgs" id="msgs"><div class="msg ai">Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.<div class="meta">Free · we provide the APIs · no key needed</div></div></div>
 <div class="sponsor" id="sponsor"><span><b>Sponsored</b> · <span id="adBody">LLMPool — every free model, one pool. <a id="adLink" href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><b>Try it free →</b></a></span></span><button id="adDismiss" aria-label="Dismiss sponsored ad">✕</button></div>
 <form class="composer" id="form"><input id="input" placeholder="What do you want to build?" autocomplete="off"><button class="btn v">Send →</button></form>
@@ -79,7 +102,7 @@ const client = new OpenAI({
   apiKey: "free", // gateway holds provider keys server-side
 });</code></div>
 <div class="grid"><div class="card"><h3>No daily cap games</h3><p>Free models rotate as capacity changes. If one provider is busy, the pool tries the next free one.</p></div>
-<div class="card"><h3>Model on every reply</h3><p>You always see which model answered and what it cost: $0.</p></div>
+<div class="card"><h3>Honest provider registry</h3><p>Every provider, quota and status is published in providers.json — dead free tiers excluded, not padded.</p></div>
 <div class="card"><h3>We provide the keys</h3><p>Gemini, Groq, OpenRouter, NVIDIA, Zhipu and 25 more free providers are pooled in the background with our server-side keys. You see no key, you just chat. Optional: add your own key under Advanced.</p></div></div></section>
 
 <section id="models"><h2>Every working free API. One pool.</h2><p class="lead"><b>We provide the free APIs. No key needed.</b> Honest count, verified 20 Dec 2026: <b>3 providers live today with no key at all</b> (Kilo Gateway, Pollinations, AI Horde — the chat above uses them right now), <b>30 more ready with our server-side keys</b> in the gateway, <b>5 catalogue-only</b> (embeddings or unusable anonymous quotas). 38 verified usable providers total — dead free tiers (Mistral, GitHub Models, Together, DeepSeek, Moonshot, xAI Grok…) are excluded, not padded. Full registry: <a href="providers.json"><b>providers.json</b></a>.</p>
@@ -91,17 +114,26 @@ const client = new OpenAI({
 
 <section class="dark" id="desktop" style="border-radius:28px;padding-left:28px;padding-right:28px"><span class="pill">Free · Windows first · Coming soon</span>
 <h2 style="margin-top:16px">Doivo Desktop — talk to your computer.</h2>
-<p class="lead">A free voice agent in the style of Skydive: say what you want in Bangla, Banglish or English, and it clicks and types in the apps you already have — while you watch. Same free pool brain — download, install, pair, and it remote-controls your PC. No key hunt, ever.</p>
+<p class="lead">A free voice agent in the style of Skydive: say what you want in <b>any language</b> — Bangla, Banglish, English, Hindi, Spanish, Arabic and more — and it clicks and types in the apps you already have, while you watch. It understands every language and replies in yours. Same free pool brain — download, install, pair, and it remote-controls your PC. No key hunt, ever. <b>Name your assistant anything you like</b> — Doivo by default, your own name and wake phrase if you prefer.</p>
 <div class="grid">
 <div class="card"><h3>🎙 Voice control</h3><p>Tap a shortcut and speak, or type. Instant commands run offline in under 300ms.</p></div>
 <div class="card"><h3>🖱 Clicks & types</h3><p>It sees your screen, moves its own cursor, and verifies each step before moving on.</p></div>
 <div class="card"><h3>🧩 Skill packs</h3><p>Install a skill for Photoshop, Excel, files or uploads — output gets better, steps get shorter.</p></div>
 <div class="card"><h3>🛡 You stay in control</h3><p>Delete, send and pay always wait for your click. Touch the mouse to pause, Esc twice to stop.</p></div>
 <div class="card"><h3>🔒 Privacy blackout</h3><p>Banking and password apps are never captured. Your screen stays yours.</p></div>
-<div class="card"><h3>🇧🇩 Bangla first</h3><p>“ফাইলটা PDF করে পাঠাও” — understood, done, and answered in Bangla.</p></div>
+<div class="card"><h3>🌍 Every language</h3><p>“ফাইলটা PDF করে পাঠাও” — understood, done, and answered in your language, whatever it is.</p></div>
+<div class="card"><h3>✏️ Your name for it</h3><p>Rename the assistant and its wake phrase anytime — “Hey Doivo”, or any name you choose.</p></div>
 </div>
+<div style="overflow:auto;margin-top:24px;border:1px solid rgba(255,255,255,.15);border-radius:16px"><table><thead><tr><th></th><th>Skydive</th><th>Doivo Desktop</th></tr></thead><tbody>
+<tr><td>Price</td><td>$100+/month</td><td><b>Free, no card</b></td></tr>
+<tr><td>Weekly limit</td><td>5–25 hours, shared</td><td>No hour cap</td></tr>
+<tr><td>Platform</td><td>Mac only</td><td>Windows-first</td></tr>
+<tr><td>Screen privacy</td><td>Live video to cloud</td><td>Local-first + blackout</td></tr>
+<tr><td>Languages</td><td>Not published</td><td>Every language</td></tr>
+<tr><td>Assistant name</td><td>Fixed</td><td>Yours to choose</td></tr>
+</tbody></table></div>
 <div class="demo" style="margin-top:26px"><code>you ›  Excel file ta khule total ber koro
-doivo › Opening file… reading sheet… total = ৳48,250
+doivo › Opening file… reading sheet… total = 48,250
   ✓ Done in 4 steps · model: free pool · cost: $0.00</code></div>
 <p style="margin-top:22px"><a class="btn v" href="https://github.com/visualfizzagency/doivo">Join the Desktop waitlist on GitHub →</a></p></section>
 
@@ -112,6 +144,9 @@ doivo › Opening file… reading sheet… total = ৳48,250
 </div><p style="margin-top:20px"><a class="btn g" href="https://www.supportkori.com/hellomdayub">Support Doivo on SupportKori</a> <a class="btn g" href="#models">Browse models</a></p></section>
 
 <section><h2>Questions</h2>
+<details><summary>What is a free AI agent?</summary><p>A free AI agent is an AI assistant that plans and carries out multi-step tasks — answering questions, writing and fixing code, building projects — without charging you. Doivo does it by pooling free AI model tiers in the background.</p></details>
+<details><summary>Do I need an API key to use Doivo?</summary><p>No. We provide the APIs: free providers are pooled server-side and no-key providers answer right in your browser. No API key, no credit card — you just chat.</p></details>
+<details><summary>How is Doivo different from other free AI agents?</summary><p>An honest, published provider registry (38 verified usable free providers; dead tiers excluded), no fake “unlimited” claim, every language, replying in yours, and a free Windows desktop voice agent in development with privacy blackout and confirm-before-risky-action safety.</p></details>
 <details><summary>Is Doivo really free?</summary><p>Yes. We provide the free APIs — pooled in the background with our server-side keys, plus no-key providers live today. You give no key and no card. One sponsor slot and SupportKori help cover running costs.</p></details>
 <details><summary>Do I need a credit card?</summary><p>No. No card, ever, for the free agent.</p></details>
 <details><summary>What about my data?</summary><p>Prompts go to the free provider that answers. Providers whose terms may train on prompts are flagged, and private mode excludes them. Never paste secrets into any free AI.</p></details>
@@ -129,7 +164,7 @@ function render(){const s=q.value.toLowerCase(),t=f.value;let n=0;rows.innerHTML
 q.oninput=render;f.onchange=render;render();
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key');
 key.value=localStorage.getItem('doivo_key')||'';
-const history=[{role:'system',content:'You are Doivo, a free AI agent. Answer helpfully and concisely in the user language (Bangla/Banglish/English).'}];
+const history=[{role:'system',content:'You are Doivo, a free AI agent. You understand every language. Answer helpfully and concisely in the same language the user wrote in (Bangla, Banglish, English, Hindi, Spanish, Arabic, or any other).'}];
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
 function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('span');b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 async function openAICompat(url,model,headers,onToken){
@@ -150,7 +185,7 @@ async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, s
     const s=await(await fetch('https://aihorde.net/api/v2/generate/text/status/'+id)).json();
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
-form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});
+form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});if(window.__saveData)__saveData();
 const wait=add('Thinking…','ai');const body=wait.querySelector('span');
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 const lanes=[];
@@ -160,7 +195,7 @@ lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations
 lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
 for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
-  body.textContent=text;history.push({role:'assistant',content:text});
+  body.textContent=text;history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);return;}
 catch(err){lastErr=name+': '+err.message}}
 body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
@@ -200,7 +235,7 @@ document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();
   if(!r.ok)throw new Error(j.error||r.status);
   if(authMode==='register'){msg.textContent=j.note||'Account created — check your email to verify, then log in.';showAuth('login');}
   else{localStorage.setItem('doivo_session',j.token);localStorage.setItem('doivo_user',JSON.stringify(j.user));
-    AUTH_USER=j.user;renderAuth();document.getElementById('authPanel').style.display='none';}
+    AUTH_USER=j.user;renderAuth();if(window.__loadData)__loadData();document.getElementById('authPanel').style.display='none';}
  }catch(err){msg.textContent=err.message;}};
 (async()=>{try{const c=await(await fetch('ads.json')).json();GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');}catch(e){}
  renderAuth();
@@ -216,6 +251,40 @@ const _origSubmit=form.onsubmit;
 form.onsubmit=e=>{if(GW&&!AUTH_USER){e.preventDefault();showAuth('register');
   document.getElementById('authMsg').textContent='Create a free account and verify your email to chat.';return;}
   return _origSubmit(e);};
+// --- Per-account saved data: chat history, settings, custom assistant
+// name, language. localStorage per user until gateway deploys; then
+// synced to gateway KV (/me/data) on login and after every change.
+let SETTINGS={assistantName:'Doivo',language:'auto'};
+const dataKey=()=>'doivo_data_'+(AUTH_USER?AUTH_USER.email:'guest');
+function collectData(){return{history:history.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,updatedAt:new Date().toISOString()};}
+async function saveData(){const d=collectData();
+ try{localStorage.setItem(dataKey(),JSON.stringify(d))}catch(e){}
+ const tok=localStorage.getItem('doivo_session');
+ if(GW&&AUTH_USER&&tok){try{await fetch(GW+'/me/data',{method:'PUT',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(d)})}catch(e){}}}
+function applyData(d){if(!d)return;
+ SETTINGS={assistantName:d.settings?.assistantName||'Doivo',language:d.settings?.language||'auto'};
+ document.getElementById('setName').value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
+ document.getElementById('setLang').value=SETTINGS.language;
+ history.length=1;
+ history[0].content='You are '+SETTINGS.assistantName+', a free AI agent. You understand every language. Answer helpfully and concisely in '+(SETTINGS.language==='auto'?'the same language the user wrote in':'the user language, preferring '+SETTINGS.language)+' (Bangla, Banglish, English, Hindi, Spanish, Arabic, or any other). Never claim to be made by another company.';
+ msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());
+ for(const m of(d.history||[])){history.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}}
+async function loadData(){let local=null;
+ try{local=JSON.parse(localStorage.getItem(dataKey())||'null')}catch(e){}
+ if(local)applyData(local);
+ const tok=localStorage.getItem('doivo_session');
+ if(GW&&AUTH_USER&&tok){try{const r=await fetch(GW+'/me/data',{headers:{Authorization:'Bearer '+tok}});
+   if(r.ok){const j=await r.json();
+     if(j.data&&(!local||(j.data.updatedAt||'')>(local.updatedAt||''))){applyData(j.data);
+       try{localStorage.setItem(dataKey(),JSON.stringify(j.data))}catch(e){}}
+     else if(local)saveData();}}catch(e){}}}
+document.getElementById('setName').onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
+document.getElementById('setLang').onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
+document.getElementById('clearChat').onclick=()=>{history.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
+const _submitSave=form.onsubmit;
+form.onsubmit=async e=>{const r=_submitSave(e);setTimeout(saveData,1500);return r;};
+window.__saveData=saveData;window.__loadData=loadData;loadData();
 // --- Custom ads: one dismissible Sponsored slot above the composer, never in replies.
 (async()=>{const slot=document.getElementById('sponsor');if(!slot)return;
  if(sessionStorage.getItem('doivo_ad_dismissed')){slot.remove();return;}

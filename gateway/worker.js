@@ -150,6 +150,26 @@ async function handleAuth(req,env,u){
     return json({ok:true,user:{email:payload.sub,name:payload.name||'',verified:true}});}
   if(u.pathname==='/auth/logout'&&req.method==='POST')
     return json({ok:true,note:'client discards session token'});
+  // Per-account saved data: chat history, settings, custom assistant name,
+  // language. Stored in AUTH_KV under data:<email>; JWT required.
+  if(u.pathname==='/me/data'&&(req.method==='GET'||req.method==='PUT')){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    const key='data:'+payload.sub;
+    if(req.method==='GET'){
+      const raw=await kvGet(env,key);
+      return json({ok:true,data:raw?JSON.parse(raw):{history:[],settings:{assistantName:'Doivo',language:'auto'}}});}
+    const data=await req.json().catch(()=>null);
+    if(!data||typeof data!=='object')return json({error:'JSON body required'},400);
+    const clean={history:Array.isArray(data.history)?data.history.slice(-200)
+        .filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')
+        .map(m=>({role:m.role,content:m.content.slice(0,8000)})):[],
+      settings:{assistantName:String(data.settings?.assistantName||'Doivo').slice(0,40),
+        language:String(data.settings?.language||'auto').slice(0,20)},
+      updatedAt:new Date().toISOString()};
+    if(JSON.stringify(clean).length>500000)return json({error:'data too large'},413);
+    await kvPut(env,key,JSON.stringify(clean));
+    return json({ok:true,saved:true,updatedAt:clean.updatedAt});}
   return json({error:'not found'},404);}
 
 // --- Advertiser prepaid credit wallet (USD). Top-up -> admin approves ->
@@ -298,7 +318,7 @@ export default { async fetch(req,env){
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
-  if(u.pathname.startsWith("/auth/")) return handleAuth(req,env,u);
+  if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return handleAuth(req,env,u);
   if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
