@@ -465,3 +465,7 @@ body{overflow-x:hidden}
 .composer2{flex:none;margin-top:12px}
 .side{overflow-y:auto;min-height:0}
 @media(max-width:760px){.app{height:72vh;min-height:480px}}
+.hero,.page-hero{text-align:center}
+.hero h1,.page-hero h1{text-align:center;margin-left:auto;margin-right:auto}
+.hero h1 em,.page-hero h1 em{display:block;text-align:center}
+.hero .sub,.page-hero .sub{text-align:center;margin-left:auto;margin-right:auto}
