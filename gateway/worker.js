@@ -40,8 +40,31 @@ const PROVIDERS = [
  ["pollinations","https://text.pollinations.ai","openai-fast",null], // POST /openai
 ];
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
-const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Content-Type,Authorization","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};
-const json = (o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...cors,"Content-Type":"application/json"}});
+const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
+const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","http://localhost:8000","http://127.0.0.1:8000"];
+function corsFor(req){ const o=req.headers.get("Origin")||"";
+  return {"Access-Control-Allow-Origin":ALLOWED_ORIGINS.includes(o)?o:ALLOWED_ORIGINS[0],
+  "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Vary":"Origin"}; }
+let CORS={};
+const json = (o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,"Content-Type":"application/json"}});
+function hasValidToken(req,env){ const toks=(env.DOIVO_ACCESS_TOKENS||"").split(",").map(s=>s.trim()).filter(Boolean);
+  if(!toks.length) return false; // safe default: keyed pool OFF until owner sets tokens
+  const given=(req.headers.get("X-Doivo-Token")||(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")).trim();
+  return given.length>0 && toks.includes(given); }
+async function adBump(env,campaign,type){ const day=new Date().toISOString().slice(0,10);
+  const k=`ad:${campaign}:${day}:${type}`;
+  if(env.ADS_KV){ const cur=parseInt(await env.ADS_KV.get(k)||"0",10); await env.ADS_KV.put(k,String(cur+1)); }
+  else adMem.set(k,(adMem.get(k)||0)+1); }
+async function adStats(env,campaign,from,to){ const days=[]; let d=new Date(from+"T00:00:00Z"); const end=new Date(to+"T00:00:00Z");
+  while(d<=end && days.length<=92){ const day=d.toISOString().slice(0,10); let imp=0,clk=0;
+    if(env.ADS_KV){ imp=parseInt(await env.ADS_KV.get(`ad:${campaign}:${day}:impression`)||"0",10);
+      clk=parseInt(await env.ADS_KV.get(`ad:${campaign}:${day}:click`)||"0",10); }
+    else { imp=adMem.get(`ad:${campaign}:${day}:impression`)||0; clk=adMem.get(`ad:${campaign}:${day}:click`)||0; }
+    days.push({date:day,impressions:imp,clicks:clk,ctr:imp?+(100*clk/imp).toFixed(2):0});
+    d=new Date(d.getTime()+86400000); }
+  const ti=days.reduce((a,x)=>a+x.impressions,0), tc=days.reduce((a,x)=>a+x.clicks,0);
+  return {campaign,from,to,storage:env.ADS_KV?"kv":"memory (bind ADS_KV for persistence)",
+    totals:{impressions:ti,clicks:tc,ctr:ti?+(100*tc/ti).toFixed(2):0},days}; }
 function keys(env,name){return name&&env[name]?env[name].split(",").map(s=>s.trim()).filter(Boolean):[]}
 function pickKey(env,name){
   const ks=keys(env,name); if(!ks.length) return null;
@@ -69,16 +92,33 @@ async function tryProvider(env,p,body){
     if(!r.ok) continue;
     const j=await r.json().catch(()=>null);
     const content=j?.choices?.[0]?.message?.content;
-    if(content){ j.provider=id; j.cost=0; return j; }
+    if(content){ j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
   }
   return null;
 }
 export default { async fetch(req,env){
-  if(req.method==="OPTIONS") return new Response(null,{headers:cors});
+  CORS=corsFor(req);
+  if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
+  if(u.pathname==="/ads/event"&&req.method==="POST"){ // aggregate counts only, no user tracking/pixels
+    const b=await req.json().catch(()=>null);
+    if(!b?.campaign||!["impression","click"].includes(b.type)) return json({error:"campaign + type impression|click required"},400);
+    const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
+    const h=(hits.get("ad:"+ip)||[]).filter(x=>now-x<60000);
+    if(h.length>=60) return json({error:"rate limit"},429); h.push(now); hits.set("ad:"+ip,h);
+    await adBump(env,String(b.campaign).slice(0,64),b.type); return json({ok:true}); }
+  if(u.pathname==="/ads/stats"&&req.method==="GET"){
+    if(env.ADS_STATS_TOKEN && req.headers.get("X-Doivo-Token")!==env.ADS_STATS_TOKEN)
+      return json({error:"advertiser access code required"},401);
+    const campaign=(u.searchParams.get("campaign")||"").slice(0,64);
+    if(!campaign) return json({error:"campaign required"},400);
+    const to=u.searchParams.get("to")||new Date().toISOString().slice(0,10);
+    const from=u.searchParams.get("from")||new Date(Date.now()-13*86400000).toISOString().slice(0,10);
+    return json(await adStats(env,campaign,from,to)); }
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).map(p=>p[0]);
-    return json({ok:true,service:"doivo-gateway",providersReady:ready,
+    return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",providersReady:ready,
       keyPools:Object.fromEntries(PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).map(p=>[p[0],keys(env,p[3]).length]))});
   }
   if(u.pathname==="/v1/models") return json({object:"list",data:[{id:"auto:free",object:"model",owned_by:"doivo"},
@@ -86,12 +126,16 @@ export default { async fetch(req,env){
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
   const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
   const h=(hits.get(ip)||[]).filter(t=>now-t<60000); 
-  if(h.length>=30) return json({error:"rate limit: 30/min per IP (fair use)"},429);
+  const authed=hasValidToken(req,env), limit=authed?60:15;
+  if(h.length>=limit) return json({error:`rate limit: ${limit}/min per IP (fair use)`},429);
   h.push(now); hits.set(ip,h);
   const body=await req.json().catch(()=>null);
   if(!body?.messages?.length) return json({error:"messages required"},400);
-  // keyed providers first (in listed order), no-key lanes as fallback
-  const order=[...PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length),...PROVIDERS.filter(p=>!p[3])];
+  // Keyed providers ONLY with a valid access token (protects owner quota from
+  // public burn). Public/no-token traffic uses no-key lanes only, rate-limited.
+  const order=authed
+    ? [...PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length),...PROVIDERS.filter(p=>!p[3])]
+    : PROVIDERS.filter(p=>!p[3]);
   for(const p of order){ const out=await tryProvider(env,p,body); if(out) return json(out); }
   return json({error:"all free providers busy — try again shortly"},503);
 }};
