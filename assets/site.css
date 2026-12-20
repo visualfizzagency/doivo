@@ -368,3 +368,77 @@ td{line-height:1.55;vertical-align:top}
 .side .hist a .tag{font-size:9px;padding:1px 5px}
 .app{grid-template-columns:240px 1fr}
 @media(max-width:760px){.app{grid-template-columns:1fr}}
+
+/* ===== ALIGNMENT SYSTEM (one logic, every page) =====
+   Hero + CTA = centered. Content sections = left heading/lead/cards
+   on the same left edge. Cards/tables/forms = left text.
+   Footer = left columns. Nothing else mixes. */
+.hero,.page-hero{text-align:center}
+.hero h1,.page-hero h1{margin-left:auto;margin-right:auto;text-wrap:balance}
+.hero .sub,.page-hero .sub{margin-left:auto;margin-right:auto;max-width:640px;text-wrap:balance;line-height:1.65}
+.hero .cta,.page-hero .cta{justify-content:center}
+.hero .note{margin-left:auto;margin-right:auto;text-align:center}
+section{text-align:left}
+section>h2{border-top:1px solid var(--line2);padding-top:26px;margin-bottom:8px;text-align:left;text-wrap:balance}
+section>.lead{text-align:left;margin:0 0 4px;max-width:720px;text-wrap:pretty;line-height:1.65}
+section .grid{margin-top:24px}
+.dark{text-align:left}
+.dark h2{border-top:0;padding-top:0}
+.dark .lead{text-align:left;margin-left:0;margin-right:0;max-width:720px}
+.dark .pill{margin-bottom:4px}
+.cta-box,.cta{text-align:center}
+.cta-box h2,.cta h2{border-top:0;padding-top:0;text-align:center}
+.cta-box .lead,.cta .lead{margin-left:auto;margin-right:auto;text-align:center}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.card{text-align:left;height:100%;display:flex;flex-direction:column}
+.card p{text-wrap:pretty}
+.card .btn{align-self:flex-start;margin-top:auto}
+.card p:last-child .btn{margin-top:0}
+/* 5-card core grid: 3 + 2 balanced, no orphan */
+#core{grid-template-columns:repeat(6,minmax(0,1fr))}
+#core .card{grid-column:span 2}
+#core .card:nth-child(4),#core .card:nth-child(5){grid-column:span 3}
+.btn{justify-content:center;text-align:center}
+table th,table td{text-align:left;vertical-align:middle}
+.toggle{text-align:left}
+.toggle label{display:inline-flex;align-items:center;gap:7px;flex:none}
+.prose{text-align:left;margin-left:auto;margin-right:auto}
+.prose h1,.prose h2{text-align:left;border-top:0;padding-top:0}
+.auth-card{text-align:left}
+.partner-note{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left}
+.foot{text-align:left}
+.stats div{text-align:left}
+.sec-head{text-align:left}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #core{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #core .card,#core .card:nth-child(4){grid-column:span 1}
+ #core .card:nth-child(5){grid-column:span 2}
+}
+@media(max-width:600px){
+ .grid,#core{grid-template-columns:minmax(0,1fr)}
+ #core .card,#core .card:nth-child(4),#core .card:nth-child(5){grid-column:span 1}
+ .hero .sub,.page-hero .sub{max-width:100%}
+ section>h2{padding-top:20px}
+ .dark{padding:28px 20px}
+}
+.card .tag,.card .num{align-self:flex-start}
+.grid:has(>.card:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid:has(>.card:nth-child(7):last-child){grid-template-columns:repeat(12,minmax(0,1fr))}
+.grid:has(>.card:nth-child(7):last-child)>.card{grid-column:span 4}
+.grid:has(>.card:nth-child(7):last-child)>.card:nth-child(n+4){grid-column:span 3}
+.grid:has(>.card:nth-child(5):last-child):not(#core){grid-template-columns:repeat(6,minmax(0,1fr))}
+.grid:has(>.card:nth-child(5):last-child):not(#core)>.card{grid-column:span 2}
+.grid:has(>.card:nth-child(5):last-child):not(#core)>.card:nth-child(n+4){grid-column:span 3}
+@media(max-width:900px){
+ .grid:has(>.card:nth-child(7):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid:has(>.card:nth-child(7):last-child)>.card{grid-column:span 1}
+ .grid:has(>.card:nth-child(7):last-child)>.card:last-child{grid-column:span 2}
+ .grid:has(>.card:nth-child(5):last-child):not(#core){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid:has(>.card:nth-child(5):last-child):not(#core)>.card{grid-column:span 1}
+ .grid:has(>.card:nth-child(5):last-child):not(#core)>.card:last-child{grid-column:span 2}
+}
+@media(max-width:600px){
+ .grid:has(>.card:nth-child(4):last-child),.grid:has(>.card:nth-child(7):last-child),.grid:has(>.card:nth-child(5):last-child):not(#core){grid-template-columns:minmax(0,1fr)}
+ .grid:has(>.card:nth-child(7):last-child)>.card,.grid:has(>.card:nth-child(5):last-child):not(#core)>.card{grid-column:span 1}
+}
