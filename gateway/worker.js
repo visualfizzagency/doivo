@@ -215,6 +215,62 @@ async function chargeClick(env,campaign){
   if(w.balanceUsd<=0)return; // already paused
   w.balanceUsd=+Math.max(0,w.balanceUsd-(c.cpcUsd||0.5)).toFixed(4);
   ledgerAdd(w,'click',-(c.cpcUsd||0.5),'campaign '+campaign);await walletSave(env,w);}
+
+// --- Auto crypto top-up (NOWPayments-style IPN). Owner sets secrets
+// NOWPAYMENTS_API_KEY + NOWPAYMENTS_IPN_SECRET + wallet address in the
+// NOWPayments account. Until then invoice endpoint returns 503 honestly.
+async function hmacSha512Hex(secret,msg){
+  const key=await crypto.subtle.importKey('raw',enc.encode(secret),
+    {name:'HMAC',hash:'SHA-512'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,enc.encode(msg));
+  return [...new Uint8Array(sig)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function sortKeysDeep(o){ if(Array.isArray(o))return o.map(sortKeysDeep);
+  if(o&&typeof o==='object')return Object.fromEntries(Object.keys(o).sort().map(k=>[k,sortKeysDeep(o[k])]));
+  return o; }
+async function handleAutoTopup(req,env,u){
+  if(u.pathname==='/ads/topup/invoice'&&req.method==='POST'){
+    if(!env.NOWPAYMENTS_API_KEY)
+      return json({error:'auto crypto payment setup pending (owner NOWPayments account + API key required)',
+        autoConfigured:false},503);
+    const body=await req.json().catch(()=>null);
+    const adv=String(body?.advertiser||'').slice(0,64),amount=+body?.amountUsd;
+    if(!adv||!(amount>0))return json({error:'advertiser + amountUsd required'},400);
+    const orderId='doivo-'+adv+'-'+Date.now().toString(36);
+    const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',
+      headers:{'x-api-key':env.NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({price_amount:amount,price_currency:'usd',order_id:orderId,
+        order_description:'Doivo ad credit top-up for '+adv,
+        ipn_callback_url:new URL(req.url).origin+'/ads/topup/webhook',
+        success_url:env.SITE_URL||'https://visualfizzagency.github.io/doivo/advertise.html',
+        cancel_url:env.SITE_URL||'https://visualfizzagency.github.io/doivo/advertise.html'})});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||!j?.invoice_url)return json({error:'invoice creation failed',detail:j?.message||r.status},502);
+    await kvPut(env,'invoice:'+orderId,JSON.stringify({orderId,advertiser:adv,amountUsd:amount,status:'created'}));
+    return json({ok:true,invoiceUrl:j.invoice_url,orderId});}
+  if(u.pathname==='/ads/topup/webhook'&&req.method==='POST'){
+    if(!env.NOWPAYMENTS_IPN_SECRET)return json({error:'IPN secret not configured'},503);
+    const raw=await req.text();let body;try{body=JSON.parse(raw)}catch(e){return json({error:'bad json'},400)}
+    // NOWPayments IPN: HMAC-SHA512 of key-sorted JSON, header x-nowpayments-sig
+    const expected=await hmacSha512Hex(env.NOWPAYMENTS_IPN_SECRET,JSON.stringify(sortKeysDeep(body)));
+    const given=(req.headers.get('x-nowpayments-sig')||'').toLowerCase();
+    if(!given||given!==expected)return json({error:'invalid IPN signature'},401);
+    const status=String(body.payment_status||'');
+    if(!['finished','confirmed'].includes(status))
+      return json({ok:true,ignored:status}); // waiting/confirming/failed: no credit yet
+    const paymentId=String(body.payment_id||'');
+    if(!paymentId)return json({error:'payment_id required'},400);
+    if(await kvGet(env,'ipn:'+paymentId))return json({ok:true,idempotent:true}); // already credited
+    const orderId=String(body.order_id||'');
+    const invRaw=await kvGet(env,'invoice:'+orderId);
+    const adv=invRaw?JSON.parse(invRaw).advertiser:orderId.replace(/^doivo-/,'').replace(/-[a-z0-9]+$/,'');
+    const amountUsd=+(body.price_amount||body.actually_paid_at_fiat||0);
+    if(!adv||!(amountUsd>0))return json({error:'cannot resolve advertiser/amount'},400);
+    await kvPut(env,'ipn:'+paymentId,JSON.stringify({at:new Date().toISOString(),orderId,amountUsd}));
+    const w=await walletGet(env,adv);w.balanceUsd=+(w.balanceUsd+amountUsd).toFixed(4);
+    ledgerAdd(w,'topup',amountUsd,'auto crypto (NOWPayments) payment '+paymentId);
+    await walletSave(env,w);
+    return json({ok:true,advertiser:adv,creditedUsd:amountUsd,balanceUsd:w.balanceUsd});}
+  return null;}
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
   const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
@@ -243,6 +299,8 @@ export default { async fetch(req,env){
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
   if(u.pathname.startsWith("/auth/")) return handleAuth(req,env,u);
+  if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
+    const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
     const out=await handleAdsWallet(req,env,u); if(out) return out; }
   if(u.pathname==="/ads/event"&&req.method==="POST"){ // aggregate counts only, no user tracking/pixels
