@@ -11,7 +11,7 @@
 - Monetisation: one clearly labelled, dismissible sponsored slot above the chat box; ads never appear inside AI replies; advertisers never see user chats.
 - Doivo Desktop: free Windows voice agent in development (not yet released) — voice control, click/type, skill packs, privacy blackout for banking/password apps, confirm before delete/send/pay. Users will be able to rename the assistant.
 - Honest limits: no "unlimited" claim; fair-use queue when the free pool is busy. Paid AI is still stronger for critical work.
-- Not affiliated with OpenAI, FreeAI, or Skydive. LLMPool is a separate project.
+-  LLMPool is a separate project.
 
 ## Pages
 - Home / chat: https://doivoai.com/

@@ -122,3 +122,28 @@ into Worker secrets, set `payment.autoCrypto.enabled=true` in `../ads.json`.
 Until then invoice endpoint returns 503 and the portal button stays
 disabled ("setup pending") — manual crypto remains the fallback.
 Card checkout: placeholder only, payment setup pending.
+
+## Unified admin backend + PayStation (one backend)
+Admin UI: `doivo-ads-portal/admin/` (users, chat aggregate, advertisers,
+campaigns, revenue/balance, payments, settings). Endpoints:
+`POST /admin/login` (secret `ADMIN_PASSWORD` -> JWT role:admin),
+`GET /admin/overview`, `GET|POST /admin/settings/payments`,
+`POST /admin/settings/payments/test`, `GET /payments/status`,
+`POST /payments/paystation/checkout`, `GET /payments/paystation/callback`,
+`POST /payments/paystation/ipn`.
+Owner flow: deploy gateway, set secrets `ADMIN_PASSWORD` +
+`SETTINGS_ENCRYPTION_KEY` (base64 32 random bytes), log in to Admin >
+Settings, paste PayStation merchant ID/password (+API key if given) —
+stored AES-GCM encrypted in KV, masked/write-only, checkout activates
+immediately. Alternative: `PAYSTATION_MERCHANT_ID`/`PAYSTATION_PASSWORD`/
+`PAYSTATION_API_KEY`/`PAYSTATION_ENV` env secrets (take precedence).
+`USD_BDT_RATE` var sets BDT charge per $1 credit (default 120, owner to
+confirm). Credit only after server-side `/transaction-status` verify
+(callback + unsigned IPN are triggers only), idempotent per invoice,
+ledger entry `PayStation <invoice> trx <id>`. Refund: existing
+`POST /admin/ads/refund` deducts balance + ledger note; settle money via
+PayStation merchant panel. Until credentials exist: checkout 503
+setup-pending, ads dummy/off publicly, house ads only. International/
+dual-currency cards depend on merchant account approval — confirm with
+PayStation. Set IPN URL in merchant panel to
+`https://<gateway>/payments/paystation/ipn`.
