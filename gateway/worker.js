@@ -73,6 +73,148 @@ function pickKey(env,name){
     if((cooldown[name+":"+rr[name]]||0)<now) return {k,idx:rr[name]}; }
   return null; // all cooling down
 }
+
+// --- Auth: register/login/logout, email verification, PBKDF2 + HS256 JWT.
+// Storage: KV binding AUTH_KV (bind it; else in-memory = demo only, resets).
+// Email: Resend when RESEND_API_KEY + AUTH_FROM_EMAIL secrets exist; until
+// then verification email is PENDING SETUP (reported honestly, never faked).
+const authMem=new Map();
+async function kvGet(env,k){ return env.AUTH_KV?await env.AUTH_KV.get(k):(authMem.get(k)??null); }
+async function kvPut(env,k,v){ if(env.AUTH_KV)await env.AUTH_KV.put(k,v); else authMem.set(k,v); }
+const enc=new TextEncoder(), b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function sha256hex(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));
+  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function pbkdf2(pw,saltHex){const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  const salt=Uint8Array.from(saltHex.match(/../g).map(h=>parseInt(h,16)));
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},key,256);
+  return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const randHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function jwtSign(env,payload){const secret=env.AUTH_JWT_SECRET||'dev-ephemeral-set-AUTH_JWT_SECRET';
+  const head=b64u(enc.encode(JSON.stringify({alg:'HS256',typ:'JWT'})));
+  const body=b64u(enc.encode(JSON.stringify({...payload,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+7*86400})));
+  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,enc.encode(head+'.'+body));
+  return head+'.'+body+'.'+b64u(sig);}
+async function jwtVerify(env,token){try{const[h,b,s]=token.split('.');if(!h||!b||!s)return null;
+  const secret=env.AUTH_JWT_SECRET||'dev-ephemeral-set-AUTH_JWT_SECRET';
+  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  const ok=await crypto.subtle.verify('HMAC',key,unb64u(s),enc.encode(h+'.'+b));if(!ok)return null;
+  const payload=JSON.parse(new TextDecoder().decode(unb64u(b)));
+  return payload.exp>Math.floor(Date.now()/1000)?payload:null;}catch(e){return null;}}
+async function sendVerifyEmail(env,email,token,origin){
+  if(!env.RESEND_API_KEY||!env.AUTH_FROM_EMAIL) return {sent:false,pendingSetup:true};
+  const link=(env.SITE_URL||origin||'https://visualfizzagency.github.io/doivo/')+'?verify='+token;
+  const r=await fetch('https://api.resend.com/emails',{method:'POST',
+    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({from:env.AUTH_FROM_EMAIL,to:[email],subject:'Verify your Doivo account',
+      html:`<p>Welcome to Doivo. Verify your email:</p><p><a href="${link}">Verify account</a></p><p>Link expires in 24 hours.</p>`})});
+  return {sent:r.ok,pendingSetup:false};}
+async function handleAuth(req,env,u){
+  const body=req.method==='POST'?await req.json().catch(()=>null):null;
+  if(u.pathname==='/auth/register'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||''),name=String(body?.name||'').slice(0,80);
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
+      return json({error:'valid email + password (8+ chars) required'},400);
+    if(await kvGet(env,'user:'+email)) return json({error:'account already exists — log in'},409);
+    const salt=randHex(16),hash=await pbkdf2(pw,salt),token=randHex(32);
+    const user={email,name,salt,hash,verified:false,createdAt:new Date().toISOString(),
+      verifyHash:await sha256hex(token),verifyExp:Date.now()+86400000};
+    await kvPut(env,'user:'+email,JSON.stringify(user));
+    const mail=await sendVerifyEmail(env,email,token,req.headers.get('Origin'));
+    return json({ok:true,email,verified:false,emailSent:mail.sent,
+      verificationPendingSetup:mail.pendingSetup,
+      note:mail.sent?'Verification email sent.':(mail.pendingSetup?'Account created. Verification email pending setup (owner must add Resend key) — not sent yet.':'Verification email failed to send.'),
+      ...(env.AUTH_DEV_RETURN_TOKEN==='1'?{devVerifyToken:token}:{})},201);}
+  if(u.pathname==='/auth/verify'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase(),token=String(body?.token||'');
+    const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'account not found'},404);
+    const user=JSON.parse(raw);
+    if(user.verified)return json({ok:true,verified:true});
+    if(!token||await sha256hex(token)!==user.verifyHash||Date.now()>user.verifyExp)
+      return json({error:'verification link invalid or expired'},400);
+    user.verified=true;delete user.verifyHash;delete user.verifyExp;
+    await kvPut(env,'user:'+email,JSON.stringify(user));
+    return json({ok:true,verified:true});}
+  if(u.pathname==='/auth/login'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||'');
+    const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'invalid email or password'},401);
+    const user=JSON.parse(raw);
+    if(await pbkdf2(pw,user.salt)!==user.hash)return json({error:'invalid email or password'},401);
+    if(!user.verified)return json({error:'email not verified yet',verified:false},403);
+    return json({ok:true,token:await jwtSign(env,{sub:email,name:user.name||''}),
+      user:{email,name:user.name||'',verified:true}});}
+  if(u.pathname==='/auth/me'&&req.method==='GET'){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    return json({ok:true,user:{email:payload.sub,name:payload.name||'',verified:true}});}
+  if(u.pathname==='/auth/logout'&&req.method==='POST')
+    return json({ok:true,note:'client discards session token'});
+  return json({error:'not found'},404);}
+
+// --- Advertiser prepaid credit wallet (USD). Top-up -> admin approves ->
+// balance credited ($1 = $1 ad credit). Each click deducts CPC; impressions
+// free. Balance $0 = ads auto-pause. Ledger: topups/deductions/refunds.
+async function walletGet(env,adv){const raw=await kvGet(env,'wallet:'+adv);
+  return raw?JSON.parse(raw):{advertiser:adv,balanceUsd:0,ledger:[]};}
+async function walletSave(env,w){w.ledger=w.ledger.slice(-500);
+  await kvPut(env,'wallet:'+w.advertiser,JSON.stringify(w));}
+function ledgerAdd(w,type,amountUsd,note){w.ledger.push({at:new Date().toISOString(),type,
+  amountUsd:+amountUsd.toFixed(4),balanceAfter:+w.balanceUsd.toFixed(4),note:note||''});}
+async function handleAdsWallet(req,env,u){
+  const body=req.method==='POST'?await req.json().catch(()=>null):null;
+  const isAdmin=env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN;
+  if(u.pathname==='/ads/topup-request'&&req.method==='POST'){
+    const adv=String(body?.advertiser||'').slice(0,64),amount=+body?.amountUsd;
+    if(!adv||!(amount>0))return json({error:'advertiser + amountUsd required'},400);
+    const id='topup-'+Date.now().toString(36)+randHex(3);
+    const rec={id,advertiser:adv,email:String(body.email||'').slice(0,120),amountUsd:amount,
+      method:String(body.method||'manual invoice').slice(0,60),
+      ref:String(body.ref||'').slice(0,120),status:'pending',at:new Date().toISOString()};
+    await kvPut(env,'topup:'+id,JSON.stringify(rec));
+    return json({ok:true,id,status:'pending',note:'Top-up pending admin approval after payment confirmation.'},201);}
+  if(u.pathname==='/admin/ads/approve-topup'&&req.method==='POST'){
+    if(!isAdmin)return json({error:'admin token required'},401);
+    const raw=await kvGet(env,'topup:'+String(body?.id||''));if(!raw)return json({error:'top-up not found'},404);
+    const rec=JSON.parse(raw);if(rec.status!=='pending')return json({error:'already '+rec.status},409);
+    rec.status='approved';await kvPut(env,'topup:'+rec.id,JSON.stringify(rec));
+    const w=await walletGet(env,rec.advertiser);w.balanceUsd=+(w.balanceUsd+rec.amountUsd).toFixed(4);
+    ledgerAdd(w,'topup',rec.amountUsd,rec.method+' ref '+rec.ref);await walletSave(env,w);
+    return json({ok:true,advertiser:rec.advertiser,balanceUsd:w.balanceUsd});}
+  if(u.pathname==='/admin/ads/refund'&&req.method==='POST'){
+    if(!isAdmin)return json({error:'admin token required'},401);
+    const w=await walletGet(env,String(body?.advertiser||''));const amt=+body?.amountUsd;
+    if(!(amt>0))return json({error:'amountUsd required'},400);
+    w.balanceUsd=+(w.balanceUsd-amt).toFixed(4);ledgerAdd(w,'refund',-amt,String(body.note||''));
+    await walletSave(env,w);return json({ok:true,balanceUsd:w.balanceUsd});}
+  if(u.pathname==='/admin/ads/set-campaign'&&req.method==='POST'){
+    if(!isAdmin)return json({error:'admin token required'},401);
+    const campaign=String(body?.campaign||'').slice(0,64);
+    if(!campaign||!body?.advertiser)return json({error:'campaign + advertiser required'},400);
+    await kvPut(env,'campaign:'+campaign,JSON.stringify({campaign,
+      advertiser:String(body.advertiser).slice(0,64),cpcUsd:+body.cpcUsd||0.5}));
+    return json({ok:true,campaign});}
+  if(u.pathname==='/ads/wallet'&&req.method==='GET'){
+    if(env.ADS_STATS_TOKEN&&req.headers.get('X-Doivo-Token')!==env.ADS_STATS_TOKEN&&!isAdmin)
+      return json({error:'advertiser access code required'},401);
+    const adv=(u.searchParams.get('advertiser')||'').slice(0,64);
+    if(!adv)return json({error:'advertiser required'},400);
+    const w=await walletGet(env,adv);
+    return json({advertiser:adv,balanceUsd:w.balanceUsd,lowBalance:w.balanceUsd>0&&w.balanceUsd<5,
+      adsPaused:w.balanceUsd<=0,ledger:w.ledger.slice(-100).reverse()});}
+  if(u.pathname==='/ads/active'&&req.method==='GET'){
+    const campaign=(u.searchParams.get('campaign')||'').slice(0,64);
+    const raw=await kvGet(env,'campaign:'+campaign);
+    if(!raw)return json({campaign,active:true,note:'house/unmapped campaign'});
+    const c=JSON.parse(raw),w=await walletGet(env,c.advertiser);
+    return json({campaign,active:w.balanceUsd>0,balanceUsd:w.balanceUsd});}
+  return null;}
+async function chargeClick(env,campaign){
+  const raw=await kvGet(env,'campaign:'+campaign);if(!raw)return; // house ad: free
+  const c=JSON.parse(raw),w=await walletGet(env,c.advertiser);
+  if(w.balanceUsd<=0)return; // already paused
+  w.balanceUsd=+Math.max(0,w.balanceUsd-(c.cpcUsd||0.5)).toFixed(4);
+  ledgerAdd(w,'click',-(c.cpcUsd||0.5),'campaign '+campaign);await walletSave(env,w);}
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
   const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
@@ -100,13 +242,18 @@ export default { async fetch(req,env){
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
+  if(u.pathname.startsWith("/auth/")) return handleAuth(req,env,u);
+  if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
+    const out=await handleAdsWallet(req,env,u); if(out) return out; }
   if(u.pathname==="/ads/event"&&req.method==="POST"){ // aggregate counts only, no user tracking/pixels
     const b=await req.json().catch(()=>null);
     if(!b?.campaign||!["impression","click"].includes(b.type)) return json({error:"campaign + type impression|click required"},400);
     const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
     const h=(hits.get("ad:"+ip)||[]).filter(x=>now-x<60000);
     if(h.length>=60) return json({error:"rate limit"},429); h.push(now); hits.set("ad:"+ip,h);
-    await adBump(env,String(b.campaign).slice(0,64),b.type); return json({ok:true}); }
+    await adBump(env,String(b.campaign).slice(0,64),b.type);
+    if(b.type==='click') await chargeClick(env,String(b.campaign).slice(0,64));
+    return json({ok:true}); }
   if(u.pathname==="/ads/stats"&&req.method==="GET"){
     if(env.ADS_STATS_TOKEN && req.headers.get("X-Doivo-Token")!==env.ADS_STATS_TOKEN)
       return json({error:"advertiser access code required"},401);
@@ -118,7 +265,7 @@ export default { async fetch(req,env){
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
-      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",providersReady:ready,
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",providersReady:ready,
       keyPools:Object.fromEntries(PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).map(p=>[p[0],keys(env,p[3]).length]))});
   }
   if(u.pathname==="/v1/models") return json({object:"list",data:[{id:"auto:free",object:"model",owned_by:"doivo"},
