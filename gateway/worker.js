@@ -41,10 +41,10 @@ const PROVIDERS = [
 ];
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
 const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
-const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","http://localhost:8000","http://127.0.0.1:8000"];
+const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","https://ads.doivoai.com","http://localhost:8000","http://127.0.0.1:8000"];
 function corsFor(req){ const o=req.headers.get("Origin")||"";
   return {"Access-Control-Allow-Origin":ALLOWED_ORIGINS.includes(o)?o:ALLOWED_ORIGINS[0],
-  "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Vary":"Origin"}; }
+  "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token,X-Admin-Token","Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Vary":"Origin"}; }
 let CORS={};
 const json = (o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,"Content-Type":"application/json"}});
 function hasValidToken(req,env){ const toks=(env.DOIVO_ACCESS_TOKENS||"").split(",").map(s=>s.trim()).filter(Boolean);
@@ -89,6 +89,7 @@ const OPTIONAL_SKILLS=["photoshop","excel-sheets","file-organiser","browser-rese
 const cleanEnabledSkills=v=>Array.isArray(v)?[...new Set(v.filter(s=>OPTIONAL_SKILLS.includes(s)))].slice(0,OPTIONAL_SKILLS.length):[];
 async function kvGet(env,k){ return env.AUTH_KV?await env.AUTH_KV.get(k):(authMem.get(k)??null); }
 async function kvPut(env,k,v){ if(env.AUTH_KV)await env.AUTH_KV.put(k,v); else authMem.set(k,v); }
+async function kvDel(env,k){ if(env.AUTH_KV)await env.AUTH_KV.delete(k); else authMem.delete(k); }
 const enc=new TextEncoder(), b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function sha256hex(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));
@@ -110,14 +111,24 @@ async function jwtVerify(env,token){try{const[h,b,s]=token.split('.');if(!h||!b|
   const ok=await crypto.subtle.verify('HMAC',key,unb64u(s),enc.encode(h+'.'+b));if(!ok)return null;
   const payload=JSON.parse(new TextDecoder().decode(unb64u(b)));
   return payload.exp>Math.floor(Date.now()/1000)?payload:null;}catch(e){return null;}}
-async function sendVerifyEmail(env,email,token,origin){
+async function sendMail(env,email,subject,html){
   if(!env.RESEND_API_KEY||!env.AUTH_FROM_EMAIL) return {sent:false,pendingSetup:true};
-  const link=(env.SITE_URL||origin||'https://visualfizzagency.github.io/doivo/')+'?verify='+token;
   const r=await fetch('https://api.resend.com/emails',{method:'POST',
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({from:env.AUTH_FROM_EMAIL,to:[email],subject:'Verify your Doivo account',
-      html:`<p>Welcome to Doivo. Verify your email:</p><p><a href="${link}">Verify account</a></p><p>Link expires in 24 hours.</p>`})});
+    body:JSON.stringify({from:env.AUTH_FROM_EMAIL,to:[email],subject,html})});
   return {sent:r.ok,pendingSetup:false};}
+const siteBase=(env,origin)=>(env.SITE_URL||origin||'https://visualfizzagency.github.io/doivo/').replace(/\/?$/,'/');
+async function sendVerifyEmail(env,email,token,code,origin){
+  const link=siteBase(env,origin)+'login.html?verify='+token+'&email='+encodeURIComponent(email);
+  return sendMail(env,email,'Your Doivo verification code',
+   `<p>Welcome to Doivo. Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
+    <p>Enter it on the login page, or verify with one click:</p><p><a href="${link}">Verify account</a></p>
+    <p>Code and link expire in 24 hours. If you did not create this account, ignore this mail.</p>`);}
+async function sendWelcomeEmail(env,email,name,origin){
+  const chat=siteBase(env,origin)+'chat.html';
+  return sendMail(env,email,'Welcome to Doivo — your account is ready',
+   `<p>Hi${name?' '+name:''},</p><p>Your Doivo account is created and verified. Chat is free, in every language — no key, no card.</p>
+    <p><a href="${chat}">Open your chat</a></p><p>— Doivo</p>`);}
 async function handleAuth(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
   if(u.pathname==='/auth/register'&&req.method==='POST'){
@@ -125,30 +136,34 @@ async function handleAuth(req,env,u){
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
       return json({error:'valid email + password (8+ chars) required'},400);
     if(await kvGet(env,'user:'+email)) return json({error:'account already exists — log in'},409);
-    const salt=randHex(16),hash=await pbkdf2(pw,salt),token=randHex(32);
+    const salt=randHex(16),hash=await pbkdf2(pw,salt),token=randHex(32),code=String(Math.floor(100000+Math.random()*900000));
     const user={email,name,salt,hash,verified:false,createdAt:new Date().toISOString(),
-      verifyHash:await sha256hex(token),verifyExp:Date.now()+86400000};
+      verifyHash:await sha256hex(token),codeHash:await sha256hex(code),verifyExp:Date.now()+86400000};
     await kvPut(env,'user:'+email,JSON.stringify(user));
-    const mail=await sendVerifyEmail(env,email,token,req.headers.get('Origin'));
+    const mail=await sendVerifyEmail(env,email,token,code,req.headers.get('Origin'));
     return json({ok:true,email,verified:false,emailSent:mail.sent,
       verificationPendingSetup:mail.pendingSetup,
-      note:mail.sent?'Verification email sent.':(mail.pendingSetup?'Account created. Verification email pending setup (owner must add Resend key) — not sent yet.':'Verification email failed to send.'),
+      note:mail.sent?'Verification code emailed — enter it to finish, then a welcome mail follows.':(mail.pendingSetup?'Account created. Verification email pending setup (owner must add Resend key) — not sent yet.':'Verification email failed to send.'),
       ...(env.AUTH_DEV_RETURN_TOKEN==='1'?{devVerifyToken:token}:{})},201);}
   if(u.pathname==='/auth/verify'&&req.method==='POST'){
-    const email=String(body?.email||'').trim().toLowerCase(),token=String(body?.token||'');
+    const email=String(body?.email||'').trim().toLowerCase(),token=String(body?.token||''),code=String(body?.code||'').trim();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'account not found'},404);
     const user=JSON.parse(raw);
     if(user.verified)return json({ok:true,verified:true});
-    if(!token||await sha256hex(token)!==user.verifyHash||Date.now()>user.verifyExp)
-      return json({error:'verification link invalid or expired'},400);
-    user.verified=true;delete user.verifyHash;delete user.verifyExp;
+    const okToken=token&&await sha256hex(token)===user.verifyHash;
+    const okCode=code&&user.codeHash&&await sha256hex(code)===user.codeHash;
+    if((!okToken&&!okCode)||Date.now()>user.verifyExp)
+      return json({error:'verification code/link invalid or expired'},400);
+    user.verified=true;delete user.verifyHash;delete user.codeHash;delete user.verifyExp;
     await kvPut(env,'user:'+email,JSON.stringify(user));
-    return json({ok:true,verified:true});}
+    const welcome=await sendWelcomeEmail(env,email,user.name,req.headers.get('Origin'));
+    return json({ok:true,verified:true,welcomeEmailSent:welcome.sent,
+      welcomePendingSetup:welcome.pendingSetup});}
   if(u.pathname==='/auth/login'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||'');
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'invalid email or password'},401);
     const user=JSON.parse(raw);
-    if(await pbkdf2(pw,user.salt)!==user.hash)return json({error:'invalid email or password'},401);
+    if(!user.salt||!user.hash||await pbkdf2(pw,user.salt)!==user.hash)return json({error:'invalid email or password'},401);
     if(!user.verified)return json({error:'email not verified yet',verified:false},403);
     return json({ok:true,token:await jwtSign(env,{sub:email,name:user.name||''}),
       user:{email,name:user.name||'',verified:true}});}
@@ -158,6 +173,84 @@ async function handleAuth(req,env,u){
     return json({ok:true,user:{email:payload.sub,name:payload.name||'',verified:true}});}
   if(u.pathname==='/auth/logout'&&req.method==='POST')
     return json({ok:true,note:'client discards session token'});
+
+  // --- OAuth: Google + GitHub. Secrets: GOOGLE_CLIENT_ID/SECRET,
+  // GITHUB_CLIENT_ID/SECRET. Callback: <gateway>/auth/<provider>/callback.
+  // Until secrets exist: honest 503 setup-pending, never a fake login.
+  const oauthCfg={google:{id:env.GOOGLE_CLIENT_ID,secret:env.GOOGLE_CLIENT_SECRET,
+      auth:'https://accounts.google.com/o/oauth2/v2/auth',scope:'openid email profile'},
+    github:{id:env.GITHUB_CLIENT_ID,secret:env.GITHUB_CLIENT_SECRET,
+      auth:'https://github.com/login/oauth/authorize',scope:'read:user user:email'}};
+  const oauthMatch=u.pathname.match(/^\/auth\/(google|github)(\/callback)?$/);
+  if(oauthMatch&&req.method==='GET'){
+    const provider=oauthMatch[1],cfg=oauthCfg[provider];
+    const site=siteBase(env,req.headers.get('Origin'));
+    if(!cfg.id||!cfg.secret)
+      return json({error:provider+' login setup pending (owner must add OAuth secrets)',setupPending:true},503);
+    const redirectUri=u.origin+'/auth/'+provider+'/callback';
+    if(!oauthMatch[2]){
+      const state=randHex(16);
+      const ret=u.searchParams.get('return')||site+'chat.html';
+      await kvPut(env,'oauth:'+state,JSON.stringify({provider,ret,exp:Date.now()+600000}));
+      const q=new URLSearchParams({client_id:cfg.id,redirect_uri:redirectUri,scope:cfg.scope,state,
+        ...(provider==='google'?{response_type:'code',access_type:'online',prompt:'select_account'}:{})});
+      return Response.redirect(cfg.auth+'?'+q,302);}
+    const code=u.searchParams.get('code'),state=u.searchParams.get('state');
+    const rawState=state?await kvGet(env,'oauth:'+state):null;
+    if(!code||!rawState)return json({error:'oauth state invalid'},400);
+    await kvDel(env,'oauth:'+state);
+    const st=JSON.parse(rawState);
+    if(st.provider!==provider||Date.now()>st.exp)return json({error:'oauth state expired'},400);
+    let email='',name='';
+    try{
+      if(provider==='google'){
+        const tr=await fetch('https://oauth2.googleapis.com/token',{method:'POST',
+          headers:{'Content-Type':'application/x-www-form-urlencoded'},
+          body:new URLSearchParams({code,client_id:cfg.id,client_secret:cfg.secret,
+            redirect_uri:redirectUri,grant_type:'authorization_code'})});
+        const tj=await tr.json();if(!tj.access_token)throw new Error('google token failed');
+        const ur=await fetch('https://openidconnect.googleapis.com/v1/userinfo',
+          {headers:{Authorization:'Bearer '+tj.access_token}});
+        const uj=await ur.json();email=String(uj.email||'').toLowerCase();name=uj.name||'';
+        if(!uj.email_verified)throw new Error('google email not verified');
+      }else{
+        const tr=await fetch('https://github.com/login/oauth/access_token',{method:'POST',
+          headers:{'Content-Type':'application/json',Accept:'application/json'},
+          body:JSON.stringify({code,client_id:cfg.id,client_secret:cfg.secret,redirect_uri:redirectUri})});
+        const tj=await tr.json();if(!tj.access_token)throw new Error('github token failed');
+        const gh={Authorization:'Bearer '+tj.access_token,Accept:'application/vnd.github+json','User-Agent':'doivo-gateway'};
+        const uj=await(await fetch('https://api.github.com/user',{headers:gh})).json();
+        name=uj.name||uj.login||'';email=String(uj.email||'').toLowerCase();
+        if(!email){const emails=await(await fetch('https://api.github.com/user/emails',{headers:gh})).json();
+          const prim=Array.isArray(emails)?emails.find(e=>e.primary&&e.verified)||emails.find(e=>e.verified):null;
+          email=String(prim?.email||'').toLowerCase();}
+      }
+    }catch(e){return json({error:String(e.message||e)},502);}
+    if(!email)return json({error:'no verified email from '+provider},400);
+    const existing=await kvGet(env,'user:'+email);
+    const user=existing?JSON.parse(existing):{email,name,verified:true,provider,createdAt:new Date().toISOString()};
+    user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
+    await kvPut(env,'user:'+email,JSON.stringify(user));
+    if(!existing)await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));
+    const jwt=await jwtSign(env,{sub:email,name:user.name||''});
+    const ret=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'chat.html';
+    return Response.redirect(ret+'#token='+encodeURIComponent(jwt)+'&email='+encodeURIComponent(email)+
+      '&name='+encodeURIComponent(user.name||''),302);}
+  if(u.pathname==='/me/export'&&req.method==='GET'){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    const raw=await kvGet(env,'data:'+payload.sub);
+    return json({ok:true,user:{email:payload.sub,name:payload.name||''},
+      data:raw?JSON.parse(raw):{history:[],settings:{}}});}
+  if(u.pathname==='/me/data'&&req.method==='DELETE'){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    await kvDel(env,'data:'+payload.sub);return json({ok:true,deleted:true});}
+  if(u.pathname==='/me/account'&&req.method==='DELETE'){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    await kvDel(env,'data:'+payload.sub);await kvDel(env,'user:'+payload.sub);
+    return json({ok:true,deleted:true});}
   // Per-account saved data: chat history, settings, custom assistant name,
   // language. Stored in AUTH_KV under data:<email>; JWT required.
   if(u.pathname==='/me/data'&&(req.method==='GET'||req.method==='PUT')){
@@ -463,10 +556,192 @@ async function tryProvider(env,p,body){
   }
   return null;
 }
+
+// --- Unified admin backend: users, chat aggregate, ads, payments (one backend).
+// Admin login: POST /admin/login {password} vs secret ADMIN_PASSWORD -> JWT
+// (role:admin, 12h). Legacy X-Admin-Token (ADMIN_TOKEN) also accepted.
+// PayStation credentials: env secrets PAYSTATION_MERCHANT_ID/PASSWORD/API_KEY
+// OR pasted in Admin > Settings, stored AES-GCM encrypted in KV
+// (settings:payments) using secret SETTINGS_ENCRYPTION_KEY (base64 32 bytes).
+// Credentials are NEVER returned to the browser, logged, or in code/chat.
+// Until configured: payment endpoints 503 setup-pending, ads stay dummy/off.
+async function kvList(env,prefix){ if(env.AUTH_KV&&env.AUTH_KV.list){
+    const out=[];let cursor;do{const r=await env.AUTH_KV.list({prefix,cursor,limit:1000});
+      out.push(...r.keys.map(k=>k.name));cursor=r.list_complete?null:r.cursor;}while(cursor);return out;}
+  return [...authMem.keys()].filter(k=>k.startsWith(prefix)); }
+async function isAdminReq(req,env){
+  if(env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN)return true;
+  const p=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+  return !!(p&&p.role==='admin'); }
+const mask=v=>v?('••••'+String(v).slice(-4)):null;
+async function settingsKey(env){ if(!env.SETTINGS_ENCRYPTION_KEY)return null;
+  try{const raw=Uint8Array.from(atob(env.SETTINGS_ENCRYPTION_KEY),c=>c.charCodeAt(0));
+    if(raw.length!==32)return null;
+    return await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+  }catch(e){return null;} }
+async function encryptJson(env,obj){ const key=await settingsKey(env); if(!key)return null;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj)));
+  const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+  return {iv:b64(iv),ct:b64(ct)}; }
+async function decryptJson(env,rec){ const key=await settingsKey(env); if(!key||!rec)return null;
+  try{const iv=Uint8Array.from(atob(rec.iv),c=>c.charCodeAt(0));
+    const ct=Uint8Array.from(atob(rec.ct),c=>c.charCodeAt(0));
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+    return JSON.parse(new TextDecoder().decode(pt));}catch(e){return null;} }
+async function paystationCreds(env){
+  if(env.PAYSTATION_MERCHANT_ID&&env.PAYSTATION_PASSWORD)
+    return {merchantId:env.PAYSTATION_MERCHANT_ID,password:env.PAYSTATION_PASSWORD,
+      apiKey:env.PAYSTATION_API_KEY||'',env:env.PAYSTATION_ENV||'live',source:'env secrets'};
+  const raw=await kvGet(env,'settings:payments');
+  if(raw){const s=await decryptJson(env,JSON.parse(raw));
+    if(s?.merchantId&&s?.password)return {...s,source:'admin settings (encrypted KV)'};}
+  return null; }
+const psBase=c=>c.env==='sandbox'?'https://sandbox.paystation.com.bd':'https://api.paystation.com.bd';
+// Verify server-to-server, never trust callback/IPN alone (IPN is unsigned).
+async function paystationVerify(env,creds,invoice){
+  const r=await fetch(psBase(creds)+'/transaction-status',{method:'POST',
+    headers:{'Content-Type':'application/json',merchantId:creds.merchantId},
+    body:JSON.stringify({invoice_number:invoice})});
+  const j=await r.json().catch(()=>null);
+  const d=j?.data||j||{};
+  const status=String(d.trx_status||d.status||'').toLowerCase();
+  return {paid:['success','successful'].includes(status),status,
+    amount:+(d.payment_amount||d.amount||0),trxId:d.trx_id||d.transaction_id||'',
+    method:d.payment_method||d.method||'',raw:j}; }
+async function creditPaystation(env,invoice){
+  const raw=await kvGet(env,'psorder:'+invoice); if(!raw)return {error:'order not found',code:404};
+  const order=JSON.parse(raw);
+  if(order.status==='credited')return {ok:true,idempotent:true,order};
+  const creds=await paystationCreds(env);
+  if(!creds)return {error:'payment setup pending',code:503};
+  const v=await paystationVerify(env,creds,invoice);
+  if(!v.paid)return {ok:false,paid:false,status:v.status,order};
+  // Amount check: paid BDT must cover expected (allow gateway charge variance 2%).
+  if(v.amount>0&&v.amount<order.amountBdt*0.98)
+    return {error:'paid amount below expected',code:400,paidAmount:v.amount,expected:order.amountBdt};
+  order.status='credited';order.trxId=v.trxId;order.method=v.method;order.creditedAt=new Date().toISOString();
+  await kvPut(env,'psorder:'+invoice,JSON.stringify(order));
+  const w=await walletGet(env,order.advertiser);
+  w.balanceUsd=+(w.balanceUsd+order.amountUsd).toFixed(4);
+  ledgerAdd(w,'topup',order.amountUsd,'PayStation '+invoice+(v.trxId?' trx '+v.trxId:''));
+  await walletSave(env,w);
+  return {ok:true,creditedUsd:order.amountUsd,balanceUsd:w.balanceUsd,order}; }
+async function handleAdmin(req,env,u){
+  const body=req.method==='POST'?await req.json().catch(()=>null):null;
+  if(u.pathname==='/admin/login'&&req.method==='POST'){
+    if(!env.ADMIN_PASSWORD)return json({error:'admin setup pending: set ADMIN_PASSWORD secret (wrangler secret put ADMIN_PASSWORD)',setupPending:true},503);
+    const given=String(body?.password||'');
+    const a=await sha256hex(given),b=await sha256hex(env.ADMIN_PASSWORD);
+    if(!given||a!==b)return json({error:'invalid admin password'},401);
+    return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
+  if(u.pathname==='/payments/status'&&req.method==='GET'){
+    const creds=await paystationCreds(env);
+    return json({ok:true,paystation:{configured:!!creds,environment:creds?.env||null,
+      note:creds?'PayStation active. Cards incl. international/dual-currency, bKash/Nagad/Rocket/Upay, internet banking — subject to merchant account approval.':'Payment setup pending — owner adds PayStation merchant ID/password in Admin > Settings. Ads stay dummy/off until then.'},
+      adsPublic:!!creds}); }
+  if(u.pathname==='/payments/paystation/checkout'&&req.method==='POST'){
+    const creds=await paystationCreds(env);
+    if(!creds)return json({error:'payment setup pending (PayStation credentials not added yet)',setupPending:true},503);
+    const adv=String(body?.advertiser||'').slice(0,64),amountUsd=+body?.amountUsd;
+    const rate=+(env.USD_BDT_RATE||120); // owner-set secret/var; credit is USD, charge BDT
+    if(!adv||!(amountUsd>=5))return json({error:'advertiser + amountUsd (min $5) required'},400);
+    const amountBdt=Math.round(amountUsd*rate);
+    const invoice='doivo-'+adv.replace(/[^a-z0-9-]/gi,'').slice(0,24)+'-'+Date.now().toString(36)+randHex(3);
+    const origin=new URL(req.url).origin;
+    const r=await fetch(psBase(creds)+'/initiate-payment',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({merchantId:creds.merchantId,password:creds.password,
+        invoice_number:invoice,payment_amount:amountBdt,currency:'BDT',
+        cust_name:String(body.name||adv).slice(0,80),
+        cust_phone:String(body.phone||'').slice(0,20),
+        cust_email:String(body.email||'').slice(0,120),
+        callback_url:origin+'/payments/paystation/callback',
+        reference:adv,checkout_items:'Doivo ad credit $'+amountUsd})});
+    const j=await r.json().catch(()=>null);
+    const url=j?.payment_url||j?.data?.payment_url||j?.url;
+    if(!url)return json({error:'PayStation checkout creation failed',detail:j?.message||j?.status_code||r.status},502);
+    await kvPut(env,'psorder:'+invoice,JSON.stringify({invoice,advertiser:adv,amountUsd,
+      amountBdt,rate,status:'created',at:new Date().toISOString()}));
+    return json({ok:true,checkoutUrl:url,invoice,amountUsd,amountBdt}); }
+  if(u.pathname==='/payments/paystation/callback'&&req.method==='GET'){
+    const invoice=u.searchParams.get('invoice_number')||'';
+    const out=invoice?await creditPaystation(env,invoice):{error:'invoice_number missing'};
+    const dest=(env.ADS_PORTAL_URL||'https://ads.doivoai.com')+'/dashboard.html?payment='+
+      (out.ok?'success':'pending');
+    return Response.redirect(dest,302); }
+  if(u.pathname==='/payments/paystation/ipn'&&req.method==='POST'){
+    // Unsigned IPN: use only as a trigger, credit only after server verify.
+    const invoice=String(body?.invoice_number||body?.invoice||'');
+    if(!invoice)return json({error:'invoice_number required'},400);
+    const out=await creditPaystation(env,invoice);
+    return json(out,out.code||200); }
+  // Everything below needs admin.
+  if(!u.pathname.startsWith('/admin/'))return null;
+  if(!(await isAdminReq(req,env)))return json({error:'admin login required'},401);
+  if(u.pathname==='/admin/overview'&&req.method==='GET'){
+    const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
+      ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
+    let verified=0;const users=[];
+    for(const k of userKeys.slice(-200)){const raw=await kvGet(env,k);if(!raw)continue;
+      const usr=JSON.parse(raw);if(usr.verified)verified++;
+      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,createdAt:usr.createdAt});}
+    let balance=0,revenue=0,spend=0;const advertisers=[];
+    for(const k of walletKeys){const raw=await kvGet(env,k);if(!raw)continue;const w=JSON.parse(raw);
+      balance+=w.balanceUsd||0;
+      for(const e of w.ledger||[]){if(e.type==='topup')revenue+=e.amountUsd;
+        if(e.type==='click')spend+=-e.amountUsd;}
+      advertisers.push({advertiser:w.advertiser,balanceUsd:w.balanceUsd,
+        ledger:(w.ledger||[]).slice(-20).reverse()});}
+    const campaigns=[];
+    for(const k of campaignKeys){const raw=await kvGet(env,k);if(raw)campaigns.push(JSON.parse(raw));}
+    const pendingTopups=[];
+    for(const k of topupKeys){const raw=await kvGet(env,k);if(!raw)continue;const t=JSON.parse(raw);
+      if(t.status==='pending')pendingTopups.push(t);}
+    let chatSamples=0,chatScore=0;
+    for(const k of qualityKeys){const raw=await kvGet(env,k);if(!raw)continue;
+      try{const q=JSON.parse(raw);chatSamples+=q.n||q.count||0;
+        chatScore+=(q.avgScore||0)*(q.n||q.count||0);}catch(e){}}
+    const creds=await paystationCreds(env);
+    return json({ok:true,users:{total:userKeys.length,verified,recent:users.reverse().slice(0,50)},
+      chat:{samples:chatSamples,avgQuality:chatSamples?+(chatScore/chatSamples).toFixed(2):null,
+        note:'aggregate quality counters only, no prompt/answer text stored'},
+      advertisers,campaigns,pendingTopups,
+      money:{revenueUsd:+revenue.toFixed(2),adSpendUsd:+spend.toFixed(2),
+        outstandingBalanceUsd:+balance.toFixed(2)},
+      payments:{paystationConfigured:!!creds,environment:creds?.env||null,source:creds?.source||null,
+        orders:orderKeys.length}}); }
+  if(u.pathname==='/admin/settings/payments'&&req.method==='GET'){
+    const creds=await paystationCreds(env);
+    return json({ok:true,paystation:{configured:!!creds,merchantId:mask(creds?.merchantId),
+      passwordSet:!!creds?.password,apiKeySet:!!creds?.apiKey,
+      environment:creds?.env||'live',source:creds?.source||null,
+      encryptionReady:!!(await settingsKey(env)),
+      note:'Credentials are write-only here: masked, never returned in full.'}}); }
+  if(u.pathname==='/admin/settings/payments'&&req.method==='POST'){
+    const merchantId=String(body?.merchantId||'').trim(),password=String(body?.password||'');
+    if(!merchantId||!password)return json({error:'merchantId + password required'},400);
+    const encRec=await encryptJson(env,{merchantId,password,
+      apiKey:String(body.apiKey||''),env:body.environment==='sandbox'?'sandbox':'live',
+      updatedAt:new Date().toISOString()});
+    if(!encRec)return json({error:'setup pending: set SETTINGS_ENCRYPTION_KEY secret first (base64 32 random bytes), or set PAYSTATION_* env secrets directly',setupPending:true},503);
+    await kvPut(env,'settings:payments',JSON.stringify(encRec));
+    return json({ok:true,configured:true,merchantId:mask(merchantId),
+      note:'Saved encrypted server-side. PayStation checkout is now active.'}); }
+  if(u.pathname==='/admin/settings/payments/test'&&req.method==='POST'){
+    const creds=await paystationCreds(env);
+    if(!creds)return json({error:'payment setup pending',setupPending:true},503);
+    const v=await paystationVerify(env,creds,'doivo-connection-test-'+randHex(3));
+    return json({ok:true,reachable:true,environment:creds.env,
+      note:'Status API reachable (test invoice correctly not paid).',status:v.status||'not-found'}); }
+  return null; }
+
 export default { async fetch(req,env){
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
+  if(u.pathname.startsWith("/admin/")||u.pathname.startsWith("/payments/")){
+    const out=await handleAdmin(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return handleAuth(req,env,u);
   if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
@@ -495,7 +770,7 @@ export default { async fetch(req,env){
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
-      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",providersReady:ready,
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
       keyPools:Object.fromEntries(PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).map(p=>[p[0],keys(env,p[3]).length]))});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){

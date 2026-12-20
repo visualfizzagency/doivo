@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings | Doivo</title><meta name="description" content="Doivo settings: profile, assistant name, language, skills, data export and delete."><meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css"></head><body>
+<nav><div class="wrap nav"><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="advertise.html">Advertise</a></div><span><a class="btn v" href="chat.html">Open chat</a></span></div></nav><div class="wrap">
+<header class="hero page-hero"><span class="pill">Your account</span><h1><em>Settings</em></h1>
+<p class="sub">Profile, assistant name, language and skills — saved to your account.</p>
+<p class="meta" id="whoami" style="margin-top:10px"></p></header>
+<div id="loginGate" class="card" style="display:none;max-width:560px;margin:0 auto 24px;text-align:center">
+<h3>Log in to see settings</h3><p class="meta">Settings belong to your account.</p>
+<p style="margin-top:14px"><a class="btn v" href="login.html?next=settings.html">Log in — Google / GitHub / email</a></p></div>
+<section class="rv" id="settingsBody"><div class="grid">
+<div class="card"><h3>Profile</h3>
+<label>Name<input class="field" id="profName" autocomplete="name"></label>
+<label>Email<input class="field" id="profEmail" type="email" disabled></label>
+<p class="meta" id="profMsg"></p></div>
+<div class="card"><h3>Assistant</h3>
+<label>Assistant name<input class="field" id="setName" maxlength="40" placeholder="Doivo"></label>
+<label>Language<select class="field" id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select></label>
+<p><button class="btn v" id="saveSettings" type="button">Save settings</button></p>
+<p class="meta" id="settingsMsg" style="margin-top:10px"></p></div>
+<div class="card"><h3>Skills</h3><p class="meta">Built in, always on: Research · Coding · Writing · Data &amp; Math · Document. Optional extras:</p>
+<div id="skillToggles"><label class="skillrow"><span>🎨 Photoshop Designer</span><input type="checkbox" data-skill="photoshop"></label><label class="skillrow"><span>📊 Excel & Sheets</span><input type="checkbox" data-skill="excel-sheets"></label><label class="skillrow"><span>🗂️ File Organiser</span><input type="checkbox" data-skill="file-organiser"></label><label class="skillrow"><span>🔎 Browser Research</span><input type="checkbox" data-skill="browser-research"></label><label class="skillrow"><span>✉️ Email Writer</span><input type="checkbox" data-skill="email-writer"></label><label class="skillrow"><span>📱 Social Post Maker</span><input type="checkbox" data-skill="social-post"></label><label class="skillrow"><span>💻 Code Helper</span><input type="checkbox" data-skill="code-helper"></label><label class="skillrow"><span>🎞️ Presentation Builder</span><input type="checkbox" data-skill="presentation"></label><label class="skillrow"><span>📄 PDF & Docs</span><input type="checkbox" data-skill="pdf-docs"></label><label class="skillrow"><span>🎙️ Meeting Notes</span><input type="checkbox" data-skill="meeting-notes"></label><label class="skillrow"><span>🌐 Translation — All Languages</span><input type="checkbox" data-skill="translation"></label><label class="skillrow"><span>⌨️ Data Entry</span><input type="checkbox" data-skill="data-entry"></label><label class="skillrow"><span>⏰ Time Management</span><input type="checkbox" data-skill="time-management"></label></div></div>
+<div class="card"><h3>Your data</h3><p class="meta">Export or delete your chat history and settings.</p>
+<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<button class="btn ghost" id="exportData" type="button">Export my data</button>
+<button class="btn ghost" id="deleteData" type="button">Delete history &amp; settings</button>
+<button class="btn ghost" id="deleteAccount" type="button">Delete account</button>
+<button class="btn ghost" id="logoutBtn" type="button">Log out</button></p>
+<p class="meta" id="dataMsg" style="margin-top:10px"></p></div>
+</div></section>
+<footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="download.html">Download</a></div><div><h4>Company</h4><a href="advertise.html">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="login.html">Log in</a></div><div><h4>Legal</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span>Not affiliated with OpenAI, FreeAI or Skydive.</span></div></footer></div>
+<script>
+const $=id=>document.getElementById(id);
+let GW='',USER=null;try{USER=JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){}
+const tok=()=>localStorage.getItem('doivo_session');
+const dataKey=()=>'doivo_data_'+(USER?USER.email:'guest');
+let DATA={history:[],settings:{assistantName:'Doivo',language:'auto',enabledSkills:[]}};
+function apply(){const s=DATA.settings||{};
+ $('setName').value=s.assistantName&&s.assistantName!=='Doivo'?s.assistantName:'';
+ $('setLang').value=s.language||'auto';
+ document.querySelectorAll('[data-skill]').forEach(cb=>cb.checked=(s.enabledSkills||[]).includes(cb.dataset.skill));}
+async function save(msg){DATA.settings={assistantName:$('setName').value.trim()||'Doivo',language:$('setLang').value,
+  enabledSkills:[...document.querySelectorAll('[data-skill]:checked')].map(c=>c.dataset.skill)};
+ DATA.updatedAt=new Date().toISOString();
+ try{localStorage.setItem(dataKey(),JSON.stringify(DATA))}catch(e){}
+ if(GW&&USER&&tok()){try{await fetch(GW+'/me/data',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify(DATA)});}catch(e){}}
+ if(msg)$('settingsMsg').textContent=msg;}
+(async()=>{try{const c=await(await fetch('ads.json')).json();GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');}catch(e){}
+ if(!USER){$('loginGate').style.display='block';$('settingsBody').style.opacity=.45;$('settingsBody').style.pointerEvents='none';
+   $('whoami').textContent=GW?'Not logged in.':'Not logged in. Login setup pending — sign-in opens once our auth gateway is deployed.';return;}
+ $('whoami').textContent='Logged in as '+USER.email;
+ $('profName').value=USER.name||'';$('profEmail').value=USER.email||'';
+ try{DATA=JSON.parse(localStorage.getItem(dataKey())||'null')||DATA}catch(e){}
+ if(GW&&tok()){try{const r=await fetch(GW+'/me/data',{headers:{Authorization:'Bearer '+tok()}});
+   if(r.ok){const j=await r.json();if(j.data&&(j.data.updatedAt||'')>(DATA.updatedAt||''))DATA=j.data;}}catch(e){}}
+ apply();})();
+$('saveSettings').onclick=()=>save('Saved ✓ — applies in chat immediately.');
+document.querySelectorAll('[data-skill]').forEach(cb=>cb.onchange=()=>save('Skills saved ✓'));
+$('exportData').onclick=async()=>{let out=DATA;
+ if(GW&&USER&&tok()){try{const r=await fetch(GW+'/me/export',{headers:{Authorization:'Bearer '+tok()}});
+   if(r.ok)out=await r.json();}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+ a.download='doivo-my-data.json';a.click();$('dataMsg').textContent='Exported ✓';};
+$('deleteData').onclick=async()=>{if(!confirm('Delete your chat history and settings? This cannot be undone.'))return;
+ DATA={history:[],settings:{assistantName:'Doivo',language:'auto',enabledSkills:[]}};
+ localStorage.removeItem(dataKey());
+ if(GW&&USER&&tok()){try{await fetch(GW+'/me/data',{method:'DELETE',headers:{Authorization:'Bearer '+tok()}});}catch(e){}}
+ apply();$('dataMsg').textContent='History and settings deleted ✓';};
+$('deleteAccount').onclick=async()=>{if(!confirm('Delete your whole Doivo account? This cannot be undone.'))return;
+ if(GW&&USER&&tok()){try{const r=await fetch(GW+'/me/account',{method:'DELETE',headers:{Authorization:'Bearer '+tok()}});
+   if(!r.ok)throw new Error('delete failed');}catch(e){$('dataMsg').textContent='Account delete failed — try again later.';return;}}
+ localStorage.removeItem(dataKey());localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');
+ location.href='index.html';};
+$('logoutBtn').onclick=()=>{localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');location.href='index.html';};
+</script><div class="tabbar"><a href="chat.html"><i>◐</i>Chat</a><a href="models.html"><i>▦</i>Models</a><a href="desktop.html"><i>⌘</i>Desktop</a><a href="skills.html"><i>✦</i>Skills</a><a href="settings.html"><i>⚙</i>Settings</a></div><script src="assets/site.js"></script></body></html>

@@ -80,12 +80,20 @@ Kilo no-key lane. Not yet deployed — needs owner's Cloudflare account + secret
 `AUTH_KV`, verification token (hash stored, 24h expiry), email via Resend
 when secrets `RESEND_API_KEY` + `AUTH_FROM_EMAIL` exist — until then register
 returns `verificationPendingSetup:true` (honest, no fake email).
-`POST /auth/verify {email,token}`, `POST /auth/login` (verified only) →
+Verification mail carries a 6-digit code + link; `POST /auth/verify
+{email,code|token}` verifies and sends the account-created welcome mail
+(Resend templates in worker.js). `POST /auth/login` (verified only) →
 HS256 JWT (secret `AUTH_JWT_SECRET`, 7 days), `GET /auth/me`,
-`POST /auth/logout`. Bind KV namespaces `AUTH_KV` + `ADS_KV` (in-memory
-fallback is demo-only and resets). Site gates chat behind login once
-`settings.gatewayUrl` in `../ads.json` points here; before that it is an
-open preview and says so.
+`POST /auth/logout`, `GET /me/export`, `DELETE /me/data`,
+`DELETE /me/account`.
+OAuth: `GET /auth/google` + `GET /auth/github` (secrets
+`GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`; callback
+`<gateway>/auth/<provider>/callback`; optional `SITE_URL`). Until secrets
+exist they return 503 setup-pending — no fake login. New OAuth users get
+the welcome mail. Bind KV namespaces `AUTH_KV` + `ADS_KV` (in-memory
+fallback is demo-only and resets). Homepage chat is a labelled demo;
+real chat (`chat.html`) requires login. Until `settings.gatewayUrl` in
+`../ads.json` points here, login shows honest setup-pending.
 
 ## Advertiser prepaid credit wallet (USD)
 $1 top-up = $1 credit. `POST /ads/topup-request {advertiser,email,amountUsd,

@@ -1,43 +1,71 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Log in & Settings | Doivo</title>
-<meta name="description" content="Log in to Doivo to save history, settings, assistant name, language and skills. Free account with email verification.">
-<link rel="canonical" href="https://doivoai.com/login.html"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<title>Log in | Doivo</title><meta name="description" content="Log in to Doivo with Google, GitHub or email to chat. Free account, verification code by email.">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
 <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css"></head><body>
-<nav><div class="wrap nav"><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="index.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="docs.html">Docs</a><a href="https://ads.doivoai.com">Advertise</a></div><span><a class="btn v" href="index.html#chat">Start free</a></span></div></nav><div class="wrap">
-<header class="hero page-hero"><span class="pill">Free account · email verification</span><h1>Welcome <em>back</em></h1>
-<p class="sub">Your history, assistant name, language and skills — saved to your account, ready when you return.</p>
-<p class="meta" data-streak style="margin-top:12px"></p></header>
-<section class="rv"><div class="grid">
-<div class="card"><h3 id="authTitle">Create your free account</h3>
-<p class="meta">Register with email — we send a verification link, then you can log in. Passwords are hashed server-side; never share yours.</p>
+<nav><div class="wrap nav"><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="advertise.html">Advertise</a></div><span><a class="btn v" href="chat.html">Open chat</a></span></div></nav><div class="wrap">
+<header class="hero page-hero"><span class="pill">Free account · Google / GitHub / email</span><h1>Log in to <em>chat</em></h1>
+<p class="sub">Chat lives inside your account — history, assistant name, language and skills saved for you.</p></header>
+<section class="rv"><div style="max-width:460px;margin:0 auto"><div class="card">
+<h3 id="authTitle">Create your free account</h3>
+<p class="meta" id="authNote">Continue with Google or GitHub, or register with email — we send a verification code, then a welcome mail.</p>
+<div style="display:grid;gap:10px;margin:16px 0">
+<button class="btn ghost" type="button" data-oauth="google" style="justify-content:center"><b>G</b>&nbsp; Continue with Google</button>
+<button class="btn ghost" type="button" data-oauth="github" style="justify-content:center"><b>◆</b>&nbsp; Continue with GitHub</button></div>
+<p class="meta" style="text-align:center">— or with email —</p>
 <form id="authForm" style="margin-top:14px">
 <label>Name<input class="field" id="authName" autocomplete="name"></label>
 <label>Email<input class="field" id="authEmail" type="email" required autocomplete="email"></label>
 <label>Password<input class="field" id="authPw" type="password" required minlength="8" autocomplete="current-password"></label>
 <button class="btn v" type="submit" id="authSubmit">Create account</button>
 <button class="btn g" type="button" id="authToggle">Already have an account? Log in</button>
-<p class="meta" id="authMsg" style="margin-top:10px"></p></form></div>
-<div class="card"><h3>Your settings</h3><p class="meta">Saved on this device now, synced to your account when logged in.</p>
-<div style="margin-top:14px">
-<label>Assistant name<input class="field" id="setName" maxlength="40" placeholder="Doivo"></label>
-<label>Language<select class="field" id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select></label>
-<p><button class="btn v" id="saveSettings" type="button">Save settings</button> <a class="btn g" href="skills.html">Manage skills</a></p>
-<p class="meta" id="settingsMsg" style="margin-top:10px"></p>
-<p class="meta">Core skills are built in for everyone. Optional skills: <span id="skillCount">0</span> on.</p></div></div>
-</div></section>
-<footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="index.html#chat">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="download.html">Download</a></div><div><h4>Company</h4><a href="https://ads.doivoai.com">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="docs.html">Docs</a><a href="docs.html#shortcuts">Shortcuts</a><a href="providers.json">Provider registry</a><a href="login.html">Settings</a></div><div><h4>Legal</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span>Not affiliated with OpenAI, FreeAI or Skydive.</span></div></footer></div>
+<p class="meta" id="authMsg" style="margin-top:10px"></p></form>
+<form id="verifyForm" style="display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+<h4>Enter verification code</h4><p class="meta">We emailed a 6-digit code (and a verification link). Enter the code to finish creating your account — a welcome mail follows.</p>
+<label>Code<input class="field" id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
+<button class="btn v" type="submit">Verify account</button>
+<p class="meta" id="verifyMsg" style="margin-top:10px"></p></form>
+</div></div></section>
+<footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="download.html">Download</a></div><div><h4>Company</h4><a href="advertise.html">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="login.html">Log in</a></div><div><h4>Legal</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span>Not affiliated with OpenAI, FreeAI or Skydive.</span></div></footer></div>
 <script>
-// Settings persist locally; account auth posts to the gateway when configured (see index chat).
 const $=id=>document.getElementById(id);
-try{const s=JSON.parse(localStorage.getItem('doivo-settings')||'{}');if(s.name)$('setName').value=s.name;if(s.lang)$('setLang').value=s.lang;
-$('skillCount').textContent=JSON.parse(localStorage.getItem('doivo-enabled-skills')||'[]').length;}catch(e){}
-$('saveSettings').onclick=()=>{localStorage.setItem('doivo-settings',JSON.stringify({name:$('setName').value.trim(),lang:$('setLang').value}));
-$('settingsMsg').textContent='Saved ✓ — applies in chat immediately.';};
-let mode='register';$('authToggle').onclick=()=>{mode=mode==='register'?'login':'register';
-$('authTitle').textContent=mode==='register'?'Create your free account':'Log in';
-$('authSubmit').textContent=mode==='register'?'Create account':'Log in';
-$('authToggle').textContent=mode==='register'?'Already have an account? Log in':'New here? Create account';};
-$('authForm').onsubmit=e=>{e.preventDefault();
-$('authMsg').textContent='Use the chat page account panel to finish '+(mode==='register'?'registration (verification email)':'login')+' — opening chat…';
-setTimeout(()=>location.href='index.html#chat',700);};
-</script><div class="tabbar"><a class="on" href="index.html"><i>◐</i>Chat</a><a class="" href="models.html"><i>▦</i>Models</a><a class="" href="desktop.html"><i>⌘</i>Desktop</a><a class="" href="skills.html"><i>✦</i>Skills</a><a class="" href="docs.html"><i>☰</i>More</a></div><script src="assets/site.js"></script></body></html>
+const next=new URLSearchParams(location.search).get('next')||'chat.html';
+let GW='',mode='register';
+fetch('ads.json').then(r=>r.json()).then(c=>{GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');
+ if(!GW)$('authNote').textContent='Login setup pending — Google/GitHub/email sign-in opens once our auth gateway is deployed. We will not fake a login.';}).catch(()=>{});
+document.querySelectorAll('[data-oauth]').forEach(b=>b.onclick=()=>{
+ if(!GW){$('authMsg').textContent='Login setup pending — sign-in opens once our auth gateway is deployed.';return;}
+ location.href=GW+'/auth/'+b.dataset.oauth+'?return='+encodeURIComponent(location.origin+location.pathname.replace(/[^/]*$/,'')+next);});
+$('authToggle').onclick=()=>{mode=mode==='register'?'login':'register';
+ $('authTitle').textContent=mode==='register'?'Create your free account':'Log in';
+ $('authSubmit').textContent=mode==='register'?'Create account':'Log in';
+ $('authToggle').textContent=mode==='register'?'Already have an account? Log in':'New here? Create account';};
+$('authForm').onsubmit=async e=>{e.preventDefault();
+ if(!GW){$('authMsg').textContent='Login setup pending — account creation opens once our auth gateway is deployed.';return;}
+ const email=$('authEmail').value.trim();
+ try{const r=await fetch(GW+'/auth/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email,password:$('authPw').value,name:$('authName').value.trim()})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+  if(mode==='register'){$('authMsg').textContent=j.note||'Account created — check your email for the verification code.';
+    $('verifyForm').style.display='block';}
+  else{localStorage.setItem('doivo_session',j.token);localStorage.setItem('doivo_user',JSON.stringify(j.user));
+    location.href=next;}
+ }catch(err){$('authMsg').textContent=err.message;}};
+$('verifyForm').onsubmit=async e=>{e.preventDefault();if(!GW)return;
+ try{const r=await fetch(GW+'/auth/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:$('authEmail').value.trim(),code:$('verifyCode').value.trim()})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+  $('verifyMsg').textContent='Verified ✓ Welcome mail sent — now log in.';
+  if(mode!=='login')$('authToggle').click();
+ }catch(err){$('verifyMsg').textContent=err.message;}};
+// verification link landing: ?verify=token&email=
+(async()=>{const q=new URLSearchParams(location.search);
+ if(q.get('verify')){$('verifyForm').style.display='block';
+  $('verifyMsg').textContent='Verifying…';
+  const email=q.get('email')||prompt('Enter the email you registered with:');
+  if(email)$('authEmail').value=email;
+  const tryVerify=async()=>{if(!GW){setTimeout(tryVerify,400);return;}
+   const r=await fetch(GW+'/auth/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({email,token:q.get('verify')})});
+   $('verifyMsg').textContent=r.ok?'Verified ✓ Welcome mail sent — now log in.':'Verification failed or expired.';};
+  tryVerify();}})();
+</script><div class="tabbar"><a href="chat.html"><i>◐</i>Chat</a><a href="models.html"><i>▦</i>Models</a><a href="desktop.html"><i>⌘</i>Desktop</a><a href="skills.html"><i>✦</i>Skills</a><a href="settings.html"><i>⚙</i>Settings</a></div><script src="assets/site.js"></script></body></html>

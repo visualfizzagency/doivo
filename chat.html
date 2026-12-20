@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat | Doivo</title><meta name="description" content="Log in to chat with Doivo, the free AI agent for every language.">
+<meta name="robots" content="noindex"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css">
+<style>#gate{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+#gate .gate-card{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:28px;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.25)}</style></head><body>
+<nav><div class="wrap nav"><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="advertise.html">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></div></nav><div class="wrap">
+<header class="hero page-hero" style="padding-bottom:6px"><span class="pill">Free · $0 · every language</span><h1>Your <em>chat</em></h1>
+<p class="sub">Log in to chat — your history, assistant name, language and skills are saved to your account.</p></header>
+<div class="win chatwin" id="chat">
+<div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url mono">doivoai.com</span><span class="mono" title="Keyboard shortcuts: / focus chat, ? help">⌘K</span></div>
+<div class="app">
+<aside class="side">
+<a class="newchat" href="#chat" id="newChatBtn">＋ New chat <kbd>⌘N</kbd></a>
+<input class="rail-search" id="histSearch" type="search" placeholder="Search chats…" aria-label="Search chats">
+<h5>Today</h5><div class="hist" id="histList"><a class="on" href="#chat">◐ Poster from reference <span class="tag">Desktop</span></a><a href="#chat">◐ Excel sales summary</a><a href="#chat">◐ চিঠি লিখে দাও</a></div>
+<h5>Skills · built in</h5><a href="skills.html">✦ Research</a><a href="skills.html">✦ Coding</a><a href="skills.html">✦ Photoshop Designer</a><a href="skills.html">＋ Add skill</a>
+<h5>Account</h5><a href="settings.html">⚙ Settings · name &amp; language</a>
+</aside>
+<div class="main">
+<div style="display:flex;align-items:center;gap:9px;padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:14px">
+<img src="assets/doivo-icon.svg" alt="" style="width:26px;height:26px"><b style="letter-spacing:-.01em">Doivo agent</b>
+<span class="model-pill"><i></i>Free · $0 · no key needed</span>
+<span style="margin-left:auto;display:flex;gap:6px;align-items:center">
+<details class="pop"><summary class="chip">⚙ Settings</summary><div class="pop-panel">
+<b style="font-size:14px">Settings</b>
+<label>Assistant name</label><input id="setName" placeholder="Doivo" maxlength="40">
+<label>Language</label><select id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select>
+<label>Optional: your own key</label><input id="key" type="password" placeholder="OpenRouter key (not needed)">
+<p style="display:flex;gap:7px;margin-top:14px"><button class="btn ghost" id="clearChat" type="button">Clear history</button><button class="btn ghost" id="exportChat" type="button">Export / share</button></p>
+</div></details>
+<details class="pop"><summary class="chip">✦ Skills</summary><div class="pop-panel">
+<b style="font-size:14px">Skills</b>
+<p class="meta" style="margin-top:6px">Built in, always on: Research · Coding · Writing · Data &amp; Math · Document. Optional extras:</p>
+<span id="skillToggles"></span></div></details>
+</span></div>
+
+<div class="msgs" id="msgs" aria-live="polite">
+<div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Ask in any language. Skills turn on by themselves — just describe the outcome.</p>
+<div class="prompt-grid">
+<button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
+<button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
+<button class="prompt-card chip" type="button"><b>আমার PC-তে কাজ করো</b><span>Desktop agent: Photoshop, Excel, files</span></button>
+<button class="prompt-card chip" type="button"><b>Research a topic</b><span>Compared, sourced, summarised for you</span></button>
+</div></div>
+<div class="msg ai"><span>Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.</span><div class="meta"><span class="free-pill">● Free · $0</span><span>no key needed</span></div>
+<div class="actbar"><button type="button" data-act="copy">⧉ Copy</button><button type="button" data-act="like">♡ Helpful</button></div>
+<div class="follow"><button type="button" class="chip">Explain this code</button><button type="button" class="chip">Write tests</button><button type="button" class="chip">চিঠি লিখে দাও</button></div></div>
+</div>
+
+<form class="composer2" id="form">
+<div class="attach-list" id="attachList"></div>
+<textarea id="input" rows="1" placeholder="Ask anything, in any language…" autocomplete="off" aria-label="Message Doivo"></textarea>
+<div class="comp-row">
+<label class="iconbtn" title="Attach a file" aria-label="Attach a file">＋<input id="attach" type="file" multiple hidden></label>
+<a class="chip" href="skills.html" style="padding:5px 11px;font-size:12px">✦ Skills</a>
+<button class="iconbtn" type="button" id="voiceBtn" title="Voice input" aria-label="Voice input">🎙</button>
+<span class="model-pill"><i></i>Free · $0</span>
+<span class="comp-hint">Enter to send · Shift+Enter new line · / focus</span>
+<button class="sendbtn" id="sendBtn" type="submit" aria-label="Send">↑</button>
+</div>
+</form>
+</div></div></div>
+
+<footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="chat.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="download.html">Download</a></div><div><h4>Company</h4><a href="advertise.html">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="docs.html">Docs</a><a href="settings.html">Settings</a><a href="login.html">Log in</a></div><div><h4>Legal</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span>Not affiliated with OpenAI, FreeAI or Skydive.</span></div></footer></div>
+<div id="gate" role="dialog" aria-modal="true" aria-label="Log in to chat"><div class="gate-card">
+<img src="assets/doivo-logo.svg" alt="Doivo AI" style="height:30px">
+<h3 style="margin:14px 0 6px">Log in to chat</h3>
+<p class="meta">Chat is free, but you need an account — so your history and settings stay yours.</p>
+<div style="display:grid;gap:10px;margin:16px 0">
+<button class="btn ghost" type="button" data-oauth="google" style="justify-content:center"><b>G</b>&nbsp; Continue with Google</button>
+<button class="btn ghost" type="button" data-oauth="github" style="justify-content:center"><b>◆</b>&nbsp; Continue with GitHub</button></div>
+<p class="meta" style="text-align:center">— or with email —</p>
+<p><a class="btn v" href="login.html?next=chat.html" style="display:block;text-align:center">Log in / create account with email</a></p>
+<p class="meta" id="gateMsg" style="margin-top:12px"></p>
+<p class="meta"><a href="index.html">← Back to home (demo)</a></p>
+</div></div>
+<script>
+const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key');
+key.value=localStorage.getItem('doivo_key')||'';
+const history=[{role:'system',content:'You are Doivo, a free AI agent.'}];
+// Built-in core prompt + core skills: auto-on for EVERY user, no setup.
+// Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
+const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable.';
+const CORE_HINTS=[
+ [/```|\b(code|bug|debug|function|api|website|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
+ [/\b(calculate|solve|percentage|interest)\b|hisab|হিসাব/i,'Data/math skill: show working step by step, keep units, sanity-check, bold final answer.'],
+ [/\b(research|compare|best|latest|review)\b|research koro/i,'Research skill: facts vs opinion, flag date-sensitive claims, never invent sources; if freshness matters and no live web, say so.'],
+ [/\b(write|essay|letter|email|caption|story)\b|likho|লিখে দাও/i,'Writing skill: match tone/language, concrete, cut filler, ready-to-use text first.'],
+ [/\b(summari[sz]e|summary|document|pdf|report)\b|summary dao/i,'Document skill: faithful summary, exact figures/dates, flag unclear parts, invent nothing.']];
+const OPTIONAL_HINTS={'photoshop':[/photoshop|poster|retouch|chobi/i,'Photoshop skill: exact tools/settings, non-destructive first, export settings.'],
+'excel-sheets':[/excel|sheet|spreadsheet|pivot/i,'Sheets skill: correct formulas shown, totals reconcile.'],
+'file-organiser':[/organise|organize|rename.*file|duplicate/i,'File skill: preview plan first, never delete without confirmation.'],
+'browser-research':[/research|compare|best|price/i,'Browser research skill: compare on price/features/fit, recommend with reasons.'],
+'email-writer':[/email|follow up/i,'Email skill: short, human, professional; never send yourself.'],
+'social-post':[/caption|hashtag|facebook post/i,'Social skill: simple professional caption, no engagement bait.'],
+'code-helper':[/bug|debug|code/i,'Code helper skill: smallest fix first, explain why.'],
+'presentation':[/slides|presentation|pitch/i,'Presentation skill: one idea per slide, headline = takeaway, speaker notes.'],
+'pdf-docs':[/pdf|form fill/i,'PDF skill: faithful, exact numbers, flag unclear parts.'],
+'meeting-notes':[/meeting notes|action items/i,'Meeting skill: decisions, owners + dates, only what was said.'],
+'translation':[/translate|in english|mane ki|অনুবাদ/i,'Translation skill: natural meaning/tone/format, requested script.'],
+'data-entry':[/data entry|fill the form/i,'Data entry skill: copy exactly, verify, flag mismatches.'],
+'time-management':[/plan my day|remind|deadline|ajker plan/i,'Time skill: realistic plan, priorities, buffers.']};
+function systemFor(text){const parts=[CORE_PROMPT];
+ if(typeof SETTINGS!=='undefined'&&SETTINGS.assistantName&&SETTINGS.assistantName!=='Doivo')
+   parts.push('Your name in this chat is '+SETTINGS.assistantName+'.');
+ if(typeof SETTINGS!=='undefined'&&SETTINGS.language&&SETTINGS.language!=='auto')
+   parts.push('Prefer replying in '+SETTINGS.language+'.');
+ for(const[re,hint]of CORE_HINTS)if(re.test(text)){parts.push(hint);break;}
+ const enabled=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];
+ for(const id of enabled){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(text))parts.push(o[1]);}
+ return parts.join('\n');}
+function requestMessages(){const last=[...history].reverse().find(m=>m.role==='user');
+ return[{role:'system',content:systemFor(last?last.content:'')},...history.filter(m=>m.role!=='system')];}
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
+function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('span');b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+async function openAICompat(url,model,headers,onToken){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:requestMessages(),max_tokens:1500,stream:!!onToken})});
+  if(!r.ok) throw new Error(url+' '+r.status);
+  if(onToken&&r.body){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',used=model;
+    while(true){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      for(const line of buf.split('\n')){if(!line.startsWith('data: '))continue;const d=line.slice(6);if(d==='[DONE]')continue;
+        try{const j=JSON.parse(d);used=j.model||used;const c=j.choices?.[0]?.delta?.content;if(c){text+=c;onToken(text)}}catch(e){}}
+      buf=buf.slice(buf.lastIndexOf('\n')+1);}
+    if(text) return{text,model:used}; throw new Error('empty stream');}
+  const j=await r.json();const text=j.choices?.[0]?.message?.content;
+  if(!text) throw new Error('empty'); return{text,model:j.model||model};}
+async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, slow last resort
+  const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{method:'POST',headers:{'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'doivo:1.0:https://visualfizzagency.github.io/doivo/'},body:JSON.stringify({prompt:prompt+'\n### Response:\n',params:{max_length:300,max_context_length:2048},models:[]})});
+  if(!r.ok) throw new Error('horde '+r.status);const{id}=await r.json();
+  for(let i=0;i<36;i++){await new Promise(s=>setTimeout(s,5000));
+    const s=await(await fetch('https://aihorde.net/api/v2/generate/text/status/'+id)).json();
+    if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
+  throw new Error('horde timeout');}
+form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});if(window.__saveData)__saveData();
+const wait=add('Thinking…','ai');const body=wait.querySelector('span');
+const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
+const lanes=[];
+if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
+lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{body.textContent=txt})]);
+lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{})]);
+lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
+let lastErr='';
+for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
+  body.textContent=text;history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);return;}
+catch(err){lastErr=name+': '+err.message}}
+body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
+
+
+// --- Accounts: register/login/logout with email verification (gateway Worker).
+// Chat requires login once the auth gateway is configured in ads.json;
+// until then the site is an honest open preview and says so.
+let GW='',AUTH_USER=null;
+try{AUTH_USER=JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){}
+function renderAuth(){const a=document.getElementById('authArea');if(!a)return;
+ if(AUTH_USER){a.innerHTML='<b></b> <button class="btn g" id="logoutBtn" type="button">Log out</button>';
+   a.querySelector('b').textContent=AUTH_USER.email;
+   document.getElementById('logoutBtn').onclick=async()=>{
+     if(GW)fetch(GW+'/auth/logout',{method:'POST'}).catch(()=>{});
+     localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');AUTH_USER=null;renderAuth();};}
+ else{a.innerHTML='<button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button>';
+   document.getElementById('loginBtn').onclick=()=>location.href='login.html?next=chat.html';
+   document.getElementById('registerBtn').onclick=()=>location.href='login.html?next=chat.html';}}
+function showAuth(){location.href='login.html?next=chat.html';}
+const _origSubmit=form.onsubmit;
+form.onsubmit=e=>{if(!AUTH_USER){e.preventDefault();showGate();return;} return _origSubmit(e);};
+// --- Per-account saved data: chat history, settings, custom assistant
+// name, language. localStorage per user until gateway deploys; then
+// synced to gateway KV (/me/data) on login and after every change.
+let SETTINGS={assistantName:'Doivo',language:'auto',enabledSkills:[]};
+const OPTIONAL_SKILL_LIST=[['photoshop','🎨 Photoshop Designer'],['excel-sheets','📊 Excel & Sheets'],['file-organiser','🗂️ File Organiser'],['browser-research','🔎 Browser Research'],['email-writer','✉️ Email Writer'],['social-post','📱 Social Post Maker'],['code-helper','💻 Code Helper'],['presentation','🎞️ Presentation Builder'],['pdf-docs','📄 PDF & Docs'],['meeting-notes','🎙️ Meeting Notes'],['translation','🌐 Translation — All Languages'],['data-entry','⌨️ Data Entry'],['time-management','⏰ Time Management']];
+function renderSkillToggles(){const box=document.getElementById('skillToggles');if(!box)return;box.innerHTML='';
+ for(const[id,label]of OPTIONAL_SKILL_LIST){const row=document.createElement('label');row.className='skillrow';
+  const s=document.createElement('span');s.textContent=label;
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=(SETTINGS.enabledSkills||[]).includes(id);
+  cb.onchange=()=>{SETTINGS.enabledSkills=cb.checked?[...new Set([...(SETTINGS.enabledSkills||[]),id])]
+    :(SETTINGS.enabledSkills||[]).filter(x=>x!==id);saveData();};
+  row.append(s,cb);box.appendChild(row);}}
+const dataKey=()=>'doivo_data_'+(AUTH_USER?AUTH_USER.email:'guest');
+function collectData(){return{history:history.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,updatedAt:new Date().toISOString()};}
+async function saveData(){const d=collectData();
+ try{localStorage.setItem(dataKey(),JSON.stringify(d))}catch(e){}
+ const tok=localStorage.getItem('doivo_session');
+ if(GW&&AUTH_USER&&tok){try{await fetch(GW+'/me/data',{method:'PUT',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(d)})}catch(e){}}}
+function applyData(d){if(!d)return;
+ SETTINGS={assistantName:d.settings?.assistantName||'Doivo',language:d.settings?.language||'auto',
+   enabledSkills:Array.isArray(d.settings?.enabledSkills)?d.settings.enabledSkills.filter(id=>OPTIONAL_HINTS[id]):[]};
+ document.getElementById('setName').value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
+ document.getElementById('setLang').value=SETTINGS.language;
+ renderSkillToggles();
+ history.length=1; // system prompt is built per-request by systemFor() (core bundle auto-on)
+ msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());
+ for(const m of(d.history||[])){history.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}}
+async function loadData(){let local=null;
+ try{local=JSON.parse(localStorage.getItem(dataKey())||'null')}catch(e){}
+ if(local)applyData(local);
+ const tok=localStorage.getItem('doivo_session');
+ if(GW&&AUTH_USER&&tok){try{const r=await fetch(GW+'/me/data',{headers:{Authorization:'Bearer '+tok}});
+   if(r.ok){const j=await r.json();
+     if(j.data&&(!local||(j.data.updatedAt||'')>(local.updatedAt||''))){applyData(j.data);
+       try{localStorage.setItem(dataKey(),JSON.stringify(j.data))}catch(e){}}
+     else if(local)saveData();}}catch(e){}}}
+document.getElementById('setName').onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
+document.getElementById('setLang').onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
+document.getElementById('clearChat').onclick=()=>{history.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
+const _submitSave=form.onsubmit;
+form.onsubmit=async e=>{const r=_submitSave(e);setTimeout(saveData,1500);return r;};
+window.__saveData=saveData;window.__loadData=loadData;renderSkillToggles();loadData();
+
+</script>
+<script>
+// composer extras (attach/voice/copy/history search)
+(function(){const inp=document.getElementById('input'),send=document.getElementById('sendBtn'),form=document.getElementById('form');
+const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';send.classList.toggle('ready',!!inp.value.trim());};
+inp.addEventListener('input',grow);grow();
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+const list=document.getElementById('attachList'),att=document.getElementById('attach');
+att.addEventListener('change',()=>{[...att.files].forEach(f=>{const c=document.createElement('span');c.className='attach-chip';
+ c.innerHTML='📎 <b></b> <span class="meta"></span><button type="button" aria-label="Remove">✕</button>';
+ c.querySelector('b').textContent=f.name;c.querySelector('.meta').textContent=Math.max(1,Math.round(f.size/1024))+' KB';
+ c.querySelector('button').onclick=()=>c.remove();list.appendChild(c);
+ if(!inp.value)inp.value='About the attached file "'+f.name+'": ';grow();inp.focus();});att.value='';});
+const vb=document.getElementById('voiceBtn'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+vb.onclick=()=>{if(!SR){inp.placeholder='Voice input needs Chrome or Edge — type instead…';return;}
+ const r=new SR();r.interimResults=true;vb.textContent='●';
+ r.onresult=e=>{inp.value=[...e.results].map(x=>x[0].transcript).join('');grow();};
+ r.onend=()=>{vb.textContent='🎙';};r.onerror=r.onend;r.start();};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+ if(b.dataset.act==='copy'){navigator.clipboard&&navigator.clipboard.writeText(b.closest('.msg').querySelector('span').textContent);b.textContent='✓ Copied';setTimeout(()=>b.textContent='⧉ Copy',1400);}
+ if(b.dataset.act==='like')b.textContent='♥ Thanks';});
+const hs=document.getElementById('histSearch');
+if(hs)hs.addEventListener('input',()=>{const q=hs.value.toLowerCase();
+ document.querySelectorAll('#histList a').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'':'none');});
+const nc=document.getElementById('newChatBtn');
+if(nc)nc.onclick=e=>{e.preventDefault();document.getElementById('clearChat')?.click();inp.focus();};
+})();
+</script><div class="tabbar"><a href="chat.html"><i>◐</i>Chat</a><a href="models.html"><i>▦</i>Models</a><a href="desktop.html"><i>⌘</i>Desktop</a><a href="skills.html"><i>✦</i>Skills</a><a href="settings.html"><i>⚙</i>Settings</a></div><script src="assets/site.js"></script></body></html>
