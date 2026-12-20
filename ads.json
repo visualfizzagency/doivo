@@ -89,6 +89,11 @@
    "usdtBep20": "",
    "btc": "",
    "eth": ""
+  },
+  "autoCrypto": {
+   "provider": "NOWPayments",
+   "enabled": false,
+   "note": "Owner: set enabled true only after NOWPayments account + Worker secrets are set."
   }
  }
 }
