@@ -32,15 +32,25 @@ details{border-bottom:1px solid #e5e7eb;padding:18px 0}summary{font-weight:800;c
 .cta{text-align:center;background:#f5f3ff;border-radius:28px;padding:56px 24px}footer{padding:38px 0;color:#6b7280;border-top:1px solid #f3f4f6;font-size:14px}
 @media(max-width:700px){.links{display:none}.composer{flex-direction:column}table{font-size:13px}}
 </style></head><body><div class="wrap">
-<nav><a class="logo" href="#">doivo<span>.</span></a><div class="links"><a href="#action">In action</a><a href="#how">How it works</a><a href="#editor">Editor & API</a><a href="#models">Models</a><a href="#desktop">Desktop</a><a href="#free">Why free</a><a href="advertise.html">Advertise</a></div><a class="btn" href="#chat">Start free</a></nav>
+<nav><a class="logo" href="#">doivo<span>.</span></a><div class="links"><a href="#action">In action</a><a href="#how">How it works</a><a href="#editor">Editor & API</a><a href="#models">Models</a><a href="#desktop">Desktop</a><a href="#free">Why free</a><a href="advertise.html">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></nav>
 
 <header class="hero"><span class="pill">Free forever · No card · Bangla + English</span>
 <h1>The free AI agent.<br><em>Say it. It does it.</em></h1>
 <p class="sub">Ask a question, build a project, fix code — or talk to your Windows PC and watch it click and type for you. <b>We provide the free APIs. No key needed.</b> All models are pooled in the background — you just chat.</p>
 
+<div id="authPanel" class="chat" style="display:none;max-width:520px;padding:24px;text-align:left">
+<h3 id="authTitle">Create your free account</h3>
+<p class="meta" id="authNote">Register with email — we send a verification link, then you can log in and chat.</p>
+<form id="authForm">
+<label style="display:block;font-weight:700;margin:12px 0 5px">Name<input id="authName" style="width:100%;border:1px solid #d1d5db;border-radius:12px;padding:12px" autocomplete="name"></label>
+<label style="display:block;font-weight:700;margin:12px 0 5px">Email<input id="authEmail" type="email" required style="width:100%;border:1px solid #d1d5db;border-radius:12px;padding:12px" autocomplete="email"></label>
+<label style="display:block;font-weight:700;margin:12px 0 5px">Password<input id="authPw" type="password" required minlength="8" style="width:100%;border:1px solid #d1d5db;border-radius:12px;padding:12px" autocomplete="current-password"></label>
+<p style="margin-top:16px"><button class="btn v" id="authSubmit" type="submit">Create account</button>
+<button class="btn g" id="authToggle" type="button">Already have an account? Log in</button></p>
+<p class="meta" id="authMsg"></p></form></div>
 <div class="chat" id="chat">
-<div class="chathead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><b>Doivo agent</b><span>· Auto model · $0 · no key needed</span><span style="margin-left:auto"><details style="display:inline"><summary style="cursor:pointer;font-size:12px">Advanced: own key</summary><input id="key" type="password" placeholder="Optional OpenRouter key" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"></details></span></div>
-<div class="msgs" id="msgs"><div class="msg ai">Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.<div class="meta">Live free models · we provide the APIs · no key needed · model + $0 shown on every reply</div></div></div>
+<div class="chathead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><b>Doivo agent</b><span>· Free · $0 · no key needed</span><span style="margin-left:auto"><details style="display:inline"><summary style="cursor:pointer;font-size:12px">Advanced: own key</summary><input id="key" type="password" placeholder="Optional OpenRouter key" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"></details></span></div>
+<div class="msgs" id="msgs"><div class="msg ai">Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.<div class="meta">Free · we provide the APIs · no key needed</div></div></div>
 <div class="sponsor" id="sponsor"><span><b>Sponsored</b> · <span id="adBody">LLMPool — every free model, one pool. <a id="adLink" href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><b>Try it free →</b></a></span></span><button id="adDismiss" aria-label="Dismiss sponsored ad">✕</button></div>
 <form class="composer" id="form"><input id="input" placeholder="What do you want to build?" autocomplete="off"><button class="btn v">Send →</button></form>
 </div>
@@ -73,7 +83,7 @@ const client = new OpenAI({
 <div class="card"><h3>We provide the keys</h3><p>Gemini, Groq, OpenRouter, NVIDIA, Zhipu and 25 more free providers are pooled in the background with our server-side keys. You see no key, you just chat. Optional: add your own key under Advanced.</p></div></div></section>
 
 <section id="models"><h2>Every working free API. One pool.</h2><p class="lead"><b>We provide the free APIs. No key needed.</b> Honest count, verified 20 Dec 2026: <b>3 providers live today with no key at all</b> (Kilo Gateway, Pollinations, AI Horde — the chat above uses them right now), <b>30 more ready with our server-side keys</b> in the gateway, <b>5 catalogue-only</b> (embeddings or unusable anonymous quotas). 38 verified usable providers total — dead free tiers (Mistral, GitHub Models, Together, DeepSeek, Moonshot, xAI Grok…) are excluded, not padded. Full registry: <a href="providers.json"><b>providers.json</b></a>.</p>
-<div class="card" style="margin-top:16px"><h3>Which model answered you?</h3><p>We always tell you. Every reply shows the <b>provider + model name</b> and <b>$0</b> under it — replies may come from different free models as the pool routes around limits, and we never hide which one answered.</p></div>
+<div class="card" style="margin-top:16px"><h3>One pool, many free models</h3><p>Replies are routed across the free providers below in the background — you just chat, free. Model details live here on the Models page.</p></div>
 <div class="card" style="margin-top:24px"><h3>OpenRouter — 15 free models</h3><p>Verified live from OpenRouter's public models API, 20 Dec 2026. The gateway routes through the <b>openrouter/free</b> router first when our server key is set. Free models: prime-intellect/intellect-4:free, scaledown/toolcall-fast:free, ~recursive/flint-latest:free, recursive/flint-v1.1:free, scaledown/toolcall:free, liquid/lfm-3-1.7b:free, nvidia/nemotron-3.5-super-vl:free, ~z-ai/glm-latest:free, z-ai/glm-5.3:free, nvidia/nemotron-3.5-lightning:free, nvidia/nemotron-3-ultra-550b-a55b:free, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, google/gemma-4-26b-a4b-it:free, google/gemma-4-31b-it:free, openrouter/free.</p></div>
 <div class="search"><input id="q" placeholder="Search providers…" style="flex:1;min-width:200px"><select id="f"><option value="">All statuses</option><option>live-no-key</option><option>live-with-our-key</option><option>catalog-only</option></select><b id="count" style="align-self:center"></b></div>
 <div style="overflow:auto;max-height:560px;border:1px solid #f3f4f6;border-radius:16px"><table><thead><tr><th>Provider</th><th>Status</th><th>Free quota</th><th>Our key (env)</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -151,10 +161,61 @@ lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
 for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
   body.textContent=text;history.push({role:'assistant',content:text});
-  const m=document.createElement('div');m.className='meta';m.textContent='Answered by '+model+' via '+name+' · $0 · free model — we always name the model';wait.appendChild(m);return;}
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);return;}
 catch(err){lastErr=name+': '+err.message}}
 body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
 
+
+// --- Accounts: register/login/logout with email verification (gateway Worker).
+// Chat requires login once the auth gateway is configured in ads.json;
+// until then the site is an honest open preview and says so.
+let GW='',AUTH_USER=null;
+try{AUTH_USER=JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){}
+function renderAuth(){const a=document.getElementById('authArea');if(!a)return;
+ if(AUTH_USER){a.innerHTML='<b></b> <button class="btn g" id="logoutBtn" type="button">Log out</button>';
+   a.querySelector('b').textContent=AUTH_USER.email;
+   document.getElementById('logoutBtn').onclick=async()=>{
+     if(GW)fetch(GW+'/auth/logout',{method:'POST'}).catch(()=>{});
+     localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');AUTH_USER=null;renderAuth();};}
+ else{a.innerHTML='<button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button>';
+   document.getElementById('loginBtn').onclick=()=>showAuth('login');
+   document.getElementById('registerBtn').onclick=()=>showAuth('register');}}
+let authMode='register';
+function showAuth(mode){authMode=mode;const p=document.getElementById('authPanel');p.style.display='block';
+ document.getElementById('authTitle').textContent=mode==='register'?'Create your free account':'Log in to Doivo';
+ document.getElementById('authSubmit').textContent=mode==='register'?'Create account':'Log in';
+ document.getElementById('authToggle').textContent=mode==='register'?'Already have an account? Log in':'New here? Create account';
+ document.getElementById('authNote').textContent=GW
+   ?(mode==='register'?'Register with email — we send a verification link, then you can log in and chat.':'Log in with your verified email.')
+   :'Accounts open once our auth gateway is deployed — preview chat below is open meanwhile. Verification email setup is pending; we will not fake it.';
+ p.scrollIntoView({behavior:'smooth',block:'center'});}
+document.getElementById('authToggle').onclick=()=>showAuth(authMode==='register'?'login':'register');
+document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();
+ const msg=document.getElementById('authMsg');
+ if(!GW){msg.textContent='Auth gateway not deployed yet — account creation opens soon. Preview chat is open below.';return;}
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPw').value,
+       name=document.getElementById('authName').value.trim();
+ try{const r=await fetch(GW+'/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email,password,name})});const j=await r.json();
+  if(!r.ok)throw new Error(j.error||r.status);
+  if(authMode==='register'){msg.textContent=j.note||'Account created — check your email to verify, then log in.';showAuth('login');}
+  else{localStorage.setItem('doivo_session',j.token);localStorage.setItem('doivo_user',JSON.stringify(j.user));
+    AUTH_USER=j.user;renderAuth();document.getElementById('authPanel').style.display='none';}
+ }catch(err){msg.textContent=err.message;}};
+(async()=>{try{const c=await(await fetch('ads.json')).json();GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');}catch(e){}
+ renderAuth();
+ const v=new URLSearchParams(location.search).get('verify');
+ if(v&&GW){showAuth('login');document.getElementById('authMsg').textContent='Verifying… enter your email and press Log in after verification completes.';
+   const email=prompt('Enter the email you registered with to finish verification:');
+   if(email){const r=await fetch(GW+'/auth/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({email,token:v})});const j=await r.json().catch(()=>({}));
+     document.getElementById('authMsg').textContent=r.ok?'Email verified — now log in.':(j.error||'Verification failed.');}}
+})();
+// Gate chat behind login once auth gateway is live (preview stays open until then).
+const _origSubmit=form.onsubmit;
+form.onsubmit=e=>{if(GW&&!AUTH_USER){e.preventDefault();showAuth('register');
+  document.getElementById('authMsg').textContent='Create a free account and verify your email to chat.';return;}
+  return _origSubmit(e);};
 // --- Custom ads: one dismissible Sponsored slot above the composer, never in replies.
 (async()=>{const slot=document.getElementById('sponsor');if(!slot)return;
  if(sessionStorage.getItem('doivo_ad_dismissed')){slot.remove();return;}
