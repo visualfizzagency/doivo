@@ -1,1 +1,94 @@
-{"_comment":"Owner-editable ads config. Swap campaigns/packages here, no code change needed. Set gatewayUrl after gateway deploy to enable impression/click beacons + advertiser stats. Dates are YYYY-MM-DD, empty = always on.","advertisers":[{"_comment":"Demo access code is: demo — owner: add real advertisers with SHA-256 hash of their access code (never the plain code), campaignIds, budgetUsd, cpcUsd.","budgetUsd":50,"campaignIds":["demo-campaign"],"codeHashSha256":"2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea","cpcUsd":0.5,"id":"demo","name":"Demo advertiser"}],"campaigns":[{"active":true,"cta":"Try it free","end":"","house":true,"id":"house-llmpool","start":"","text":"Every free model, one pool — for your editor and apps.","title":"LLMPool","url":"https://visualfizzagency.github.io/llmpool/"},{"active":true,"cta":"Support","end":"","house":true,"id":"house-supportkori","start":"","text":"Doivo stays free with sponsor + supporter help.","title":"Support Doivo","url":"https://www.supportkori.com/hellomdayub"}],"packages":[{"features":["One dismissible sponsored slot above the chat box","Never inside AI replies","Advertiser dashboard: impressions, clicks, CTR, daily chart"],"id":"starter","minimum":"$10 total budget","name":"Starter","price":"$0.50 / click"},{"features":["Everything in Starter","Priority rotation in the sponsor slot","Weekly performance summary by email"],"id":"growth","minimum":"$50 total budget","name":"Growth","price":"$0.40 / click"},{"features":["Everything in Growth","Longer campaigns + date scheduling","Creative help from VisualFizz"],"id":"house-partner","minimum":"Let's talk","name":"Partner","price":"Custom"}],"settings":{"contactEmail":"hellomdayub@gmail.com","currencyNote":"Prices are starting points, confirmed by email after human review. No payment is collected on this site.","gatewayUrl":""}}
+{
+ "_comment": "Owner-editable ads config. Swap campaigns/packages here, no code change needed. Set gatewayUrl after gateway deploy to enable impression/click beacons + advertiser stats. Dates are YYYY-MM-DD, empty = always on.",
+ "advertisers": [
+  {
+   "_comment": "Demo access code is: demo \u2014 owner: add real advertisers with SHA-256 hash of their access code (never the plain code), campaignIds, budgetUsd, cpcUsd.",
+   "budgetUsd": 50,
+   "campaignIds": [
+    "demo-campaign"
+   ],
+   "codeHashSha256": "2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea",
+   "cpcUsd": 0.5,
+   "id": "demo",
+   "name": "Demo advertiser"
+  }
+ ],
+ "campaigns": [
+  {
+   "active": true,
+   "cta": "Try it free",
+   "end": "",
+   "house": true,
+   "id": "house-llmpool",
+   "start": "",
+   "text": "Every free model, one pool \u2014 for your editor and apps.",
+   "title": "LLMPool",
+   "url": "https://visualfizzagency.github.io/llmpool/"
+  },
+  {
+   "active": true,
+   "cta": "Support",
+   "end": "",
+   "house": true,
+   "id": "house-supportkori",
+   "start": "",
+   "text": "Doivo stays free with sponsor + supporter help.",
+   "title": "Support Doivo",
+   "url": "https://www.supportkori.com/hellomdayub"
+  }
+ ],
+ "packages": [
+  {
+   "features": [
+    "One dismissible sponsored slot above the chat box",
+    "Never inside AI replies",
+    "Advertiser dashboard: impressions, clicks, CTR, daily chart"
+   ],
+   "id": "starter",
+   "minimum": "$10 total budget",
+   "name": "Starter",
+   "price": "$0.50 / click"
+  },
+  {
+   "features": [
+    "Everything in Starter",
+    "Priority rotation in the sponsor slot",
+    "Weekly performance summary by email"
+   ],
+   "id": "growth",
+   "minimum": "$50 total budget",
+   "name": "Growth",
+   "price": "$0.40 / click"
+  },
+  {
+   "features": [
+    "Everything in Growth",
+    "Longer campaigns + date scheduling",
+    "Creative help from VisualFizz"
+   ],
+   "id": "house-partner",
+   "minimum": "Let's talk",
+   "name": "Partner",
+   "price": "Custom"
+  }
+ ],
+ "settings": {
+  "contactEmail": "hellomdayub@gmail.com",
+  "currencyNote": "Prices are starting points, confirmed by email after human review. No payment is collected on this site.",
+  "gatewayUrl": "",
+  "paymentNote": "Manual invoice / card checkout setup pending. Crypto top-up available once wallet addresses are published below."
+ },
+ "payment": {
+  "methods": [
+   "manual invoice",
+   "crypto"
+  ],
+  "crypto": {
+   "note": "Owner: fill YOUR OWN wallet addresses here. Empty = not yet accepting that coin. Credit = USD value at confirmation time.",
+   "usdtTrc20": "",
+   "usdtBep20": "",
+   "btc": "",
+   "eth": ""
+  }
+ }
+}
