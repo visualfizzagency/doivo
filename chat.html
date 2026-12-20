@@ -21,19 +21,7 @@
 <div style="display:flex;align-items:center;gap:9px;padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:14px">
 <img src="assets/doivo-icon.svg" alt="" style="width:26px;height:26px"><b style="letter-spacing:-.01em">Doivo agent</b>
 <span class="model-pill"><i></i>Free · $0 · no key needed</span>
-<span style="margin-left:auto;display:flex;gap:6px;align-items:center">
-<details class="pop"><summary class="chip">⚙ Settings</summary><div class="pop-panel">
-<b style="font-size:14px">Settings</b>
-<label>Assistant name</label><input id="setName" placeholder="Doivo" maxlength="40">
-<label>Language</label><select id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select>
-<label>Optional: your own key</label><input id="key" type="password" placeholder="OpenRouter key (not needed)">
-<p style="display:flex;gap:7px;margin-top:14px"><button class="btn ghost" id="clearChat" type="button">Clear history</button><button class="btn ghost" id="exportChat" type="button">Export / share</button></p>
-</div></details>
-<details class="pop"><summary class="chip">✦ Skills</summary><div class="pop-panel">
-<b style="font-size:14px">Skills</b>
-<p class="meta" style="margin-top:6px">Built in, always on: Research · Coding · Writing · Data &amp; Math · Document. Optional extras:</p>
-<span id="skillToggles"></span></div></details>
-</span></div>
+<a class="chip" href="settings.html" style="margin-left:auto;padding:6px 13px;font-size:12.5px">⚙ Settings</a></div>
 
 <div class="msgs" id="msgs" aria-live="polite">
 <div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Ask in any language. Skills turn on by themselves — just describe the outcome.</p>
@@ -75,8 +63,8 @@
 <p class="meta" id="gateMsg" style="margin-top:12px"></p>
 <p class="meta"><a href="index.html">← Back to home (demo)</a></p>
 </div></div>
-<script>
-const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key');
+<script src="assets/md.js"></script><script>
+const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
 const history=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
@@ -113,7 +101,7 @@ function systemFor(text){const parts=[CORE_PROMPT];
 function requestMessages(){const last=[...history].reverse().find(m=>m.role==='user');
  return[{role:'system',content:systemFor(last?last.content:'')},...history.filter(m=>m.role!=='system')];}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
-function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('span');b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(t);else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 async function openAICompat(url,model,headers,onToken){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:requestMessages(),max_tokens:1500,stream:!!onToken})});
   if(!r.ok) throw new Error(url+' '+r.status);
@@ -133,16 +121,16 @@ async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, s
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
 form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});if(window.__saveData)__saveData();
-const wait=add('Thinking…','ai');const body=wait.querySelector('span');
+const wait=add('Thinking…','ai');const body=wait.querySelector('.md');
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 const lanes=[];
 if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
-lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{body.textContent=txt})]);
+lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{body.innerHTML=renderMD(txt);msgs.scrollTop=msgs.scrollHeight;})]);
 lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{})]);
 lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
 for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
-  body.textContent=text;history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
+  body.innerHTML=renderMD(text);history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);return;}
 catch(err){lastErr=name+': '+err.message}}
 body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
@@ -187,8 +175,8 @@ async function saveData(){const d=collectData();
 function applyData(d){if(!d)return;
  SETTINGS={assistantName:d.settings?.assistantName||'Doivo',language:d.settings?.language||'auto',
    enabledSkills:Array.isArray(d.settings?.enabledSkills)?d.settings.enabledSkills.filter(id=>OPTIONAL_HINTS[id]):[]};
- document.getElementById('setName').value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
- document.getElementById('setLang').value=SETTINGS.language;
+ const _sn=document.getElementById('setName');if(_sn)_sn.value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
+ const _sl=document.getElementById('setLang');if(_sl)_sl.value=SETTINGS.language;
  renderSkillToggles();
  history.length=1; // system prompt is built per-request by systemFor() (core bundle auto-on)
  msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());
@@ -202,9 +190,9 @@ async function loadData(){let local=null;
      if(j.data&&(!local||(j.data.updatedAt||'')>(local.updatedAt||''))){applyData(j.data);
        try{localStorage.setItem(dataKey(),JSON.stringify(j.data))}catch(e){}}
      else if(local)saveData();}}catch(e){}}}
-document.getElementById('setName').onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
-document.getElementById('setLang').onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
-document.getElementById('clearChat').onclick=()=>{history.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
+const _sn2=document.getElementById('setName');if(_sn2)_sn2.onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
+const _sl2=document.getElementById('setLang');if(_sl2)_sl2.onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
+const _cc=document.getElementById('clearChat');if(_cc)_cc.onclick=()=>{history.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
 const _submitSave=form.onsubmit;
 form.onsubmit=async e=>{const r=_submitSave(e);setTimeout(saveData,1500);return r;};
 window.__saveData=saveData;window.__loadData=loadData;renderSkillToggles();loadData();
@@ -228,7 +216,7 @@ vb.onclick=()=>{if(!SR){inp.placeholder='Voice input needs Chrome or Edge — ty
  r.onresult=e=>{inp.value=[...e.results].map(x=>x[0].transcript).join('');grow();};
  r.onend=()=>{vb.textContent='🎙';};r.onerror=r.onend;r.start();};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
- if(b.dataset.act==='copy'){navigator.clipboard&&navigator.clipboard.writeText(b.closest('.msg').querySelector('span').textContent);b.textContent='✓ Copied';setTimeout(()=>b.textContent='⧉ Copy',1400);}
+ if(b.dataset.act==='copy'){navigator.clipboard&&navigator.clipboard.writeText(b.closest('.msg').querySelector('.md,span').innerText);b.textContent='✓ Copied';setTimeout(()=>b.textContent='⧉ Copy',1400);}
  if(b.dataset.act==='like')b.textContent='♥ Thanks';});
 const hs=document.getElementById('histSearch');
 if(hs)hs.addEventListener('input',()=>{const q=hs.value.toLowerCase();
