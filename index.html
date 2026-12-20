@@ -25,45 +25,16 @@
 ]}]}
 </script>
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg"><link rel="apple-touch-icon" href="assets/favicon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#6d28d9">
-<style>
-*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;background:#fff;line-height:1.6}
-a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 22px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:16px}.logo{display:inline-flex;align-items:center}.logo img{height:34px;width:auto;display:block}.logo span{color:#6d28d9}
-.links{display:flex;gap:22px;color:#4b5563;font-size:15px;flex-wrap:wrap}.btn{display:inline-block;padding:12px 22px;border-radius:12px;font-weight:800;background:#111827;color:#fff;border:0;cursor:pointer}.btn.v{background:#6d28d9}.btn.g{background:#fff;color:#111827;border:1px solid #d1d5db}
-.hero{text-align:center;padding:64px 0 34px;background:radial-gradient(700px 340px at 50% 0,#ede9fe,transparent)}
-.pill{display:inline-block;padding:6px 14px;border:1px solid #ddd6fe;border-radius:99px;font-size:13px;color:#6d28d9;background:#f5f3ff;font-weight:700}
-h1{font-size:clamp(42px,7vw,78px);line-height:1.02;letter-spacing:-2.5px;margin:20px 0}h1 em{font-style:normal;color:#6d28d9}
-.sub{font-size:20px;color:#4b5563;max-width:740px;margin:0 auto}
-.chat{max-width:840px;margin:38px auto 0;background:#fff;border:1px solid #e5e7eb;border-radius:22px;text-align:left;overflow:hidden;box-shadow:0 24px 70px #6d28d922}
-.partner-note{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 16px;background:#fffbeb;border-bottom:1px solid #fde68a;font-size:13px;color:#92400e}
-.partner-note button{border:0;background:none;cursor:pointer;font-weight:800}
-.partner-note img{width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none}
-.skillrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13px;color:#374151;text-align:left}
-.chathead{display:flex;gap:8px;align-items:center;padding:13px 18px;border-bottom:1px solid #f3f4f6;font-size:14px;color:#6b7280;flex-wrap:wrap}
-.dot{width:11px;height:11px;border-radius:50%}.msgs{padding:22px;min-height:220px;display:flex;flex-direction:column;gap:14px;background:#fcfcff}
-.msg{max-width:88%;padding:13px 17px;border-radius:18px;white-space:pre-wrap}.user{align-self:flex-end;background:#6d28d9;color:#fff}.ai{align-self:flex-start;background:#f3f4f6}
-.meta{font-size:12px;color:#6b7280;margin-top:6px}.composer{display:flex;gap:10px;padding:16px;border-top:1px solid #f3f4f6}
-.composer input{flex:1;border:1px solid #d1d5db;border-radius:14px;padding:14px 16px;font-size:16px;min-width:0}
-.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}.chip{padding:8px 14px;border-radius:99px;background:#fff;border:1px solid #e5e7eb;cursor:pointer;font-size:14px}
-section{padding:72px 0}h2{font-size:clamp(32px,5vw,52px);letter-spacing:-1.5px;line-height:1.08;margin-bottom:14px}.lead{color:#4b5563;font-size:18px;max-width:760px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:30px}
-.card{border:1px solid #e5e7eb;border-radius:20px;padding:26px;background:#fff}.card h3{font-size:21px;margin-bottom:8px}.card p{color:#4b5563}.num{font-size:13px;font-weight:900;color:#6d28d9;letter-spacing:2px}
-.demo{background:#0b1020;color:#e5e7eb;border-radius:24px;padding:28px;margin-top:30px;overflow:auto}.demo code{font-family:ui-monospace,Consolas,monospace;font-size:14px;white-space:pre}
-.dark{background:#0b1020;color:#fff}.dark .lead,.dark .card p{color:#cbd5e1}.dark .card{background:#121a33;border-color:#26315c}
-.search{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0}.search input,.search select{padding:13px 16px;border:1px solid #d1d5db;border-radius:12px;font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:11px 12px;border-bottom:1px solid #f3f4f6;text-align:left}th{color:#6b7280;font-size:13px;text-transform:uppercase;letter-spacing:1px}
-.tag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#ecfdf5;color:#047857}.tag.c{background:#fffbeb;color:#92400e}
-details{border-bottom:1px solid #e5e7eb;padding:18px 0}summary{font-weight:800;cursor:pointer;font-size:18px}details p{color:#4b5563;margin-top:8px}
-.cta{text-align:center;background:#f5f3ff;border-radius:28px;padding:56px 24px}footer{padding:38px 0;color:#6b7280;border-top:1px solid #f3f4f6;font-size:14px}
-@media(max-width:700px){.links{display:none}.composer{flex-direction:column}table{font-size:13px}}
-</style></head><body><div class="wrap">
-<nav><a class="logo" href="#" aria-label="Doivo AI"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="pricing.html">Pricing</a><a href="docs.html">Docs</a><a href="download.html">Download</a><a href="advertise.html">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></nav>
+<link rel="stylesheet" href="assets/site.css"></head><body>
+<nav><div class="wrap nav"><a class="logo" href="#" aria-label="Doivo AI"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="docs.html">Docs</a><a href="download.html">Download</a><a href="https://ads.doivoai.com">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></div></nav><div class="wrap">
 
-<header class="hero"><span class="pill">Free forever · No card · Every language</span>
-<h1>The free AI agent.<br><em>Say it. It does it.</em></h1>
-<p class="sub">Ask a question, build a project, fix code — or talk to your Windows PC and watch it click and type for you. <b>We provide the free APIs. No key needed.</b> All models are pooled in the background — you just chat.</p>
-
-<div id="authPanel" class="chat" style="display:none;max-width:520px;padding:24px;text-align:left">
+<header class="hero">
+<span class="eyebrow"><i></i> Free forever · No card · Every language</span>
+<h1>One free AI agent,<br>for <em>every</em> kind of work.</h1>
+<p class="sub">Chat, code, research and get things done on your computer — in your own language. We provide the free APIs, pooled in the background. No key to paste.</p>
+<div class="cta"><a class="btn vio" href="#chat">Start chatting — free</a><a class="btn ghost" href="desktop.html">↓ Doivo Desktop</a></div>
+<p class="note">Bangla · Banglish · English · Hindi · Arabic · 100+ languages &nbsp;·&nbsp; <span data-streak></span></p>
+<div id="authPanel" class="auth-card" style="display:none">
 <h3 id="authTitle">Create your free account</h3>
 <p class="meta" id="authNote">Register with email — we send a verification link, then you can log in and chat.</p>
 <form id="authForm">
@@ -73,22 +44,70 @@ details{border-bottom:1px solid #e5e7eb;padding:18px 0}summary{font-weight:800;c
 <p style="margin-top:16px"><button class="btn v" id="authSubmit" type="submit">Create account</button>
 <button class="btn g" id="authToggle" type="button">Already have an account? Log in</button></p>
 <p class="meta" id="authMsg"></p></form></div>
-<div data-onboard style="display:none;max-width:840px;margin:22px auto 0;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:16px;padding:16px 20px;text-align:left"><b>New here?</b> Type a task below in your language — no key, no card. Core skills are already on. <a href="skills.html"><b>Grab a daily prompt →</b></a> <button class="btn g" type="button" style="float:right;padding:6px 14px">Got it</button></div>
-<p class="meta" data-streak style="margin-top:16px"></p>
-<p style="margin-top:10px"><button class="btn g" data-install style="display:none">Install Doivo app</button> <a class="btn g" href="skills.html">Daily prompts</a> <a class="btn g" href="login.html">Name your assistant</a></p>
-<div class="chat" id="chat">
-<div class="chathead"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><b>Doivo agent</b><span>· Free · $0 · no key needed</span><span style="margin-left:auto"><details style="display:inline"><summary style="cursor:pointer;font-size:12px">Settings</summary><span style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="setName" placeholder="Assistant name (Doivo)" maxlength="40" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"><select id="setLang" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"><option value="auto">Language: auto (yours)</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select><button class="btn g" id="clearChat" type="button">Clear history</button><button class="btn g" id="exportChat" type="button">Export / share</button></span></details> <details style="display:inline"><summary style="cursor:pointer;font-size:12px">Skills</summary><span style="display:block;min-width:260px;margin-top:6px;text-align:left"><span class="meta">Built in, always on for everyone: Research · Coding · Writing · Data &amp; Math · Document. Optional extras — turn on what you want:</span><span id="skillToggles"></span></span></details> <details style="display:inline"><summary style="cursor:pointer;font-size:12px">Advanced: own key</summary><input id="key" type="password" placeholder="Optional OpenRouter key" style="padding:7px 10px;border:1px solid #e5e7eb;border-radius:9px"></details></span></div>
-<div class="msgs" id="msgs"><div class="msg ai">Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.<div class="meta">Free · we provide the APIs · no key needed</div></div></div>
-<!-- First-party sponsor note: inline in the page (house fallback), enhanced
-     from same-origin ads.json. No third-party ad network/script/iframe.
-     Clearly labelled Sponsored, dismissible, never inside AI replies. -->
-<div class="partner-note" id="partnerNote"><span><b>Sponsored</b> · <span id="partnerBody">LLMPool — every free model, one pool. <a href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><b>Try it free →</b></a></span></span><button id="partnerDismiss" aria-label="Dismiss sponsored note">✕</button></div>
-<form class="composer" id="form"><input id="input" placeholder="What do you want to build?" autocomplete="off"><button class="btn v">Send →</button></form>
+<div data-onboard style="display:none;max-width:760px;margin:22px auto 0;background:var(--vio-bg);border:1px solid #ddd0f7;border-radius:14px;padding:15px 18px;text-align:left;font-size:14px"><b>New here?</b> Type a task below in your language — core skills are already on. <a href="skills.html" style="color:var(--vio);font-weight:700">Daily prompts →</a> <button class="btn ghost" type="button" style="padding:5px 13px">Got it</button></div>
+<p style="margin-top:14px"><button class="btn ghost" data-install style="display:none">Install Doivo app</button></p>
+
+<div class="win chatwin" id="chat">
+<div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url mono">doivoai.com</span><span class="mono" title="Keyboard shortcuts: / focus chat, ? help">⌘K</span></div>
+<div class="app">
+<aside class="side">
+<a class="newchat" href="#chat" id="newChatBtn">＋ New chat <kbd>⌘N</kbd></a>
+<input class="rail-search" id="histSearch" type="search" placeholder="Search chats…" aria-label="Search chats">
+<h5>Today</h5><div class="hist" id="histList"><a class="on" href="#chat">◐ Poster from reference <span class="tag">Desktop</span></a><a href="#chat">◐ Excel sales summary</a><a href="#chat">◐ চিঠি লিখে দাও</a></div>
+<h5>Skills · built in</h5><a href="skills.html">✦ Research</a><a href="skills.html">✦ Coding</a><a href="skills.html">✦ Photoshop Designer</a><a href="skills.html">＋ Add skill</a>
+<h5>Account</h5><a href="login.html">⚙ Settings · name &amp; language</a>
+<div class="adcard stack" style="--brand:#4c1d95"><img class="ad-banner" src="assets/house/loomreply-banner.png" alt="LoomReply banner"><div style="display:flex;gap:9px;align-items:center"><img class="ad-icon" src="assets/house/loomreply-icon.png" alt="LoomReply logo"><div class="ad-body"><div class="ad-top"><span class="ad-name">LoomReply</span><span class="ad-chip">SPONSORED</span></div><div class="ad-desc">5,000+ prompts. Find, share &amp; render in seconds.</div><span class="ad-domain">loomreply.com</span></div></div><a class="ad-cta" href="https://loomreply.com" target="_blank" rel="noopener sponsored">Explore</a><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></div>
+</aside>
+<div class="main">
+<div style="display:flex;align-items:center;gap:9px;padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:14px">
+<img src="assets/doivo-icon.svg" alt="" style="width:26px;height:26px"><b style="letter-spacing:-.01em">Doivo agent</b>
+<span class="model-pill"><i></i>Free · $0 · no key needed</span>
+<span style="margin-left:auto;display:flex;gap:6px;align-items:center">
+<details class="pop"><summary class="chip">⚙ Settings</summary><div class="pop-panel">
+<b style="font-size:14px">Settings</b>
+<label>Assistant name</label><input id="setName" placeholder="Doivo" maxlength="40">
+<label>Language</label><select id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select>
+<label>Optional: your own key</label><input id="key" type="password" placeholder="OpenRouter key (not needed)">
+<p style="display:flex;gap:7px;margin-top:14px"><button class="btn ghost" id="clearChat" type="button">Clear history</button><button class="btn ghost" id="exportChat" type="button">Export / share</button></p>
+</div></details>
+<details class="pop"><summary class="chip">✦ Skills</summary><div class="pop-panel">
+<b style="font-size:14px">Skills</b>
+<p class="meta" style="margin-top:6px">Built in, always on: Research · Coding · Writing · Data &amp; Math · Document. Optional extras:</p>
+<span id="skillToggles"></span></div></details>
+</span></div>
+
+<div class="msgs" id="msgs" aria-live="polite">
+<div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Ask in any language. Skills turn on by themselves — just describe the outcome.</p>
+<div class="prompt-grid">
+<button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
+<button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
+<button class="prompt-card chip" type="button"><b>আমার PC-তে কাজ করো</b><span>Desktop agent: Photoshop, Excel, files</span></button>
+<button class="prompt-card chip" type="button"><b>Research a topic</b><span>Compared, sourced, summarised for you</span></button>
+</div></div>
+<div class="msg ai"><span>Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.</span><div class="meta"><span class="free-pill">● Free · $0</span><span>no key needed</span></div>
+<div class="actbar"><button type="button" data-act="copy">⧉ Copy</button><button type="button" data-act="like">♡ Helpful</button></div>
+<div class="follow"><button type="button" class="chip">Explain this code</button><button type="button" class="chip">Write tests</button><button type="button" class="chip">চিঠি লিখে দাও</button></div></div>
 </div>
-<div class="chips"><button class="chip">Build a website</button><button class="chip">Fix a bug</button><button class="chip">Explain this code</button><button class="chip">Write tests</button><button class="chip">আমার PC-তে কাজ করো</button></div>
+
+<div id="partnerNote" style="display:none"><span id="partnerBody"></span><button id="partnerDismiss" type="button" aria-label="Dismiss">✕</button></div>
+<form class="composer2" id="form">
+<div class="attach-list" id="attachList"></div>
+<textarea id="input" rows="1" placeholder="Ask anything, in any language…" autocomplete="off" aria-label="Message Doivo"></textarea>
+<div class="comp-row">
+<label class="iconbtn" title="Attach a file" aria-label="Attach a file">＋<input id="attach" type="file" multiple hidden></label>
+<a class="chip" href="skills.html" style="padding:5px 11px;font-size:12px">✦ Skills</a>
+<button class="iconbtn" type="button" id="voiceBtn" title="Voice input" aria-label="Voice input">🎙</button>
+<span class="model-pill"><i></i>Free · $0</span>
+<span class="comp-hint">Enter to send · Shift+Enter new line · / focus</span>
+<button class="sendbtn" id="sendBtn" type="submit" aria-label="Send">↑</button>
+</div>
+<div id="houseAd"><a class="adcard" style="--brand:#0284c7" href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/llmpool-banner.png" alt="LLMPool banner"><img class="ad-icon" src="assets/house/llmpool-icon.png" alt="LLMPool logo"><span class="ad-body"><span class="ad-top"><span class="ad-name">LLMPool</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">Every free model, one pool — for your editor and apps.</span><span class="ad-domain">LLMPool · GitHub</span></span><span class="ad-cta">Try it free</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a></div><div class="ad-dots" id="houseDots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+</form>
+</div></div></div>
+<div class="strip" aria-hidden="true"><div class="strip-track"><span>Chat</span><span>Code</span><span>Research</span><span>Photoshop</span><span>Excel</span><span>Documents</span><span>Translation</span><span>Desktop control</span><span>Voice</span><span>38 free providers</span><span>Chat</span><span>Code</span><span>Research</span><span>Photoshop</span><span>Excel</span><span>Documents</span><span>Translation</span><span>Desktop control</span><span>Voice</span><span>38 free providers</span></div></div>
 </header>
 
-<section id="action"><h2>See Doivo in action</h2><p class="lead">Start with one sentence. Doivo plans the steps, does the work, and shows you every step before anything risky happens.</p>
+<section class="rv" id="action"><h2>See Doivo in action</h2><p class="lead">Start with one sentence. Doivo plans the steps, does the work, and shows you every step before anything risky happens.</p>
 <div class="demo"><code>you ›  Make a landing page for my bakery and open it
 doivo › Planning… 3 steps
   ✓ Wrote index.html (hero, menu, order button)
@@ -96,14 +115,14 @@ doivo › Planning… 3 steps
   ✓ Waiting for your OK to publish
 model: free pool · cost: $0.00</code></div></section>
 
-<section id="how"><h2>From idea to pull request</h2><p class="lead">The same flow as a coding agent should have — without the bill.</p>
+<section class="rv" id="how"><h2>From idea to pull request</h2><p class="lead">The same flow as a coding agent should have — without the bill.</p>
 <div class="grid">
 <div class="card"><div class="num">STEP 1</div><h3>Connect a repo</h3><p>Pick a GitHub repository. Doivo works on a copy, never straight on your main branch.</p></div>
 <div class="card"><div class="num">STEP 2</div><h3>Describe the change</h3><p>It edits code, runs checks and previews the app. You choose which commands need your approval first.</p></div>
 <div class="card"><div class="num">STEP 3</div><h3>Review and ship</h3><p>Read the diff, ask for revisions, then download a patch or open a draft pull request.</p></div>
 </div><p class="lead" style="margin-top:18px;font-size:15px">Honest status: web chat is live today; repo sandbox + draft PR are rolling out next. No fake “unlimited sandbox” promise.</p></section>
 
-<section id="editor"><h2>Use Doivo in your editor</h2><p class="lead">An OpenAI-compatible gateway (in this repo, ready to deploy) pools every provider server-side — keys stay in host secrets, never in your browser. LLMPool is a separate project that does the same for your own keys.</p>
+<section class="rv" id="editor"><h2>Use Doivo in your editor</h2><p class="lead">An OpenAI-compatible gateway (in this repo, ready to deploy) pools every provider server-side — keys stay in host secrets, never in your browser. LLMPool is a separate project that does the same for your own keys.</p>
 <div class="demo"><code>// doivo.ts — point any OpenAI-compatible tool at the pool
 const client = new OpenAI({
   baseURL: "https://doivo-gateway.<your-subdomain>.workers.dev/v1", // after deploy
@@ -113,14 +132,14 @@ const client = new OpenAI({
 <div class="card"><h3>Honest provider registry</h3><p>Every provider, quota and status is published in providers.json — dead free tiers excluded, not padded.</p></div>
 <div class="card"><h3>We provide the keys</h3><p>Gemini, Groq, OpenRouter, NVIDIA, Zhipu and 25 more free providers are pooled in the background with our server-side keys. You see no key, you just chat. Optional: add your own key under Advanced.</p></div></div></section>
 
-<section id="models"><h2>Every working free API. One pool.</h2><p class="lead"><b>We provide the free APIs. No key needed.</b> Honest count, verified 20 Dec 2026: <b>3 providers live today with no key at all</b> (Kilo Gateway, Pollinations, AI Horde — the chat above uses them right now), <b>30 more ready with our server-side keys</b> in the gateway, <b>5 catalogue-only</b> (embeddings or unusable anonymous quotas). 38 verified usable providers total — dead free tiers (Mistral, GitHub Models, Together, DeepSeek, Moonshot, xAI Grok…) are excluded, not padded. Full registry: <a href="providers.json"><b>providers.json</b></a>.</p>
+<section class="rv" id="models"><h2>Every working free API. One pool.</h2><p class="lead"><b>We provide the free APIs. No key needed.</b> Honest count, verified 20 Dec 2026: <b>3 providers live today with no key at all</b> (Kilo Gateway, Pollinations, AI Horde — the chat above uses them right now), <b>30 more ready with our server-side keys</b> in the gateway, <b>5 catalogue-only</b> (embeddings or unusable anonymous quotas). 38 verified usable providers total — dead free tiers (Mistral, GitHub Models, Together, DeepSeek, Moonshot, xAI Grok…) are excluded, not padded. Full registry: <a href="providers.json"><b>providers.json</b></a>.</p>
 <div class="card" style="margin-top:16px"><h3>One pool, many free models</h3><p>Replies are routed across the free providers below in the background — you just chat, free. Model details live here on the Models page.</p></div>
 <div class="card" style="margin-top:24px"><h3>OpenRouter — 15 free models</h3><p>Verified live from OpenRouter's public models API, 20 Dec 2026. The gateway routes through the <b>openrouter/free</b> router first when our server key is set. Free models: prime-intellect/intellect-4:free, scaledown/toolcall-fast:free, ~recursive/flint-latest:free, recursive/flint-v1.1:free, scaledown/toolcall:free, liquid/lfm-3-1.7b:free, nvidia/nemotron-3.5-super-vl:free, ~z-ai/glm-latest:free, z-ai/glm-5.3:free, nvidia/nemotron-3.5-lightning:free, nvidia/nemotron-3-ultra-550b-a55b:free, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, google/gemma-4-26b-a4b-it:free, google/gemma-4-31b-it:free, openrouter/free.</p></div>
 <div class="search"><input id="q" placeholder="Search providers…" style="flex:1;min-width:200px"><select id="f"><option value="">All statuses</option><option>live-no-key</option><option>live-with-our-key</option><option>catalog-only</option></select><b id="count" style="align-self:center"></b></div>
 <div style="overflow:auto;max-height:560px;border:1px solid #f3f4f6;border-radius:16px"><table><thead><tr><th>Provider</th><th>Status</th><th>Free quota</th><th>Our key (env)</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="lead" style="font-size:14px;margin-top:14px">Catalogue, not a guarantee: free tiers and terms change, and some free providers may train on prompts — never paste secrets. No fake “unlimited”: free, no card, fair-use queue when the pool is busy.</p></section>
 
-<section class="dark" id="desktop" style="border-radius:28px;padding-left:28px;padding-right:28px"><span class="pill">Free · Windows first · Coming soon</span>
+<section class="rv "dark" id="desktop" style="border-radius:28px;padding-left:28px;padding-right:28px"><span class="pill">Free · Windows first · Coming soon</span>
 <h2 style="margin-top:16px">Doivo Desktop — talk to your computer.</h2>
 <p class="lead">A free voice agent in the style of Skydive: say what you want in <b>any language</b> — Bangla, Banglish, English, Hindi, Spanish, Arabic and more — and it clicks and types in the apps you already have, while you watch. It understands every language and replies in yours. Same free pool brain — download, install, pair, and it remote-controls your PC. No key hunt, ever. <b>Name your assistant anything you like</b> — Doivo by default, your own name and wake phrase if you prefer.</p>
 <div class="grid">
@@ -133,7 +152,7 @@ const client = new OpenAI({
 <div class="card"><h3>✏️ Your name for it</h3><p>Rename the assistant and its wake phrase anytime — “Hey Doivo”, or any name you choose.</p></div>
 </div>
 <div style="overflow:auto;margin-top:24px;border:1px solid rgba(255,255,255,.15);border-radius:16px"><table><thead><tr><th></th><th>Skydive</th><th>Doivo Desktop</th></tr></thead><tbody>
-<tr><td>Price</td><td>$100+/month</td><td><b>Free, no card</b></td></tr>
+<tr><td>Cost</td><td>Paid subscription</td><td><b>Free, no card</b></td></tr>
 <tr><td>Weekly limit</td><td>5–25 hours, shared</td><td>No hour cap</td></tr>
 <tr><td>Platform</td><td>Mac only</td><td>Windows-first</td></tr>
 <tr><td>Screen privacy</td><td>Live video to cloud</td><td>Local-first + blackout</td></tr>
@@ -145,14 +164,23 @@ doivo › Opening file… reading sheet… total = 48,250
   ✓ Done in 4 steps · model: free pool · cost: $0.00</code></div>
 <p style="margin-top:22px"><a class="btn v" href="https://github.com/visualfizzagency/doivo">Join the Desktop waitlist on GitHub →</a></p></section>
 
-<section id="free"><h2>How Doivo stays free</h2><div class="grid">
+<section class="rv" id="free"><h2>How Doivo stays free</h2><div class="grid">
 <div class="card"><h3>Free models only</h3><p>Every request runs on a free tier and costs $0. Capacity out? The pool tries another free model.</p></div>
 <div class="card"><h3>Honest limits</h3><p>No fake “unlimited”. Free, no card, long use — with a fair queue when the pool is busy.</p></div>
 <div class="card"><h3>One sponsor</h3><p>One small, dismissible, clearly labelled sponsor note above the chat box helps cover costs — served first-party from this site, no third-party ad network. It never enters replies, and advertisers never see your chats.</p></div>
 <div class="card"><h3>Skills built in</h3><p>Research, coding, writing, data &amp; math and document skills are built in and on for everyone — no setup. Extra skills (Photoshop, Excel, translation and more) can be switched on anytime in Settings.</p></div>
 </div><p style="margin-top:20px"><a class="btn g" href="https://www.supportkori.com/hellomdayub">Support Doivo on SupportKori</a> <a class="btn g" href="#models">Browse models</a></p></section>
 
-<section><h2>Questions</h2>
+<section class="rv"><div class="sec-head"><span class="no mono">03</span><h2>Brands running on Doivo</h2><p>Shown properly — logo, banner and story, never a plain text line and never inside replies.</p></div>
+<div class="house-grid"><div class="house-card"><img src="assets/house/llmpool-banner.png" alt="LLMPool" loading="lazy"><div class="hc"><img src="assets/house/llmpool-icon.png" alt=""><div><b>LLMPool</b><span>Every free model, one pool</span></div></div></div><div class="house-card"><img src="assets/house/deen-er-pothe-banner.png" alt="Deen Er Pothe" loading="lazy"><div class="hc"><img src="assets/house/deen-er-pothe-icon.png" alt=""><div><b>Deen Er Pothe</b><span>deenerpothe.org</span></div></div></div><div class="house-card"><img src="assets/house/loomreply-banner.png" alt="LoomReply" loading="lazy"><div class="hc"><img src="assets/house/loomreply-icon.png" alt=""><div><b>LoomReply</b><span>loomreply.com</span></div></div></div><div class="house-card"><img src="assets/house/visualfizz-banner.png" alt="VisualFizz" loading="lazy"><div class="hc"><img src="assets/house/visualfizz-icon.png" alt=""><div><b>VisualFizz</b><span>Design & AI video</span></div></div></div><div class="house-card"><img src="assets/house/hisora-banner.png" alt="Hisora" loading="lazy"><div class="hc"><img src="assets/house/hisora-icon.png" alt=""><div><b>Hisora</b><span>Expense tracker app</span></div></div></div></div>
+<p class="note" style="margin-top:14px;text-align:left">One placement, three platforms: <b style="color:var(--ink)">Doivo + LoomReply + LLMPool</b>. <a href="https://ads.doivoai.com" style="color:var(--vio);font-weight:700">Advertise with us →</a></p></section>
+<section class="rv"><div class="stats">
+<div><b class="mono" data-count="0" data-prefix="$">$0</b><span>forever, no card</span></div>
+<div><b class="mono" data-count="38">0</b><span>verified free providers</span></div>
+<div><b class="mono" data-count="100" data-suffix="+">0</b><span>languages understood</span></div>
+<div><b class="mono" data-count="18">0</b><span>skill packs included</span></div>
+</div></section>
+<section class="rv"><h2>Questions</h2>
 <details><summary>What is a free AI agent?</summary><p>A free AI agent is an AI assistant that plans and carries out multi-step tasks — answering questions, writing and fixing code, building projects — without charging you. Doivo does it by pooling free AI model tiers in the background.</p></details>
 <details><summary>Do I need an API key to use Doivo?</summary><p>No. We provide the APIs: free providers are pooled server-side and no-key providers answer right in your browser. No API key, no credit card — you just chat.</p></details>
 <details><summary>How is Doivo different from other free AI agents?</summary><p>An honest, published provider registry (38 verified usable free providers; dead tiers excluded), no fake “unlimited” claim, every language, replying in yours, and a free Windows desktop voice agent in development with privacy blackout and confirm-before-risky-action safety.</p></details>
@@ -163,8 +191,8 @@ doivo › Opening file… reading sheet… total = 48,250
 <details><summary>Is paid AI still better?</summary><p>For critical work, yes — paid Claude/Gemini are stronger. Doivo is for everyday work, free, for a long time.</p></details>
 </section>
 
-<section><div class="cta"><h2>What will you build?</h2><p class="lead" style="margin:0 auto 24px">Start with a question, a project, or your whole desktop.</p><a class="btn v" href="#chat">Start free →</a></div></section>
-<footer>Doivo by VisualFizz · LLMPool is a separate project · <a href="models.html">Models</a> · <a href="desktop.html">Desktop</a> · <a href="skills.html">Skills</a> · <a href="pricing.html">Pricing</a> · <a href="docs.html">Docs</a> · <a href="download.html">Download</a> · <a href="login.html">Settings</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://github.com/visualfizzagency/doivo">GitHub</a> · <a href="advertise.html">Advertise</a> · Not affiliated with OpenAI, FreeAI or Skydive.</footer>
+<section class="rv"><div class="cta-box"><h2>What will you build?</h2><p class="lead" style="margin:0 auto 24px">Start with a question, a project, or your whole desktop.</p><a class="btn v" href="#chat">Start free →</a></div></section>
+<footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs. LLMPool is a separate project.</p></div><div><h4>Product</h4><a href="index.html#chat">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="download.html">Download</a></div><div><h4>Company</h4><a href="https://ads.doivoai.com">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="docs.html">Docs</a><a href="docs.html#shortcuts">Shortcuts</a><a href="providers.json">Provider registry</a><a href="login.html">Settings</a></div><div><h4>Legal</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span>Not affiliated with OpenAI, FreeAI or Skydive.</span></div></footer>
 </div>
 <script>
 const P=[["Kilo Gateway", "live-no-key", "Anonymous: 200 requests/hour per IP on free models; authenticated free also available, limit not separately published", "—"], ["Groq", "live-with-our-key", "Per chat model: 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD (gpt-oss-120b/20b, qwen3.8-27b)", "GROQ_API_KEY"], ["Google Gemini (AI Studio)", "live-with-our-key", "Per project, per model (AI Studio, Oct 2026): Flash models 5 RPM/250K TPM/20 RPD; Flash-Lite 3.5/3.1 15 RPM/250K TPM/500 RPD; Gemma 4 30 RPM/14,400 RPD; Pro models 0 (not free)", "GEMINI_API_KEY"], ["NVIDIA NIM (build.nvidia.com)", "live-with-our-key", "Up to 40 RPM for most models, no per-token billing; personal limit shown in dashboard. A 10,000 RPD figure is reported by secondary sources but not on the official FAQ — UNVERIFIED", "NVIDIA_API_KEY"], ["Z.ai (Zhipu GLM)", "live-with-our-key", "GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash (vision) listed Free for input, cached input and output on official pricing page; no expiry or token cap published", "ZAI_API_KEY"], ["OpenRouter (:free models)", "live-with-our-key", "All :free models shared: 20 RPM, 50 RPD; 1,000 RPD after >=$10 lifetime credit purchases", "OPENROUTER_API_KEY"], ["Cloudflare Workers AI", "live-with-our-key", "10,000 Neurons/day free on Workers Free and Paid, resets 00:00 UTC; then $0.011/1K Neurons on Paid only", "CLOUDFLARE_API_TOKEN"], ["OVH AI Endpoints", "catalog-only", "Anonymous: 2 req/min per IP per model, no usage limit beyond rate/payload; authenticated: 400 RPM/project/model (paid)", "—"], ["Novita AI", "live-with-our-key", "Selected models priced $0/token (rotating, some time-limited); reported $0.50 welcome voucher and ~60 RPM (unverified in official docs); no published daily cap for $0 models found", "NOVITA_API_KEY"], ["SiliconFlow", "live-with-our-key", "$1 free credit for new international accounts (CNY equivalent on China site) plus selected models priced $0 with fixed rate limits; L0 tier 1,000 RPM / 40,000 TPM per model", "SILICONFLOW_API_KEY"], ["Vercel AI Gateway", "live-with-our-key", "$5 AI Gateway credits every 30 days per team, starts at first request, free-tier-eligible model subset (250+ listed), lower per-model rate limits (429), zero markup. No BYOK on free.", "VERCEL_AI_GATEWAY_KEY"], ["SambaNova Cloud", "live-with-our-key", "Free tier (no payment method linked), per model: 20 RPM, 20 RPD, 200,000 TPD", "SAMBANOVA_API_KEY"], ["Cohere", "live-with-our-key", "Trial key: 1,000 API calls/month total; Chat 20 RPM per model; Embed 2,000 inputs/min; Rerank 10 RPM", "COHERE_API_KEY"], ["SenseTime SenseNova", "live-with-our-key", "Free during public beta: general pool 120,000 credits/rolling 5h + 1,200,000/week; Flash-Lite pool 60,000/5h + 600,000/week; also stated as 1,500 requests/5h per model; up to 20 API keys", "SENSENOVA_API_KEY"], ["Requesty", "live-with-our-key", "Free plan: $0 models only, 200 requests/day + 20 RPM per organization across all free models, no card, no trial clock; paying orgs 1,000/day + 60 RPM", "REQUESTY_API_KEY"], ["Gitee AI (Moark)", "live-with-our-key", "100 free API calls/day per account across Model Square featured models via free experience/trial access token; renews daily", "GITEE_AI_API_KEY"], ["Alibaba Cloud DashScope / Model Studio (Qwen)", "live-with-our-key", "Typically 1,000,000 tokens per model, independent per model/snapshot, Singapore (International) region only, valid 90 days from activation/model release/approval (latest). Real-time inference only", "DASHSCOPE_API_KEY"], ["LLM7.io", "live-with-our-key", "Free token: 100,000 tokens/24h, 1 req/s, 60 req/min, 250 req/hour (limits page); anonymous tier no longer documented", "LLM7_API_KEY"], ["Pollinations", "live-no-key", "Classic API anonymous: 1 text request at a time, >=45s apart, max 100 replies/day/IP reset 00:00 UTC; prompt <=16,000 chars (~4K tokens), reply <=1,500 tokens", "—"], ["AI Horde", "live-no-key", "No fixed daily quota; kudos priority queue. Anonymous key 0000000000, lowest priority. Submit routes ~2 req/s, 90 req/min per address (reference figures)", "—"], ["Ollama Cloud", "live-with-our-key", "Free plan: small monthly starter usage for a set of starter models (amount unpublished, resets monthly from signup); otherwise $0/mo pay-as-you-go per token, 3 concurrent requests. Local models unlimited free.", "OLLAMA_API_KEY"], ["Voyage AI (embeddings/reranker)", "catalog-only", "First 200M tokens free per account per current model (voyage-4-large/4/4-lite/context-4/code-4, rerank-3/3-lite, multimodal 200M+150B pixels); 50M for finance-2/law-2. One-time, not monthly. No free tokens on Batch API or older models.", "VOYAGE_API_KEY"], ["Jina AI (embeddings/reranker/reader)", "catalog-only", "New key: 10M free tokens shared across Embeddings/Reranker/Reader/Search, no card, 'Toy Experiment' non-commercial. Reader keyless 20 RPM/IP; free key Reader 500 RPM, embeddings/reranker ~100 RPM/100K TPM (sources vary 100-500 RPM). Then $50/1B tokens.", "JINA_API_KEY"], ["AI21 Labs (Jamba)", "live-with-our-key", "$10 free trial credits, no card; pricing page says 7 days, docs say 3 months. Then Jamba Mini $0.20/$0.40, Large $2/$8 per 1M. 200 RPM / 10 RPS per model.", "AI21_API_KEY"], ["Inference.net", "live-with-our-key", "~$1 signup credit reported, +$25 after email survey (older listings); current free plan: $1/mo credit reported, 30 req/min, 1M gateway requests/mo", "INFERENCE_NET_API_KEY"], ["Fireworks AI", "live-with-our-key", "$1 one-time free credits on signup (reported Aug-Dec 2026); no renewing free tier", "FIREWORKS_API_KEY"], ["Baseten", "live-with-our-key", "~$30 one-time starter credit for new workspaces, no card required to receive; no permanent free tier", "BASETEN_API_KEY"], ["Modal", "catalog-only", "Starter $0/mo + $30/mo free compute credits (GPU/CPU/memory), renews monthly; $1/mo unlocked without card, rest needs payment method", "MODAL_API_KEY"], ["Meituan LongCat", "live-with-our-key", "Reported: 10M free tokens on sign-up (+10M for existing users) at LongCat-2.5 launch 2026-11-02, cache hits free. Official PAYG page: prepaid balance, promotional credits consumed first, LongCat-2.5 $0.30/M input / $1.20/M output limited-time", "LONGCAT_API_KEY"], ["Arcee AI", "live-with-our-key", "Open Models API beta: $5 one-time signup credit reported (expiry unpublished), shared across catalog; Trinity Mini $0.045/$0.15 per 1M with earlier 'free tier with rate limits' claim - amount unpublished. Trinity Builders Program: approved builders get credits valid 90 days.", "ARCEE_API_KEY"], ["ByteDance Volcengine Ark / BytePlus ModelArk (Doubao/Seed)", "live-with-our-key", "500,000 free tokens per eligible model (one-time, online inference), with opt-in Free Tokens Only mode that pauses service when quota is exhausted", "BYTEPLUS_API_KEY"], ["Nebius AI Studio (Token Factory)", "live-with-our-key", "$1 trial credit valid 30 days on first signup, card/billing setup mandatory. Then per-token from ~$0.06/1M input, 60+ open models. Startup programme $5,000+ if eligible via venture partners.", "NEBIUS_API_KEY"], ["Tencent Hunyuan (TokenHub)", "live-with-our-key", "TokenHub new-user trial: all language models 1,000,000 free tokens, valid 1 year from claim, once per account per model; campaign valid until 2026-12-31", "HUNYUAN_API_KEY"], ["IBM watsonx.ai", "catalog-only", "Lite: 300,000 tokens/month foundation-model inference, 20 CUH/mo, 100 extraction pages/mo, 2 inference req/sec, resets 1st of month, no expiry published.", "WATSONX_API_KEY"], ["Cerebras", "live-with-our-key", "$5 one-time Free Trial credit (30 days). gpt-oss-120b: 5 RPM, 30K uncached/90K total TPM, 1M TPH, 1M TPD; qwen-3.8-27b: 300 RPM, 150K/750K TPM, no hourly/daily cap", "CEREBRAS_API_KEY"], ["ModelScope (Alibaba)", "live-with-our-key", "Magicube credits: 200/day for daily login + 50/day after Alibaba Cloud binding, expire same day (reset 00:00 UTC+8); calls cost ~0.5 (lightweight) / 1 (standard) / 2 (flagship) credits, so roughly 125-500 calls/day", "MODELSCOPE_API_KEY"], ["Baidu Qianfan (ERNIE)", "live-with-our-key", "New users: 1,000,000 tokens on each of 17 preset models (ERNIE-4.5-Turbo-128K/32K/VL, ERNIE-X1-Turbo-32K, DeepSeek-R1/V3/V3.1 variants, Kimi-K2-Instruct, Qwen3 variants, bge-large, qianfan-sug-8k), valid 3 months, online inference only", "BAIDU_QIANFAN_API_KEY"], ["Scaleway Generative APIs", "live-with-our-key", "1,000,000 free tokens one-time for new customers (serverless, token-billed models) + 60 min free audio transcription; never renews", "SCALEWAY_API_KEY"]];
@@ -369,5 +397,34 @@ window.__saveData=saveData;window.__loadData=loadData;renderSkillToggles();loadD
  a.innerHTML='<b></b>';a.firstChild.textContent=(ad.cta||'Learn more')+' →';
  a.onclick=()=>beacon('click');
  bodyEl.append(b,s,a);beacon('impression');
+})();
+</script><div class="tabbar"><a class="on" href="index.html"><i>◐</i>Chat</a><a href="models.html"><i>▦</i>Models</a><a href="desktop.html"><i>⌘</i>Desktop</a><a href="skills.html"><i>✦</i>Skills</a><a href="docs.html"><i>☰</i>More</a></div>
+<script>
+window.HOUSE_ADS=['<a class="adcard" style="--brand:#0284c7" href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/llmpool-banner.png" alt=""><img class="ad-icon" src="assets/house/llmpool-icon.png" alt=""><span class="ad-body"><span class="ad-top"><span class="ad-name">LLMPool</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">Every free model, one pool.</span><span class="ad-domain">LLMPool · GitHub</span></span><span class="ad-cta">Try it free</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a>','<a class="adcard" style="--brand:#008c2f" href="https://deenerpothe.org" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/deen-er-pothe-banner.png" alt=""><img class="ad-icon" src="assets/house/deen-er-pothe-icon.png" alt=""><span class="ad-body"><span class="ad-top"><span class="ad-name">Deen Er Pothe</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">Prayer times, Quran and daily reminders — free.</span><span class="ad-domain">deenerpothe.org</span></span><span class="ad-cta">Open free</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a>','<a class="adcard" style="--brand:#4c1d95" href="https://loomreply.com" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/loomreply-banner.png" alt=""><img class="ad-icon" src="assets/house/loomreply-icon.png" alt=""><span class="ad-body"><span class="ad-top"><span class="ad-name">LoomReply</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">5,000+ prompts, render in seconds.</span><span class="ad-domain">loomreply.com</span></span><span class="ad-cta">Explore</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a>','<a class="adcard" style="--brand:#0d4ae7" href="https://www.facebook.com/VisualFizz" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/visualfizz-banner.png" alt=""><img class="ad-icon" src="assets/house/visualfizz-icon.png" alt=""><span class="ad-body"><span class="ad-top"><span class="ad-name">VisualFizz</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">Brand identity, AI video and design.</span><span class="ad-domain">VisualFizz Academy</span></span><span class="ad-cta">See work</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a>','<a class="adcard" style="--brand:#0b7f5c" href="https://play.google.com/store/apps/details?id=com.hisora.app" target="_blank" rel="noopener sponsored"><img class="ad-banner" src="assets/house/hisora-banner.png" alt=""><img class="ad-icon" src="assets/house/hisora-icon.png" alt=""><span class="ad-body"><span class="ad-top"><span class="ad-name">Hisora</span><span class="ad-chip">SPONSORED</span></span><span class="ad-desc" style="display:block">Income, expense and savings in one free app.</span><span class="ad-domain">Hisora · Google Play</span></span><span class="ad-cta">Get app</span><button class="ad-x" type="button" aria-label="Dismiss ad">✕</button></a>'];
+(function(){const inp=document.getElementById('input'),send=document.getElementById('sendBtn'),form=document.getElementById('form');
+const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';send.classList.toggle('ready',!!inp.value.trim());};
+inp.addEventListener('input',grow);grow();
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+form.addEventListener('submit',()=>setTimeout(grow,0));
+const list=document.getElementById('attachList'),att=document.getElementById('attach');
+att.addEventListener('change',()=>{[...att.files].forEach(f=>{const c=document.createElement('span');c.className='attach-chip';
+ c.innerHTML='📎 <b></b> <span class="meta"></span><button type="button" aria-label="Remove">✕</button>';
+ c.querySelector('b').textContent=f.name;c.querySelector('.meta').textContent=Math.max(1,Math.round(f.size/1024))+' KB';
+ c.querySelector('button').onclick=()=>c.remove();list.appendChild(c);
+ if(!inp.value)inp.value='About the attached file "'+f.name+'": ';grow();inp.focus();});att.value='';});
+const vb=document.getElementById('voiceBtn'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+vb.onclick=()=>{if(!SR){vb.title='Voice needs Chrome/Edge';inp.placeholder='Voice input needs Chrome or Edge — type instead…';return;}
+ const r=new SR();r.interimResults=true;vb.textContent='●';vb.style.color='#c2410c';
+ r.onresult=e=>{inp.value=[...e.results].map(x=>x[0].transcript).join('');grow();};
+ r.onend=()=>{vb.textContent='🎙';vb.style.color='';};r.onerror=r.onend;r.start();};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+ if(b.dataset.act==='copy'){const t=b.closest('.msg').querySelector('span').textContent;
+  navigator.clipboard&&navigator.clipboard.writeText(t);b.textContent='✓ Copied';setTimeout(()=>b.textContent='⧉ Copy',1400);}
+ if(b.dataset.act==='like'){b.textContent='♥ Thanks';}});
+const hs=document.getElementById('histSearch');
+if(hs)hs.addEventListener('input',()=>{const q=hs.value.toLowerCase();
+ document.querySelectorAll('#histList a').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'':'none');});
+const nc=document.getElementById('newChatBtn');
+if(nc)nc.onclick=e=>{e.preventDefault();document.getElementById('clearChat')?.click();inp.focus();};
 })();
 </script><script src="assets/site.js"></script></body></html>

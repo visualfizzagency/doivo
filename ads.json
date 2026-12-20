@@ -2,13 +2,13 @@
  "_comment": "Owner-editable FIRST-PARTY sponsor config, served same-origin with the site (no third-party ad network/script/domain, so ad blockers have nothing third-party to strip). Slot is inline in index.html with a house fallback; this file only enhances it. Campaign image must be a same-origin relative path (external image URLs are rejected by the slot code). Still labelled Sponsored, dismissible, never inside AI replies, no anti-adblock wall. Set gatewayUrl after gateway deploy to enable aggregate impression/click beacons (neutral /events/note path) + advertiser stats. Dates are YYYY-MM-DD, empty = always on.",
  "advertisers": [
   {
-   "_comment": "Demo access code is: demo \u2014 owner: add real advertisers with SHA-256 hash of their access code (never the plain code), campaignIds, budgetUsd, cpcUsd.",
-   "budgetUsd": 50,
+   "_comment": "Demo access code is: demo — owner: add real advertisers with SHA-256 hash of their access code (never the plain code), campaignIds, budgetUsd, cpcUsd.",
+   "budgetUsd": 25,
    "campaignIds": [
     "demo-campaign"
    ],
    "codeHashSha256": "2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea",
-   "cpcUsd": 0.5,
+   "cpcUsd": 0.1,
    "id": "demo",
    "name": "Demo advertiser"
   }
@@ -16,67 +16,120 @@
  "campaigns": [
   {
    "active": true,
-   "cta": "Try it free",
-   "end": "",
    "house": true,
-   "image": "",
-   "id": "house-llmpool",
+   "id": "house-deen-er-pothe",
+   "title": "Deen Er Pothe",
+   "text": "Prayer times, Quran and daily Islamic reminders — free and ad-free.",
+   "cta": "Open free",
+   "url": "https://deenerpothe.org",
+   "domain": "deenerpothe.org",
+   "icon": "assets/house/deen-er-pothe-icon.png",
+   "image": "assets/house/deen-er-pothe-banner.png",
+   "brandColor": "#008c2f",
    "start": "",
-   "text": "Every free model, one pool \u2014 for your editor and apps.",
-   "title": "LLMPool",
-   "url": "https://visualfizzagency.github.io/llmpool/"
+   "end": ""
   },
   {
    "active": true,
-   "cta": "Support",
-   "end": "",
    "house": true,
-   "image": "",
-   "id": "house-supportkori",
+   "id": "house-visualfizz",
+   "title": "VisualFizz",
+   "text": "Brand identity, AI video and design that people remember.",
+   "cta": "See work",
+   "url": "https://visualfizzagency.github.io/visualfizz/",
+   "domain": "VisualFizz Academy",
+   "icon": "assets/house/visualfizz-icon.png",
+   "image": "assets/house/visualfizz-banner.png",
+   "brandColor": "#0d4ae7",
    "start": "",
-   "text": "Doivo stays free with sponsor + supporter help.",
-   "title": "Support Doivo",
-   "url": "https://www.supportkori.com/hellomdayub"
+   "end": ""
+  },
+  {
+   "active": true,
+   "house": true,
+   "id": "house-llmpool",
+   "title": "LLMPool",
+   "text": "Every free model, one pool — for your editor and apps.",
+   "cta": "Try it free",
+   "url": "https://visualfizzagency.github.io/llmpool/",
+   "domain": "LLMPool · GitHub",
+   "icon": "assets/house/llmpool-icon.png",
+   "image": "assets/house/llmpool-banner.png",
+   "brandColor": "#0284c7",
+   "start": "",
+   "end": ""
+  },
+  {
+   "active": true,
+   "house": true,
+   "id": "house-hisora",
+   "title": "Hisora",
+   "text": "Income, expense and savings in one clean free app.",
+   "cta": "Get the app",
+   "url": "#",
+   "domain": "Hisora · Google Play",
+   "icon": "assets/house/hisora-icon.png",
+   "image": "assets/house/hisora-banner.png",
+   "brandColor": "#0b7f5c",
+   "start": "",
+   "end": ""
+  },
+  {
+   "active": true,
+   "house": true,
+   "id": "house-loomreply",
+   "title": "LoomReply",
+   "text": "Discover prompts and render in seconds with Motion Studio.",
+   "cta": "Explore prompts",
+   "url": "https://loomreply.com",
+   "domain": "loomreply.com",
+   "icon": "assets/house/loomreply-icon.png",
+   "image": "assets/house/loomreply-banner.png",
+   "brandColor": "#4c1d95",
+   "start": "",
+   "end": ""
   }
  ],
  "packages": [
   {
    "features": [
-    "One dismissible sponsored slot above the chat box",
-    "Never inside AI replies",
-    "Advertiser dashboard: impressions, clicks, CTR, daily chart"
+    "Chat slot above the composer, clearly labelled Sponsored",
+    "Never inside AI replies · dismissible",
+    "Prepaid dollar credit · pause anytime · auto-pause at $0",
+    "Dashboard: impressions, clicks, CTR, daily chart, ledger"
    ],
    "id": "starter",
-   "minimum": "$10 total budget",
+   "minimum": "$5 / day minimum budget",
    "name": "Starter",
-   "price": "$0.50 / click"
+   "price": "$0.10 / click"
   },
   {
    "features": [
-    "Everything in Starter",
-    "Priority rotation in the sponsor slot",
-    "Weekly performance summary by email"
+    "Chat slot + sidebar placements",
+    "Priority rotation",
+    "Weekly performance summary by email",
+    "Launch price locked for your first 3 months"
    ],
    "id": "growth",
-   "minimum": "$50 total budget",
+   "minimum": "$5 / day minimum budget",
    "name": "Growth",
-   "price": "$0.40 / click"
+   "price": "$0.15 / click"
   },
   {
    "features": [
-    "Everything in Growth",
+    "All placements incl. desktop status line",
     "Longer campaigns + date scheduling",
     "Creative help from VisualFizz"
    ],
    "id": "house-partner",
-   "minimum": "Let's talk",
+   "minimum": "$5 / day minimum budget",
    "name": "Partner",
    "price": "Custom"
   }
  ],
  "settings": {
   "contactEmail": "hellomdayub@gmail.com",
-  "currencyNote": "Prices are starting points, confirmed by email after human review. No payment is collected on this site.",
+  "currencyNote": "Launch pricing: CPC from $0.10, $5/day minimum (typical AI-site ads start at $1 CPC / $50 per day). Confirmed by email after human review within 1 day. No payment is collected on this site.",
   "gatewayUrl": "",
   "paymentNote": "Manual invoice / card checkout setup pending. Crypto top-up available once wallet addresses are published below."
  },
@@ -97,5 +150,6 @@
    "enabled": false,
    "note": "Owner: set enabled true only after NOWPayments account + Worker secrets are set."
   }
- }
+ },
+ "_adFormat": "Sponsored card: brand icon/logo + banner image (1200x628) + headline + description + domain + Sponsored label + dismiss. Advertiser supplies logo, banner, brand color. House ads rotate own products until paid advertisers. One placement runs across Doivo + LoomReply + LLMPool, one dashboard/budget."
 }
