@@ -1,0 +1,306 @@
+{
+  "name": "Doivo Skills",
+  "version": "1.0.0",
+  "format": ".doivo-skill",
+  "description": "Skill packs for Doivo web + desktop agent. Core bundle (research, coding, writing, data-math, document) is built in and auto-on for every user, no setup. The 13 desktop/productivity packs are optional: off by default, user toggles in Settings, saved per account (settings.enabledSkills). Router loads 1-2 packs per task.",
+  "coreBundle": ["research", "coding", "writing", "data-math", "document"],
+  "optionalSkills": ["photoshop", "excel-sheets", "file-organiser", "browser-research", "email-writer", "social-post", "code-helper", "presentation", "pdf-docs", "meeting-notes", "translation", "data-entry", "time-management"],
+  "skills": [
+    {"id": "research", "name": "Research", "icon": "🔎", "category": "core-chat", "builtIn": true, "defaultOn": true, "description": "Facts vs opinion, uncertainty and date-sensitivity, never invent sources.", "triggers": ["research", "compare", "best", "latest", "research koro"], "path": "research/", "permissions": []},
+    {"id": "coding", "name": "Coding", "icon": "💻", "category": "core-chat", "builtIn": true, "defaultOn": true, "description": "Runnable code, debugging, edge cases; never claim untested code was tested.", "triggers": ["code", "bug", "debug", "function", "code thik koro"], "path": "coding/", "permissions": ["files.read", "files.write", "terminal.run"]},
+    {"id": "writing", "name": "Writing", "icon": "✍️", "category": "core-chat", "builtIn": true, "defaultOn": true, "description": "Tone-matched, concrete writing in the user's language; cut filler.", "triggers": ["write", "essay", "letter", "likho", "লিখে দাও"], "path": "writing/", "permissions": []},
+    {"id": "data-math", "name": "Data & Math", "icon": "🧮", "category": "core-chat", "builtIn": true, "defaultOn": true, "description": "Step-by-step working, units kept, final number sanity-checked.", "triggers": ["calculate", "solve", "percentage", "hisab", "হিসাব"], "path": "data-math/", "permissions": []},
+    {"id": "document", "name": "Document", "icon": "📄", "category": "core-chat", "builtIn": true, "defaultOn": true, "description": "Faithful summaries, exact figures, unclear parts flagged not guessed.", "triggers": ["summarise", "summary", "document", "pdf", "summary dao"], "path": "document/", "permissions": ["files.read"]},
+    {
+      "id": "photoshop",
+      "name": "Photoshop Designer",
+      "icon": "🎨",
+      "category": "design",
+      "description": "Edit photos, remove backgrounds, resize, retouch and export social-media designs in Photoshop.",
+      "triggers": [
+        "remove background",
+        "resize this photo",
+        "make a poster",
+        "retouch",
+        "change sky",
+        "export as png",
+        "background remove koro",
+        "chobi resize koro",
+        "poster banao",
+        "chobi thik koro"
+      ],
+      "path": "photoshop/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write",
+        "app.control"
+      ]
+    },
+    {
+      "id": "excel-sheets",
+      "name": "Excel & Sheets",
+      "icon": "📊",
+      "category": "office",
+      "description": "Build, clean, formula-fix and summarise spreadsheets in Excel and Google Sheets.",
+      "triggers": [
+        "make a budget sheet",
+        "add formula",
+        "clean this data",
+        "pivot table",
+        "total sales",
+        "hisab er sheet banao",
+        "formula bosao",
+        "data sajao",
+        "total ber koro"
+      ],
+      "path": "excel-sheets/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write",
+        "app.control"
+      ]
+    },
+    {
+      "id": "file-organiser",
+      "name": "File Organiser",
+      "icon": "🗂️",
+      "category": "productivity",
+      "description": "Sort, rename, deduplicate and find files safely across folders and drives.",
+      "triggers": [
+        "organise downloads",
+        "rename these files",
+        "find duplicates",
+        "sort by date",
+        "download folder sajao",
+        "file rename koro",
+        "duplicate file khujo"
+      ],
+      "path": "file-organiser/",
+      "permissions": [
+        "files.read",
+        "files.write",
+        "files.move"
+      ]
+    },
+    {
+      "id": "browser-research",
+      "name": "Browser Research",
+      "icon": "🔎",
+      "category": "web",
+      "description": "Search the web, compare options, verify facts and summarise with sources.",
+      "triggers": [
+        "research this",
+        "compare prices",
+        "find best",
+        "is this true",
+        "research koro",
+        "dam compare koro",
+        "sotti kina dekho",
+        "best ta khujo"
+      ],
+      "path": "browser-research/",
+      "permissions": [
+        "screen.read",
+        "web.browse"
+      ]
+    },
+    {
+      "id": "email-writer",
+      "name": "Email Writer",
+      "icon": "✉️",
+      "category": "communication",
+      "description": "Draft, polish and organise emails in the user's tone and language; sends only on confirmation.",
+      "triggers": [
+        "write an email",
+        "reply to this",
+        "make it professional",
+        "follow up",
+        "email likho",
+        "reply dao",
+        "professional kore dao"
+      ],
+      "path": "email-writer/",
+      "permissions": [
+        "screen.read",
+        "web.browse"
+      ]
+    },
+    {
+      "id": "social-post",
+      "name": "Social Post Maker",
+      "icon": "📱",
+      "category": "content",
+      "description": "Write captions, hooks and hashtags; prepare posts for Facebook, Instagram, TikTok, X and LinkedIn.",
+      "triggers": [
+        "write caption",
+        "hashtags",
+        "post idea",
+        "hook line",
+        "caption likho",
+        "hashtag dao",
+        "post banao"
+      ],
+      "path": "social-post/",
+      "permissions": [
+        "screen.read",
+        "web.browse",
+        "files.read"
+      ]
+    },
+    {
+      "id": "code-helper",
+      "name": "Code Helper",
+      "icon": "💻",
+      "category": "development",
+      "description": "Explain, write, debug and refactor code; run tests and prepare pull requests.",
+      "triggers": [
+        "fix this bug",
+        "write a function",
+        "explain code",
+        "make a website",
+        "code thik koro",
+        "bug fix koro",
+        "website banao"
+      ],
+      "path": "code-helper/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write",
+        "terminal.run"
+      ]
+    },
+    {
+      "id": "presentation",
+      "name": "Presentation Builder",
+      "icon": "🎞️",
+      "category": "office",
+      "description": "Plan and build slide decks with clean layouts, charts and speaker notes.",
+      "triggers": [
+        "make slides",
+        "pitch deck",
+        "presentation banao",
+        "slide banao",
+        "presentation ready koro"
+      ],
+      "path": "presentation/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write",
+        "app.control"
+      ]
+    },
+    {
+      "id": "pdf-docs",
+      "name": "PDF & Docs",
+      "icon": "📄",
+      "category": "office",
+      "description": "Read, summarise, convert, merge, split and fill PDFs and documents.",
+      "triggers": [
+        "summarise pdf",
+        "merge pdf",
+        "fill this form",
+        "convert to word",
+        "pdf summary dao",
+        "pdf merge koro",
+        "form fill koro"
+      ],
+      "path": "pdf-docs/",
+      "permissions": [
+        "files.read",
+        "files.write"
+      ]
+    },
+    {
+      "id": "meeting-notes",
+      "name": "Meeting Notes",
+      "icon": "🎙️",
+      "category": "communication",
+      "description": "Turn recordings/transcripts into decisions, action items and follow-ups.",
+      "triggers": [
+        "meeting notes",
+        "action items",
+        "summarise call",
+        "meeting er note banao",
+        "ke ki korbe list koro"
+      ],
+      "path": "meeting-notes/",
+      "permissions": [
+        "files.read",
+        "files.write"
+      ]
+    },
+    {
+      "id": "translation",
+      "name": "Translation — All Languages",
+      "icon": "🌐",
+      "category": "language",
+      "description": "Translate text, documents and speech between any languages, preserving tone and format.",
+      "triggers": [
+        "translate this",
+        "in English",
+        "what does this mean",
+        "translate koro",
+        "english e bolo",
+        "mane ki"
+      ],
+      "path": "translation/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write"
+      ]
+    },
+    {
+      "id": "data-entry",
+      "name": "Data Entry",
+      "icon": "⌨️",
+      "category": "office",
+      "description": "Copy data between apps/forms accurately with verification at every step.",
+      "triggers": [
+        "enter this data",
+        "copy to sheet",
+        "fill the form",
+        "data entry koro",
+        "sheet e bosao",
+        "form puron koro"
+      ],
+      "path": "data-entry/",
+      "permissions": [
+        "screen.read",
+        "files.read",
+        "files.write",
+        "app.control"
+      ]
+    },
+    {
+      "id": "time-management",
+      "name": "Time Management",
+      "icon": "⏰",
+      "category": "productivity",
+      "description": "Plan the day, manage calendar and reminders, run focus sessions, track deadlines and prep meetings — in the user's language.",
+      "triggers": [
+        "plan my day",
+        "remind me",
+        "schedule meeting",
+        "focus timer",
+        "deadline",
+        "ajker plan banao",
+        "mone koriye dio",
+        "meeting schedule koro",
+        "focus timer dao",
+        "deadline kobe"
+      ],
+      "path": "time-management/",
+      "permissions": [
+        "screen.read",
+        "web.browse",
+        "files.read",
+        "files.write"
+      ]
+    }
+  ]
+}

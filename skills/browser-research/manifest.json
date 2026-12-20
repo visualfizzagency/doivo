@@ -1,0 +1,56 @@
+{
+  "id": "browser-research",
+  "name": "Browser Research",
+  "icon": "🔎",
+  "category": "web",
+  "version": "1.0.0",
+  "description": "Search the web, compare options, verify facts and summarise with sources.",
+  "apps": [
+    "Chrome",
+    "Edge",
+    "Firefox"
+  ],
+  "triggers": {
+    "en": [
+      "research this",
+      "compare prices",
+      "find best",
+      "is this true"
+    ],
+    "bn": [
+      "research koro",
+      "dam compare koro",
+      "sotti kina dekho",
+      "best ta khujo"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "web.browse"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "submit-forms",
+      "purchase",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

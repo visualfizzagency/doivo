@@ -1,0 +1,53 @@
+{
+  "id": "presentation",
+  "name": "Presentation Builder",
+  "icon": "🎞️",
+  "category": "office",
+  "version": "1.0.0",
+  "description": "Plan and build slide decks with clean layouts, charts and speaker notes.",
+  "apps": [
+    "PowerPoint",
+    "Google Slides"
+  ],
+  "triggers": {
+    "en": [
+      "make slides",
+      "pitch deck",
+      "presentation banao"
+    ],
+    "bn": [
+      "slide banao",
+      "presentation ready koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write",
+    "app.control"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "overwrite-original",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

@@ -1,0 +1,52 @@
+{
+  "id": "translation",
+  "name": "Translation — All Languages",
+  "icon": "🌐",
+  "category": "language",
+  "version": "1.0.0",
+  "description": "Translate text, documents and speech between any languages, preserving tone and format.",
+  "apps": [
+    "Any app"
+  ],
+  "triggers": {
+    "en": [
+      "translate this",
+      "in English",
+      "what does this mean"
+    ],
+    "bn": [
+      "translate koro",
+      "english e bolo",
+      "mane ki"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "overwrite-original",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

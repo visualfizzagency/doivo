@@ -1,0 +1,55 @@
+{
+  "id": "file-organiser",
+  "name": "File Organiser",
+  "icon": "🗂️",
+  "category": "productivity",
+  "version": "1.0.0",
+  "description": "Sort, rename, deduplicate and find files safely across folders and drives.",
+  "apps": [
+    "Windows Explorer",
+    "Finder"
+  ],
+  "triggers": {
+    "en": [
+      "organise downloads",
+      "rename these files",
+      "find duplicates",
+      "sort by date"
+    ],
+    "bn": [
+      "download folder sajao",
+      "file rename koro",
+      "duplicate file khujo"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "files.read",
+    "files.write",
+    "files.move"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "delete",
+      "move-outside-user-folders",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

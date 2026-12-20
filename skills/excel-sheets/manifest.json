@@ -1,0 +1,59 @@
+{
+  "id": "excel-sheets",
+  "name": "Excel & Sheets",
+  "icon": "📊",
+  "category": "office",
+  "version": "1.0.0",
+  "description": "Build, clean, formula-fix and summarise spreadsheets in Excel and Google Sheets.",
+  "apps": [
+    "Microsoft Excel",
+    "Google Sheets",
+    "LibreOffice Calc"
+  ],
+  "triggers": {
+    "en": [
+      "make a budget sheet",
+      "add formula",
+      "clean this data",
+      "pivot table",
+      "total sales"
+    ],
+    "bn": [
+      "hisab er sheet banao",
+      "formula bosao",
+      "data sajao",
+      "total ber koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write",
+    "app.control"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "overwrite-original",
+      "delete-rows",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

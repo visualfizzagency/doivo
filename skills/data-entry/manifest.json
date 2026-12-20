@@ -1,0 +1,57 @@
+{
+  "id": "data-entry",
+  "name": "Data Entry",
+  "icon": "⌨️",
+  "category": "office",
+  "version": "1.0.0",
+  "description": "Copy data between apps/forms accurately with verification at every step.",
+  "apps": [
+    "Excel",
+    "Google Sheets",
+    "Web forms",
+    "CRM"
+  ],
+  "triggers": {
+    "en": [
+      "enter this data",
+      "copy to sheet",
+      "fill the form"
+    ],
+    "bn": [
+      "data entry koro",
+      "sheet e bosao",
+      "form puron koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write",
+    "app.control"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "submit-final",
+      "delete-records",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

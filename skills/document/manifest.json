@@ -1,0 +1,1 @@
+{"category":"core-chat","description":"Faithful summaries, exact figures, flag unclear source parts.","id":"document","name":"Document","permissions":["files.read"],"triggers":["summarise","summary","document","summary dao"]}

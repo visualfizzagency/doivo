@@ -1,5 +1,5 @@
 {
- "_comment": "Owner-editable ads config. Swap campaigns/packages here, no code change needed. Set gatewayUrl after gateway deploy to enable impression/click beacons + advertiser stats. Dates are YYYY-MM-DD, empty = always on.",
+ "_comment": "Owner-editable FIRST-PARTY sponsor config, served same-origin with the site (no third-party ad network/script/domain, so ad blockers have nothing third-party to strip). Slot is inline in index.html with a house fallback; this file only enhances it. Campaign image must be a same-origin relative path (external image URLs are rejected by the slot code). Still labelled Sponsored, dismissible, never inside AI replies, no anti-adblock wall. Set gatewayUrl after gateway deploy to enable aggregate impression/click beacons (neutral /events/note path) + advertiser stats. Dates are YYYY-MM-DD, empty = always on.",
  "advertisers": [
   {
    "_comment": "Demo access code is: demo \u2014 owner: add real advertisers with SHA-256 hash of their access code (never the plain code), campaignIds, budgetUsd, cpcUsd.",
@@ -19,6 +19,7 @@
    "cta": "Try it free",
    "end": "",
    "house": true,
+   "image": "",
    "id": "house-llmpool",
    "start": "",
    "text": "Every free model, one pool \u2014 for your editor and apps.",
@@ -30,6 +31,7 @@
    "cta": "Support",
    "end": "",
    "house": true,
+   "image": "",
    "id": "house-supportkori",
    "start": "",
    "text": "Doivo stays free with sponsor + supporter help.",

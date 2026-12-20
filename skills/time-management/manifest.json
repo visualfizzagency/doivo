@@ -1,0 +1,62 @@
+{
+  "id": "time-management",
+  "name": "Time Management",
+  "icon": "⏰",
+  "category": "productivity",
+  "version": "1.0.0",
+  "description": "Plan the day, manage calendar and reminders, run focus sessions, track deadlines and prep meetings — in the user's language.",
+  "apps": [
+    "Google Calendar",
+    "Outlook Calendar",
+    "Reminders",
+    "Clock"
+  ],
+  "triggers": {
+    "en": [
+      "plan my day",
+      "remind me",
+      "schedule meeting",
+      "focus timer",
+      "deadline"
+    ],
+    "bn": [
+      "ajker plan banao",
+      "mone koriye dio",
+      "meeting schedule koro",
+      "focus timer dao",
+      "deadline kobe"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "web.browse",
+    "files.read",
+    "files.write"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "create-calendar-event",
+      "send-invites",
+      "delete-events",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

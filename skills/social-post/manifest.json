@@ -1,0 +1,58 @@
+{
+  "id": "social-post",
+  "name": "Social Post Maker",
+  "icon": "📱",
+  "category": "content",
+  "version": "1.0.0",
+  "description": "Write captions, hooks and hashtags; prepare posts for Facebook, Instagram, TikTok, X and LinkedIn.",
+  "apps": [
+    "Facebook",
+    "Instagram",
+    "TikTok",
+    "X",
+    "LinkedIn"
+  ],
+  "triggers": {
+    "en": [
+      "write caption",
+      "hashtags",
+      "post idea",
+      "hook line"
+    ],
+    "bn": [
+      "caption likho",
+      "hashtag dao",
+      "post banao"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "web.browse",
+    "files.read"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "publish",
+      "schedule",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

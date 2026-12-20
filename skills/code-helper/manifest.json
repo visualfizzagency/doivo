@@ -1,0 +1,58 @@
+{
+  "id": "code-helper",
+  "name": "Code Helper",
+  "icon": "💻",
+  "category": "development",
+  "version": "1.0.0",
+  "description": "Explain, write, debug and refactor code; run tests and prepare pull requests.",
+  "apps": [
+    "VS Code",
+    "Terminal",
+    "GitHub"
+  ],
+  "triggers": {
+    "en": [
+      "fix this bug",
+      "write a function",
+      "explain code",
+      "make a website"
+    ],
+    "bn": [
+      "code thik koro",
+      "bug fix koro",
+      "website banao"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write",
+    "terminal.run"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "run-unknown-scripts",
+      "git-push",
+      "delete-files",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

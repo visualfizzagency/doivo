@@ -20,8 +20,18 @@ LLMPool is a **separate project** — linked, not merged.
   traffic = no-key lanes only, so owner quota can't be burned). Deploy
   blocked 20 Dec: stored Cloudflare token can list Workers but upload = 403
   (no Workers edit scope). See gateway/README.md.
+- 🧩 Skills: core bundle (research, coding, writing, data-math, document
+  + core prompt system) **built in, auto-on for every user**, no setup;
+  13 optional packs toggled in Settings, saved per account. Quality bar:
+  18–19/20 vs Claude/ChatGPT Pro target, 15–16 not acceptable — scored
+  per answer in the gateway with escalation, measured by the benchmark
+  in [`eval/`](eval/) (not yet scored; see
+  [`PRO-LEVEL-LAYER.md`](PRO-LEVEL-LAYER.md)).
 - 📣 Ads: one dismissible **Sponsored** slot above the composer, never in
-  replies; campaigns/packages owner-editable in [`ads.json`](ads.json).
+  replies, **served first-party** (inline house fallback + same-origin
+  `ads.json`, same-origin creative only, neutral beacon path; no
+  third-party ad network/scripts for blockers to strip, no anti-adblock
+  wall); campaigns/packages owner-editable in [`ads.json`](ads.json).
   Advertiser portal + results dashboard (impressions/clicks/CTR/spend/daily
   chart, DEMO sample labelled until real events flow):
   https://visualfizzagency.github.io/doivo/advertise.html

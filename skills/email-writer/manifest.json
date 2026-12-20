@@ -1,0 +1,54 @@
+{
+  "id": "email-writer",
+  "name": "Email Writer",
+  "icon": "✉️",
+  "category": "communication",
+  "version": "1.0.0",
+  "description": "Draft, polish and organise emails in the user's tone and language; sends only on confirmation.",
+  "apps": [
+    "Gmail",
+    "Outlook"
+  ],
+  "triggers": {
+    "en": [
+      "write an email",
+      "reply to this",
+      "make it professional",
+      "follow up"
+    ],
+    "bn": [
+      "email likho",
+      "reply dao",
+      "professional kore dao"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "web.browse"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "send",
+      "attach-files",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

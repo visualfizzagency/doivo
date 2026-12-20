@@ -1,0 +1,1 @@
+{"category":"core-chat","description":"Runnable code, debugging, edge cases; never claim untested code was tested.","id":"coding","name":"Coding","permissions":["files.read","files.write","terminal.run"],"triggers":["code","bug","debug","function","code thik koro"]}

@@ -1,0 +1,55 @@
+{
+  "id": "pdf-docs",
+  "name": "PDF & Docs",
+  "icon": "📄",
+  "category": "office",
+  "version": "1.0.0",
+  "description": "Read, summarise, convert, merge, split and fill PDFs and documents.",
+  "apps": [
+    "Adobe Acrobat",
+    "Word",
+    "Google Docs"
+  ],
+  "triggers": {
+    "en": [
+      "summarise pdf",
+      "merge pdf",
+      "fill this form",
+      "convert to word"
+    ],
+    "bn": [
+      "pdf summary dao",
+      "pdf merge koro",
+      "form fill koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "files.read",
+    "files.write"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "sign-documents",
+      "overwrite-original",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

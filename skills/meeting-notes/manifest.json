@@ -1,0 +1,53 @@
+{
+  "id": "meeting-notes",
+  "name": "Meeting Notes",
+  "icon": "🎙️",
+  "category": "communication",
+  "version": "1.0.0",
+  "description": "Turn recordings/transcripts into decisions, action items and follow-ups.",
+  "apps": [
+    "Zoom",
+    "Google Meet",
+    "Teams",
+    "Recorder"
+  ],
+  "triggers": {
+    "en": [
+      "meeting notes",
+      "action items",
+      "summarise call"
+    ],
+    "bn": [
+      "meeting er note banao",
+      "ke ki korbe list koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "files.read",
+    "files.write"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "send-to-attendees",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

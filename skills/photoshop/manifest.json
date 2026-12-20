@@ -1,0 +1,58 @@
+{
+  "id": "photoshop",
+  "name": "Photoshop Designer",
+  "icon": "🎨",
+  "category": "design",
+  "version": "1.0.0",
+  "description": "Edit photos, remove backgrounds, resize, retouch and export social-media designs in Photoshop.",
+  "apps": [
+    "Adobe Photoshop"
+  ],
+  "triggers": {
+    "en": [
+      "remove background",
+      "resize this photo",
+      "make a poster",
+      "retouch",
+      "change sky",
+      "export as png"
+    ],
+    "bn": [
+      "background remove koro",
+      "chobi resize koro",
+      "poster banao",
+      "chobi thik koro"
+    ],
+    "autoLanguage": true
+  },
+  "permissions": [
+    "screen.read",
+    "files.read",
+    "files.write",
+    "app.control"
+  ],
+  "safety": {
+    "permissionMode": "ask-first",
+    "alwaysConfirm": [
+      "overwrite-original",
+      "export-over-existing",
+      "delete",
+      "send",
+      "pay",
+      "password",
+      "otp"
+    ],
+    "blackout": [
+      "password-manager",
+      "banking",
+      "private-chats"
+    ],
+    "killSwitch": "Esc x2 / mouse-move pause / voice stop"
+  },
+  "files": {
+    "playbook": "playbook.md",
+    "examples": "examples.md"
+  },
+  "languages": "all — reply in the user's language",
+  "customAssistantName": true
+}

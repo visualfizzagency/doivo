@@ -41,7 +41,7 @@ const PROVIDERS = [
 ];
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
 const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
-const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","http://localhost:8000","http://127.0.0.1:8000"];
+const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","http://localhost:8000","http://127.0.0.1:8000"];
 function corsFor(req){ const o=req.headers.get("Origin")||"";
   return {"Access-Control-Allow-Origin":ALLOWED_ORIGINS.includes(o)?o:ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Vary":"Origin"}; }
@@ -79,6 +79,14 @@ function pickKey(env,name){
 // Email: Resend when RESEND_API_KEY + AUTH_FROM_EMAIL secrets exist; until
 // then verification email is PENDING SETUP (reported honestly, never faked).
 const authMem=new Map();
+// Core skills are built in + auto-on for every user (no setup, cannot be
+// disabled). Optional skills are off by default; user toggles them in
+// Settings and the choice is saved per account (settings.enabledSkills).
+const CORE_SKILLS=["research","coding","writing","data-math","document"];
+const OPTIONAL_SKILLS=["photoshop","excel-sheets","file-organiser","browser-research",
+ "email-writer","social-post","code-helper","presentation","pdf-docs","meeting-notes",
+ "translation","data-entry","time-management"];
+const cleanEnabledSkills=v=>Array.isArray(v)?[...new Set(v.filter(s=>OPTIONAL_SKILLS.includes(s)))].slice(0,OPTIONAL_SKILLS.length):[];
 async function kvGet(env,k){ return env.AUTH_KV?await env.AUTH_KV.get(k):(authMem.get(k)??null); }
 async function kvPut(env,k,v){ if(env.AUTH_KV)await env.AUTH_KV.put(k,v); else authMem.set(k,v); }
 const enc=new TextEncoder(), b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -158,14 +166,15 @@ async function handleAuth(req,env,u){
     const key='data:'+payload.sub;
     if(req.method==='GET'){
       const raw=await kvGet(env,key);
-      return json({ok:true,data:raw?JSON.parse(raw):{history:[],settings:{assistantName:'Doivo',language:'auto'}}});}
+      return json({ok:true,data:raw?JSON.parse(raw):{history:[],settings:{assistantName:'Doivo',language:'auto',enabledSkills:[]}}});}
     const data=await req.json().catch(()=>null);
     if(!data||typeof data!=='object')return json({error:'JSON body required'},400);
     const clean={history:Array.isArray(data.history)?data.history.slice(-200)
         .filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')
         .map(m=>({role:m.role,content:m.content.slice(0,8000)})):[],
       settings:{assistantName:String(data.settings?.assistantName||'Doivo').slice(0,40),
-        language:String(data.settings?.language||'auto').slice(0,20)},
+        language:String(data.settings?.language||'auto').slice(0,20),
+        enabledSkills:cleanEnabledSkills(data.settings?.enabledSkills)},
       updatedAt:new Date().toISOString()};
     if(JSON.stringify(clean).length>500000)return json({error:'data too large'},413);
     await kvPut(env,key,JSON.stringify(clean));
@@ -291,6 +300,146 @@ async function handleAutoTopup(req,env,u){
     await walletSave(env,w);
     return json({ok:true,advertiser:adv,creditedUsd:amountUsd,balanceUsd:w.balanceUsd});}
   return null;}
+// --- Pro-level intelligence layer (see ../PRO-LEVEL-LAYER.md).
+// Free APIs alone != frontier model; routing + skills + critic close the gap.
+// Deterministic classifier (zero model calls), skill prompt assembly,
+// per-task lane preference, quality gate + one repair retry, optional critic.
+// Core bundle: built in + auto-on for EVERY user, zero setup (owner rule
+// 20 Dec 21:23). Each block = instructions + mini example + checklist +
+// output format, Claude-skill style, kept compact for token cost.
+// Optional blocks inject only when the user enabled that skill.
+const CORE_PROMPT="You are Doivo, a free AI assistant. Reply in the user's language (understand every language, including Bangla and Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising, silently check: (1) answered every part of the ask? (2) facts/numbers/code consistent? (3) right language and length? (4) anything claimed that was not verified? Fix defects before answering.";
+const SKILL_BLOCKS={
+ research:"Skill (built-in): research. Instructions: separate facts from opinion, flag date-sensitive claims, never invent sources/statistics; if live web is unavailable and freshness matters, say so. Example shape: short answer first, then evidence, then caveats. Checklist: claim sourced or hedged? date noted? alternatives covered? Format: answer → key points → uncertainty.",
+ coding:"Skill (built-in): coding. Instructions: runnable code first, name assumptions, handle edge cases/errors, smallest fix when debugging, say how to run/test; never claim untested code was tested. Example shape: code block, then 2-3 line explanation, then edge case note. Checklist: syntax valid? inputs/outputs clear? error path handled? Format: code → how it works → how to test.",
+ writing:"Skill (built-in): writing. Instructions: match tone/language, concrete over fluffy, cut filler, structure only when it helps. Example: prefer 'Meeting moved to Tuesday 3pm' over 'Due to scheduling considerations...'. Checklist: every sentence earns its place? tone matches? length fits ask? Format: ready-to-use text first, notes after only if asked.",
+ "data-math":"Skill (built-in): data/math. Instructions: show working step by step, keep units, sanity-check magnitude, table only when useful. Example shape: formula → substitution → result with unit. Checklist: arithmetic re-checked? units consistent? assumption stated? Format: working → bold final answer.",
+ document:"Skill (built-in): document. Instructions: summarise faithfully, quote key figures/dates exactly, flag unclear source parts instead of guessing, never add facts not in the source. Checklist: numbers copied exactly? owners/dates right? nothing invented? Format: summary bullets → action items if present.",
+ translation:"Skill: translation. Preserve meaning, tone and formatting; translate idioms naturally, not word-for-word; match requested script.",
+ "browser-research":"Skill: browser research. Compare options on price/features/fit, verify claims, summarise with reasons and a recommendation.",
+ "code-helper":"Skill: code helper. Debug from the actual error, smallest fix first, then explain why.",
+ "email-writer":"Skill: email. Short, human, professional; never send anything yourself; confirm before any send action.",
+ "social-post":"Skill: social post. Simple professional caption, no engagement bait, hashtags fit the platform.",
+ "excel-sheets":"Skill: spreadsheets. Correct formulas, clean structure, totals that reconcile; show the formula, not just the result.",
+ "pdf-docs":"Skill: PDF/docs. Faithful summary, exact numbers, flag unclear parts.",
+ "time-management":"Skill: time management. Realistic plan, priorities first, buffers, reminders the user can act on.",
+ photoshop:"Skill: Photoshop. Step-by-step with exact tools/settings, non-destructive edits first, export settings for the target platform.",
+ "file-organiser":"Skill: file organiser. Preview the plan before moving anything; never delete without explicit confirmation; verify after acting.",
+ presentation:"Skill: presentation. One idea per slide, headline = takeaway, speaker notes, no wall-of-text slides.",
+ "meeting-notes":"Skill: meeting notes. Decisions, action items with owner + date, open questions — only what was actually said.",
+ "data-entry":"Skill: data entry. Copy exactly, verify each batch against the source, flag mismatches instead of guessing."};
+const TASK_RULES=[
+ ["coding",/```|\b(code|function|bug|debug|error|api|javascript|python|php|css|html|sql|app|website|script)\b|code thik|website banao/i],
+ ["math",/\b(calculate|solve|equation|percentage|interest|probability|algebra|geometry)\b|hisab|gonit|শতকরা|হিসাব/i],
+ ["research",/\b(research|compare|best|review|vs\.?|which is better|latest|news|price)\b|research koro|compare koro|best ta/i],
+ ["translation",/\b(translate|translation|in english|in bangla|meaning of)\b|translate koro|mane ki|অনুবাদ/i],
+ ["writing",/\b(write|essay|letter|email|caption|story|poem|cover letter|resume|cv)\b|likho|email likho|caption likho|লিখে দাও/i],
+ ["long-doc",/\b(summari[sz]e|summary|document|pdf|report|contract)\b|summary dao|সংক্ষেপ/i],
+ ["reasoning",/\b(why|explain|plan|strategy|should i|decision|pros and cons|step by step)\b|keno|bujhao|plan banao|কেন|বুঝাও/i]];
+const OPTIONAL_TRIGGERS={
+ photoshop:/photoshop|poster|retouch|background remove|chobi/i,
+ "excel-sheets":/excel|sheet|spreadsheet|pivot|formula bosao/i,
+ "file-organiser":/organise|organize|rename.*file|duplicate file|folder sajao/i,
+ "browser-research":/research|compare|best|price|dam compare/i,
+ "email-writer":/email|reply dao|follow up/i,
+ "social-post":/caption|hashtag|facebook post|instagram|tiktok/i,
+ "code-helper":/bug|debug|code|website banao/i,
+ presentation:/slides|presentation|pitch deck|slide banao/i,
+ "pdf-docs":/pdf|document|form fill/i,
+ "meeting-notes":/meeting notes|action items|meeting er note/i,
+ translation:/translate|in english|in bangla|mane ki|অনুবাদ/i,
+ "data-entry":/data entry|copy to sheet|fill the form|sheet e bosao/i,
+ "time-management":/plan my day|remind|schedule|deadline|ajker plan/i};
+function classifyTask(messages,enabledSkills){
+ const last=[...messages].reverse().find(m=>m.role==="user");
+ const text=typeof last?.content==="string"?last.content:"";
+ let task="fast-chat";
+ for(const [t,re] of TASK_RULES){ if(re.test(text)){task=t;break;} }
+ if(text.length>4000&&task==="fast-chat")task="long-doc";
+ let complexity=1;
+ if(text.length>600||task==="reasoning"||task==="research")complexity=2;
+ if(text.length>2000||/step by step|compare|debug|proof|full plan|complete|বিস্তারিত/i.test(text))complexity=3;
+ // Core skill auto-selected for every user; optional only if enabled+relevant.
+ const coreByTask={coding:["coding"],math:["data-math"],research:["research"],
+  translation:[],writing:["writing"],reasoning:["research"],"long-doc":["document"],"fast-chat":[]};
+ const skills=[...(coreByTask[task]||[])];
+ for(const s of cleanEnabledSkills(enabledSkills))
+   if(OPTIONAL_TRIGGERS[s]?.test(text)&&SKILL_BLOCKS[s]&&!skills.includes(s))skills.push(s);
+ return {task,complexity,skills:skills.slice(0,3),userText:text};}
+const LANES={coding:["groq","nvidia-nim","z-ai-glm","openrouter","kilo-gateway"],
+ reasoning:["openrouter","groq","nvidia-nim","kilo-gateway"],
+ math:["openrouter","groq","nvidia-nim","kilo-gateway"],
+ writing:["gemini","cohere","z-ai-glm","kilo-gateway","pollinations"],
+ translation:["gemini","z-ai-glm","kilo-gateway","pollinations"],
+ research:["gemini","openrouter","kilo-gateway"],
+ "long-doc":["gemini","dashscope-qwen","openrouter","kilo-gateway"],
+ "fast-chat":["kilo-gateway","pollinations","groq","gemini"]};
+function laneOrder(providers,task){
+ const pref=LANES[task]||[];
+ return [...providers].sort((a,b)=>{
+  const ia=pref.indexOf(a[0]),ib=pref.indexOf(b[0]);
+  return (ia<0?99:ia)-(ib<0?99:ib);});}
+function assembleSystem(meta,existing){
+ const parts=[CORE_PROMPT]; // built-in core prompt system: every user, every request
+ for(const s of meta.skills)parts.push(SKILL_BLOCKS[s]);
+ if(meta.complexity>=3)parts.push("This is a hard task: plan briefly in your head, answer completely, then self-check facts, numbers and completeness before finalising. Quality bar: aim for 18-19/20 (correct, complete, well-reasoned, well-formatted, user's language); a 15-16/20 answer is not acceptable.");
+ if(existing)parts.push(existing);
+ return parts.join("\n");}
+// Quality bar (owner 20 Dec 21:23): target 18-19/20 vs Claude/ChatGPT Pro;
+// 15-16/20 NOT acceptable. Deterministic proxy score per rubric dimension
+// (correctness 6, completeness 5, reasoning 4, format 3, language 2).
+// It cannot verify truth alone — critic pass + eval/ benchmark do that.
+const QUALITY_THRESHOLD={1:17,2:18,3:18};
+function scoreAnswer(text,meta){
+ const t=(text||"").trim(), user=meta.userText||"";
+ const defects=[];
+ if(t.length<2)defects.push("empty answer");
+ if(/as an ai language model|i cannot help with that\.?$/i.test(t))defects.push("bare refusal");
+ if(/TODO|lorem ipsum|\[insert/i.test(t))defects.push("placeholder text");
+ const fences=(t.match(/```/g)||[]).length;
+ if(fences%2===1)defects.push("truncated code fence");
+ if(meta.complexity>=2&&t.length<80)defects.push("too short for the task");
+ let correctness=6,completeness=5,reasoning=4,format=3,language=2;
+ if(defects.length)correctness=Math.max(0,correctness-3*defects.length);
+ if(/as an ai|i am an ai/i.test(t))correctness-=1;
+ // Completeness signals vs the ask.
+ const parts=(user.match(/\?/g)||[]).length;
+ if(meta.complexity>=2&&t.length<300)completeness-=2;
+ if(meta.complexity>=3&&t.length<600)completeness-=1;
+ if(parts>=3&&t.length<400)completeness-=1;
+ if(meta.task==="coding"&&!/```/.test(t)&&user.length>40)completeness-=2;
+ if(meta.task==="math"&&!/\d/.test(t))completeness-=3;
+ // Reasoning signals on harder tasks.
+ if(meta.complexity>=3&&!/(\n\s*[-*\d]|because|therefore|step|first|কারণ|তাই)/i.test(t))reasoning-=2;
+ if(meta.task==="math"&&t.length>40&&!/(=|×|\*|\/|\+|-|÷)/.test(t))reasoning-=2;
+ // Format signals.
+ if(fences%2===1)format-=2;
+ if(t.length>1200&&!/\n/.test(t))format-=1;
+ if(meta.complexity===1&&t.length>2500)format-=1; // simple ask, bloated answer
+ // Language/script match: Bangla or Arabic user text expects same script.
+ const bnUser=/[\u0980-\u09FF]/.test(user), bnAns=/[\u0980-\u09FF]/.test(t);
+ const arUser=/[\u0600-\u06FF]/.test(user), arAns=/[\u0600-\u06FF]/.test(t);
+ if((bnUser&&!bnAns)||(arUser&&!arAns)){language=0;defects.push("wrong language/script");}
+ const clamp=(v,max)=>Math.max(0,Math.min(max,Math.round(v)));
+ const components={correctness:clamp(correctness,6),completeness:clamp(completeness,5),
+  reasoning:clamp(reasoning,4),format:clamp(format,3),language:clamp(language,2)};
+ let score=Object.values(components).reduce((a,b)=>a+b,0);
+ if(defects.length)score=Math.min(score,14); // hard defect can never pass
+ const threshold=QUALITY_THRESHOLD[meta.complexity]||18;
+ return {score,max:20,threshold,passed:score>=threshold,components,defects};}
+function qualityFail(text,meta){const q=scoreAnswer(text,meta);
+ return q.defects[0]||(q.passed?null:"quality score "+q.score+"/20 below "+q.threshold);}
+// Aggregate score logging for tuning: date/task/score band/escalations only,
+// NEVER prompt or answer text. KV when bound, console always.
+async function logQuality(env,meta,q,escalations,provider){
+ const rec={at:new Date().toISOString(),task:meta.task,complexity:meta.complexity,
+  score:q.score,passed:q.passed,escalations,provider:provider||""};
+ console.log("doivo-quality",JSON.stringify(rec));
+ const kv=env.QUALITY_KV||env.AUTH_KV; if(!kv)return;
+ try{const day=rec.at.slice(0,10),k=`quality:${day}:${meta.task}`;
+  const cur=JSON.parse(await kv.get(k)||'{"count":0,"sum":0,"below":0,"escalations":0}');
+  cur.count++;cur.sum+=q.score;if(!q.passed)cur.below++;cur.escalations+=escalations;
+  await kv.put(k,JSON.stringify(cur));}catch(e){}}
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
   const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
@@ -323,7 +472,10 @@ export default { async fetch(req,env){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
     const out=await handleAdsWallet(req,env,u); if(out) return out; }
-  if(u.pathname==="/ads/event"&&req.method==="POST"){ // aggregate counts only, no user tracking/pixels
+  // First-party sponsor beacons: neutral path /events/note (same-origin when
+  // gateway sits behind doivoai.com); /ads/event kept for compatibility.
+  // Aggregate counts only, no user tracking/pixels, no third-party network.
+  if((u.pathname==="/events/note"||u.pathname==="/ads/event")&&req.method==="POST"){
     const b=await req.json().catch(()=>null);
     if(!b?.campaign||!["impression","click"].includes(b.type)) return json({error:"campaign + type impression|click required"},400);
     const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
@@ -346,6 +498,11 @@ export default { async fetch(req,env){
       accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",providersReady:ready,
       keyPools:Object.fromEntries(PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).map(p=>[p[0],keys(env,p[3]).length]))});
   }
+  if(u.pathname==="/skills"&&req.method==="GET"){
+    // Core bundle built in + auto-on for every user; optional = user toggles.
+    return json({core:CORE_SKILLS.map(id=>({id,builtIn:true,defaultOn:true})),
+      optional:OPTIONAL_SKILLS.map(id=>({id,builtIn:false,defaultOn:false})),
+      note:"Core skills need no setup. Save optional choices in settings.enabledSkills via PUT /me/data."});}
   if(u.pathname==="/v1/models") return json({object:"list",data:[{id:"auto:free",object:"model",owned_by:"doivo"},
     ...PROVIDERS.map(p=>({id:p[0]+"/"+p[2],object:"model",owned_by:p[0]}))]});
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
@@ -358,9 +515,82 @@ export default { async fetch(req,env){
   if(!body?.messages?.length) return json({error:"messages required"},400);
   // Keyed providers ONLY with a valid access token (protects owner quota from
   // public burn). Public/no-token traffic uses no-key lanes only, rate-limited.
-  const order=authed
+  const pool=authed
     ? [...PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length),...PROVIDERS.filter(p=>!p[3])]
     : PROVIDERS.filter(p=>!p[3]);
-  for(const p of order){ const out=await tryProvider(env,p,body); if(out) return json(out); }
-  return json({error:"all free providers busy — try again shortly"},503);
+  const meta=classifyTask(body.messages,body.doivo?.enabledSkills);
+  const order=laneOrder(pool,meta.task);
+  const sysIdx=body.messages.findIndex(m=>m.role==="system");
+  const msgs=body.messages.map(m=>({...m}));
+  const sysText=assembleSystem(meta,sysIdx>=0?String(msgs[sysIdx].content||""):"");
+  if(sysIdx>=0)msgs[sysIdx]={role:"system",content:sysText};
+  else msgs.unshift({role:"system",content:sysText});
+  const callBody={...body,messages:msgs};
+  delete callBody.doivo;
+  // Call budget protects free quota: fast 1 (repair on hard defect),
+  // medium <=2, hard <=3. Critic/retry/repair share the same budget.
+  let budget=meta.complexity>=3?3:2; // cap only; a passing answer costs 1 call
+  if(!authed&&body.doivo?.critic!==true)budget=Math.min(budget,meta.complexity>=3?2:budget);
+  if(body.doivo?.critic===true)budget=3; // draft + critic + revise
+  if(Number.isFinite(+body.doivo?.maxCalls))budget=Math.max(1,Math.min(3,+body.doivo.maxCalls));
+  let callsUsed=0,escalations=0,criticRan=false;
+  const callLane=async(payload,excludeId)=>{
+    const lanes=excludeId?[...order.filter(p=>p[0]!==excludeId),...order.filter(p=>p[0]===excludeId)]:order;
+    for(const p of lanes){ if(callsUsed>=budget)return null;
+      callsUsed++; const r=await tryProvider(env,p,payload); if(r)return r; }
+    return null;};
+  let out=await callLane(callBody);
+  if(!out) return json({error:"all free providers busy — try again shortly"},503);
+  let q=scoreAnswer(out.choices?.[0]?.message?.content||"",meta);
+  const wantCritic=body.doivo?.critic===true||(meta.complexity>=3&&authed&&body.doivo?.critic!==false);
+  // Escalation ladder while below the 18-19/20 bar and budget remains:
+  // hard defect -> stronger-lane repair; else critic score+revise, then
+  // stronger-lane retry with the skill prompt emphasised. Ship best attempt.
+  while((!q.passed||wantCritic&&!criticRan)&&callsUsed<budget){
+    escalations++;
+    const draft=out.choices[0].message.content;
+    if(q.defects.length){
+      const repair={...callBody,messages:[...msgs,
+        {role:"assistant",content:draft},
+        {role:"user",content:"Your previous answer scored "+q.score+"/20 (problem: "+q.defects.join(", ")+"). Rewrite it completely and correctly at 18-19/20 quality, in my language."}]};
+      const fixed=await callLane(repair,out.provider);
+      if(!fixed)break;
+      const fq=scoreAnswer(fixed.choices?.[0]?.message?.content||"",meta);
+      if(fq.score>=q.score){out=fixed;q=fq;}
+      continue;
+    }
+    if(!criticRan&&(wantCritic||meta.complexity>=2)&&(budget-callsUsed>=2||wantCritic)){
+      criticRan=true;
+      const criticBody={...callBody,messages:[
+        {role:"system",content:"You are a strict reviewer scoring against this rubric: correctness /6, completeness /5, reasoning /4, format /3, language /2 (total /20; 18-19 is the bar, 15-16 is a fail). Reply first line exactly 'SCORE n/20', then either 'OK' or a short list of concrete defects."},
+        {role:"user",content:"User request:\n"+meta.userText+"\n\nDraft answer:\n"+draft}]};
+      const c=await callLane(criticBody,out.provider);
+      if(!c)break;
+      const verdict=(c.choices?.[0]?.message?.content||"").trim();
+      const m=verdict.match(/SCORE\s*(\d{1,2})\s*\/\s*20/i);
+      const criticScore=m?Math.min(20,+m[1]):null;
+      if(criticScore!==null&&criticScore<q.threshold&&callsUsed<budget){
+        const revise={...callBody,messages:[...msgs,
+          {role:"assistant",content:draft},
+          {role:"user",content:"A reviewer scored your answer "+criticScore+"/20 (bar is 18-19) with these defects:\n"+verdict+"\nRewrite the full answer fixing them. Output only the improved answer, in my language."}]};
+        const fixed=await callLane(revise,out.provider);
+        if(fixed){const fq=scoreAnswer(fixed.choices?.[0]?.message?.content||"",meta);
+          if(fq.score>=q.score){out=fixed;q=fq;}}
+      } else if(criticScore!==null){q={...q,score:Math.max(q.score,criticScore),passed:Math.max(q.score,criticScore)>=q.threshold};}
+      continue;
+    }
+    // Stronger-lane retry with skill prompt emphasised.
+    const retry={...callBody,messages:[{role:"system",content:sysText+"\nThe previous attempt scored "+q.score+"/20; 15-16/20 is not acceptable. Answer at 18-19/20: correct, complete, well-reasoned, well-formatted, in the user's language."},
+      ...msgs.slice(1)]};
+    const fixed=await callLane(retry,out.provider);
+    if(!fixed)break;
+    const fq=scoreAnswer(fixed.choices?.[0]?.message?.content||"",meta);
+    if(fq.score>=q.score){out=fixed;q=fq;} else break;
+  }
+  await logQuality(env,meta,q,escalations,out.provider);
+  out.doivo={task:meta.task,complexity:meta.complexity,skills:meta.skills,
+    coreSkills:CORE_SKILLS,critic:criticRan,callsUsed,budget,
+    quality:{score:q.score,max:20,threshold:q.threshold,passed:q.passed,
+      components:q.components,defects:q.defects,escalations}};
+  return json(out);
 }};

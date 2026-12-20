@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in & Settings | Doivo</title>
+<meta name="description" content="Log in to Doivo to save history, settings, assistant name, language and skills. Free account with email verification.">
+<link rel="canonical" href="https://doivoai.com/login.html"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css"></head><body><div class="wrap">
+<nav><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="index.html">Chat</a><a href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="pricing.html">Pricing</a><a href="docs.html">Docs</a><a href="advertise.html">Advertise</a></div><span><a class="btn v" href="index.html#chat">Start free</a></span></nav>
+<header class="hero"><span class="pill">Free account · email verification</span><h1>Welcome <em>back</em></h1>
+<p class="sub">Your history, assistant name, language and skills — saved to your account, ready when you return.</p>
+<p class="meta" data-streak style="margin-top:12px"></p></header>
+<section><div class="grid">
+<div class="card"><h3 id="authTitle">Create your free account</h3>
+<p class="meta">Register with email — we send a verification link, then you can log in. Passwords are hashed server-side; never share yours.</p>
+<form id="authForm" style="margin-top:14px">
+<label>Name<input class="field" id="authName" autocomplete="name"></label>
+<label>Email<input class="field" id="authEmail" type="email" required autocomplete="email"></label>
+<label>Password<input class="field" id="authPw" type="password" required minlength="8" autocomplete="current-password"></label>
+<button class="btn v" type="submit" id="authSubmit">Create account</button>
+<button class="btn g" type="button" id="authToggle">Already have an account? Log in</button>
+<p class="meta" id="authMsg" style="margin-top:10px"></p></form></div>
+<div class="card"><h3>Your settings</h3><p class="meta">Saved on this device now, synced to your account when logged in.</p>
+<div style="margin-top:14px">
+<label>Assistant name<input class="field" id="setName" maxlength="40" placeholder="Doivo"></label>
+<label>Language<select class="field" id="setLang"><option value="auto">Auto — reply in my language</option><option>English</option><option>বাংলা</option><option>Banglish</option><option>हिन्दी</option><option>Español</option><option>العربية</option></select></label>
+<p><button class="btn v" id="saveSettings" type="button">Save settings</button> <a class="btn g" href="skills.html">Manage skills</a></p>
+<p class="meta" id="settingsMsg" style="margin-top:10px"></p>
+<p class="meta">Core skills are built in for everyone. Optional skills: <span id="skillCount">0</span> on.</p></div></div>
+</div></section>
+<footer>Doivo · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="docs.html">Docs</a></footer></div>
+<script>
+// Settings persist locally; account auth posts to the gateway when configured (see index chat).
+const $=id=>document.getElementById(id);
+try{const s=JSON.parse(localStorage.getItem('doivo-settings')||'{}');if(s.name)$('setName').value=s.name;if(s.lang)$('setLang').value=s.lang;
+$('skillCount').textContent=JSON.parse(localStorage.getItem('doivo-enabled-skills')||'[]').length;}catch(e){}
+$('saveSettings').onclick=()=>{localStorage.setItem('doivo-settings',JSON.stringify({name:$('setName').value.trim(),lang:$('setLang').value}));
+$('settingsMsg').textContent='Saved ✓ — applies in chat immediately.';};
+let mode='register';$('authToggle').onclick=()=>{mode=mode==='register'?'login':'register';
+$('authTitle').textContent=mode==='register'?'Create your free account':'Log in';
+$('authSubmit').textContent=mode==='register'?'Create account':'Log in';
+$('authToggle').textContent=mode==='register'?'Already have an account? Log in':'New here? Create account';};
+$('authForm').onsubmit=e=>{e.preventDefault();
+$('authMsg').textContent='Use the chat page account panel to finish '+(mode==='register'?'registration (verification email)':'login')+' — opening chat…';
+setTimeout(()=>location.href='index.html#chat',700);};
+</script><script src="assets/site.js"></script></body></html>

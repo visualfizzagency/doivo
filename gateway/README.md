@@ -10,11 +10,31 @@ no tokens configured = public no-key lanes only (Kilo, Pollinations),
 15 req/min/IP; token traffic 60/min/IP. CORS allows our site origin.
 Deploy WITHOUT provider keys first, set tokens, then add keys.
 
-**Ads stats:** `POST /ads/event {campaign,type:impression|click}` aggregate
-counters only (no user tracking, no pixels); `GET /ads/stats?campaign=&from=&to=`
-daily impressions/clicks/CTR for the advertiser dashboard. Bind KV namespace
+**Ads stats (first-party):** sponsor campaigns are served same-origin from
+the site's `ads.json` + inline house fallback — no third-party ad network,
+script or domain, so ad blockers have nothing third-party to strip; the
+slot stays labelled Sponsored and dismissible, never inside replies, no
+anti-adblock wall. Beacons: `POST /events/note {campaign,type:impression|click}`
+(neutral path; `/ads/event` alias kept) aggregate counters only (no user
+tracking, no pixels); `GET /ads/stats?campaign=&from=&to=` daily
+impressions/clicks/CTR for the advertiser dashboard. Bind KV namespace
 `ADS_KV` for persistence (else in-memory, resets); optional secret
 `ADS_STATS_TOKEN` to require an advertiser code header for stats.
+
+**Quality bar + skills (see ../PRO-LEVEL-LAYER.md, ../eval/):** every
+answer is scored 0–20 (correctness 6, completeness 5, reasoning 4,
+format 3, language 2); target 18–19/20 vs Claude/ChatGPT Pro, 15–16 is
+not acceptable. Below threshold + budget left (medium ≤2 calls, hard
+≤3) escalates: hard-defect repair on a stronger lane, critic
+score+revise, or skill-emphasised retry; best attempt ships. Aggregate
+score log only (no prompt/answer text): console + KV `QUALITY_KV`
+(else `AUTH_KV`) daily per-task counters. Response metadata:
+`doivo:{task,complexity,skills,coreSkills,critic,callsUsed,budget,quality{...}}`.
+Core skills (research, coding, writing, data-math, document) + core
+prompt system are **built in and auto-on for every user**; optional
+skills are off by default, toggled in Settings, saved per account
+(`settings.enabledSkills` via `/me/data`, also accepted per-request as
+`doivo.enabledSkills`). Catalogue: `GET /skills`.
 
 ## One step for the owner
 Deploy on Cloudflare Workers (free) and paste keys into secrets yourself —

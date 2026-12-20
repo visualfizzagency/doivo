@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Models — Every working free AI API, one pool | Doivo</title>
+<meta name="description" content="Doivo pools 38 verified free AI providers in the background. No API key, no card — we provide the keys, you just chat. Honest registry, dead free tiers excluded.">
+<link rel="canonical" href="https://doivoai.com/models.html"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css"></head><body><div class="wrap">
+<nav><a class="logo" href="index.html"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="index.html">Chat</a><a class="on" href="models.html">Models</a><a href="desktop.html">Desktop</a><a href="skills.html">Skills</a><a href="pricing.html">Pricing</a><a href="docs.html">Docs</a><a href="advertise.html">Advertise</a></div><span><a class="btn g" href="login.html">Log in</a> <a class="btn v" href="index.html#chat">Start free</a></span></nav>
+<header class="hero"><span class="pill">38 verified providers · honest count</span><h1>Every working free API.<br><em>One pool. No key.</em></h1>
+<p class="sub">We provide the free APIs and pool them in the background — Gemini, Groq, OpenRouter, NVIDIA, Zhipu and more. You never see a key. When one provider hits its limit, the pool routes to the next, so your work doesn't stop.</p>
+<p class="meta" data-streak style="margin-top:14px"></p></header>
+<section><h2>The honest registry</h2><p class="lead"><b>3 providers live today with no key at all</b> answer the chat right now. <b>30 more</b> run on our server-side keys in the gateway. <b>5 catalogue-only</b> (embeddings or unusable quotas). Dead free tiers are excluded, never padded — no fake “unlimited”, no inflated model count.</p>
+<div class="search"><input id="q" type="search" placeholder="Search providers…  ( / )" style="flex:1;min-width:200px"><select id="f"><option value="">All statuses</option><option>live-no-key</option><option>live-with-our-key</option><option>catalog-only</option></select><b id="count"></b></div>
+<div style="overflow:auto;max-height:620px;border:1px solid #f3f4f6;border-radius:16px"><table><thead><tr><th>Provider</th><th>Status</th><th>Free quota</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="meta" style="margin-top:14px">Free tiers and terms change; some free providers may train on prompts — never paste secrets. Full data: <a href="providers.json"><b>providers.json</b></a>. Chat replies never show a model name — you get the answer, not the plumbing.</p></section>
+<section><h2>Routed by the job, checked before you see it</h2><p class="lead">A weak model alone isn't enough — so Doivo adds the layer on top: task routing, built-in skills, and a quality check that retries or escalates when an answer isn't good enough.</p>
+<div class="grid"><div class="card"><p class="num">01</p><h3>Right lane per task</h3><p>Coding, reasoning, writing, research, math, documents — each goes to the strongest free lane for that job.</p></div>
+<div class="card"><p class="num">02</p><h3>Skills built in</h3><p>Research, Coding, Writing, Data &amp; Math and Document skills are on for everyone. Extra skills are one toggle away.</p></div>
+<div class="card"><p class="num">03</p><h3>Quality gate</h3><p>Answers are scored; weak ones get repaired, critic-checked or retried on a stronger lane before they reach you.</p></div></div></section>
+<div class="partner-note"><span><b>Sponsored</b> · LLMPool — every free model, one pool for your own tools. <a href="https://visualfizzagency.github.io/llmpool/" target="_blank" rel="noopener sponsored"><b>Try it free →</b></a></span><button aria-label="Dismiss">✕</button></div>
+<section><div class="cta"><h2>Just chat. We handle the keys.</h2><p class="lead" style="margin:0 auto 24px">Free · $0 · no card · every language.</p><a class="btn v" href="index.html#chat">Start free →</a></div></section>
+<footer>Doivo · <a href="desktop.html">Desktop</a> · <a href="skills.html">Skills</a> · <a href="pricing.html">Pricing</a> · <a href="docs.html">Docs</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://github.com/visualfizzagency/doivo">GitHub</a> · Not affiliated with OpenAI, FreeAI or Skydive.</footer></div>
+<script>
+let P=[];const rows=document.getElementById('rows'),q=document.getElementById('q'),f=document.getElementById('f'),count=document.getElementById('count');
+function draw(){const s=q.value.toLowerCase(),st=f.value;const list=P.filter(p=>(!st||p.status===st)&&p.name.toLowerCase().includes(s));
+count.textContent=list.length+' providers';rows.innerHTML=list.map(p=>'<tr><td><b>'+p.name+'</b></td><td><span class="tag '+(p.status==='catalog-only'?'c':'')+'">'+p.status+'</span></td><td>'+(p.freeQuota||'')+'</td></tr>').join('');}
+fetch('providers.json').then(r=>r.json()).then(d=>{P=d.providers||[];draw();}).catch(()=>{count.textContent='Registry loads from providers.json';});
+q.oninput=draw;f.onchange=draw;
+</script><script src="assets/site.js"></script></body></html>
