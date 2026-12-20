@@ -9,7 +9,7 @@ LLMPool is a **separate project** — linked, not merged.
 - 🌐 Live: https://visualfizzagency.github.io/doivo/
 - 💬 Chat works today with **no user key**: browser → no-key providers
   (Kilo Gateway streaming → Pollinations → AI Horde), automatic fallback,
-  model + $0 shown per reply. Optional BYOK under "Advanced".
+  free/$0 note per reply (no model name in chat; models listed on the Models page). Optional BYOK under "Advanced".
 - 🗂 Registry: [`providers.json`](providers.json) — 38 verified usable free
   providers (20 Dec 2026): **3 live-no-key, 30 live-with-our-key,
   5 catalog-only**. Dead free tiers (Mistral, GitHub Models, Together,
@@ -34,3 +34,13 @@ never paste secrets. No fake "unlimited" — fair-use queue when busy.
 For critical work paid models can be better.
 
 MIT © VisualFizz / Md Ayub Mondol
+
+- 👤 Accounts: register/login/logout UI with email verification (gateway
+  Worker, PBKDF2 + JWT, Resend when owner adds key — pending setup until
+  then, never faked). Chat gates behind login once gateway is configured;
+  open preview until then.
+- 💳 Advertiser credit: prepaid USD wallet, $1 = $1 credit, click = CPC
+  deduction, $0 = ads auto-pause, ledger + low-balance warning in dashboard.
+  Top-up by manual invoice or crypto (USDT TRC20/BEP20, BTC, ETH — owner
+  wallet addresses in ads.json, tx-hash verification by admin). Card
+  checkout placeholder: payment setup pending.
