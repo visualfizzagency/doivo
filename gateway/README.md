@@ -54,3 +54,34 @@ prepaid-credit only. Cerebras is trial-credit + card.
 
 Verified locally 20 Dec 2026 with zero keys: `/health` OK, chat answered via
 Kilo no-key lane. Not yet deployed — needs owner's Cloudflare account + secrets.
+
+## Accounts (register / login / email verification)
+`POST /auth/register {name,email,password}` → PBKDF2-hashed password in KV
+`AUTH_KV`, verification token (hash stored, 24h expiry), email via Resend
+when secrets `RESEND_API_KEY` + `AUTH_FROM_EMAIL` exist — until then register
+returns `verificationPendingSetup:true` (honest, no fake email).
+`POST /auth/verify {email,token}`, `POST /auth/login` (verified only) →
+HS256 JWT (secret `AUTH_JWT_SECRET`, 7 days), `GET /auth/me`,
+`POST /auth/logout`. Bind KV namespaces `AUTH_KV` + `ADS_KV` (in-memory
+fallback is demo-only and resets). Site gates chat behind login once
+`settings.gatewayUrl` in `../ads.json` points here; before that it is an
+open preview and says so.
+
+## Advertiser prepaid credit wallet (USD)
+$1 top-up = $1 credit. `POST /ads/topup-request {advertiser,email,amountUsd,
+method,ref}` → pending. Admin (header `X-Admin-Token`, secret `ADMIN_TOKEN`):
+`POST /admin/ads/approve-topup {id}` credits balance + ledger entry;
+`POST /admin/ads/set-campaign {campaign,advertiser,cpcUsd}`;
+`POST /admin/ads/refund {advertiser,amountUsd,note}`.
+Click beacons deduct CPC (impressions free); balance $0 auto-pauses
+(`GET /ads/active?campaign=`). `GET /ads/wallet?advertiser=` → balance,
+low-balance flag, ledger (topups / click deductions / refunds).
+
+**Crypto top-up (manual, no processor account):** advertiser sends USDT
+(TRC20/BEP20), BTC or ETH to the owner's wallet addresses published in
+`../ads.json` (`payment.crypto` — owner fills his OWN addresses, empty =
+not accepting), submits tx hash + amount as a top-up request. Admin verifies
+on-chain in a block explorer (amount, destination, confirmations), then
+approves — credit = **USD value at confirmation time** (volatility note).
+Future auto option (docs only, not wired): NOWPayments.
+Card checkout: placeholder only, payment setup pending.
