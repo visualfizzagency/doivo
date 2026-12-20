@@ -1,0 +1,877 @@
+{
+ "generated": "2026-12-20",
+ "source": "LLMPool provider catalog verified 12 Dec 2026 + live no-key endpoint tests 20 Dec 2026 + OpenRouter public models API 20 Dec 2026",
+ "counts": {
+  "live-no-key": 3,
+  "live-with-our-key": 30,
+  "catalog-only": 5
+ },
+ "openrouterFreeModels": [
+  "prime-intellect/intellect-4:free",
+  "scaledown/toolcall-fast:free",
+  "~recursive/flint-latest:free",
+  "recursive/flint-v1.1:free",
+  "scaledown/toolcall:free",
+  "liquid/lfm-3-1.7b:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "~z-ai/glm-latest:free",
+  "z-ai/glm-5.3:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "google/gemma-4-31b-it:free",
+  "openrouter/free"
+ ],
+ "providers": [
+  {
+   "id": "kilo-gateway",
+   "name": "Kilo Gateway",
+   "status": "live-no-key",
+   "tier": "S",
+   "baseUrl": "https://ai-gateway.kilo.ai/api/v1",
+   "models": [
+    "kilo-auto/free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/free"
+   ],
+   "freeQuota": "Anonymous: 200 requests/hour per IP on free models; authenticated free also available, limit not separately published",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": null,
+   "warning": "Free/Auto-Free may route to providers that log prompts/outputs to improve services; NVIDIA free = trial-only, no confidential data.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "groq",
+   "name": "Groq",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.groq.com/openai/v1",
+   "models": [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b"
+   ],
+   "freeQuota": "Per chat model: 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD (gpt-oss-120b/20b, qwen3.8-27b)",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "GROQ_API_KEY",
+   "warning": null,
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "google-gemini",
+   "name": "Google Gemini (AI Studio)",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/",
+   "models": [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+   ],
+   "freeQuota": "Per project, per model (AI Studio, Oct 2026): Flash models 5 RPM/250K TPM/20 RPD; Flash-Lite 3.5/3.1 15 RPM/250K TPM/500 RPD; Gemma 4 30 RPM/14,400 RPD; Pro models 0 (not free)",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": "GEMINI_API_KEY",
+   "warning": "Free-tier content is used to improve Google products and may be human-reviewed; limits not published, shown only in AI Studio and cut 50-80% in Dec 2025",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "nvidia-nim",
+   "name": "NVIDIA NIM (build.nvidia.com)",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://integrate.api.nvidia.com/v1",
+   "models": [
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "moonshotai/kimi-k3",
+    "z-ai/glm-5.3"
+   ],
+   "freeQuota": "Up to 40 RPM for most models, no per-token billing; personal limit shown in dashboard. A 10,000 RPD figure is reported by secondary sources but not on the official FAQ — UNVERIFIED",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": "NVIDIA_API_KEY",
+   "warning": "Evaluation/prototyping only per API Trial Terms; prompts may be used to improve NVIDIA products incl. AI models",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "z-ai-glm",
+   "name": "Z.ai (Zhipu GLM)",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.z.ai/api/paas/v4",
+   "models": [
+    "glm-4.7-flash",
+    "glm-4.5-flash",
+    "glm-4.6v-flash"
+   ],
+   "freeQuota": "GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash (vision) listed Free for input, cached input and output on official pricing page; no expiry or token cap published",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "ZAI_API_KEY",
+   "warning": "Free models are the smaller Flash line, not flagship GLM; numeric free rate limits are not published, expect throttling at peak.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "openrouter",
+   "name": "OpenRouter (:free models)",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://openrouter.ai/api/v1",
+   "models": [
+    "prime-intellect/intellect-4:free",
+    "scaledown/toolcall-fast:free",
+    "~recursive/flint-latest:free",
+    "recursive/flint-v1.1:free",
+    "scaledown/toolcall:free",
+    "liquid/lfm-3-1.7b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "~z-ai/glm-latest:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "google/gemma-4-31b-it:free",
+    "openrouter/free"
+   ],
+   "freeQuota": "All :free models shared: 20 RPM, 50 RPD; 1,000 RPD after >=$10 lifetime credit purchases",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "OPENROUTER_API_KEY",
+   "warning": "Some free endpoints may train on prompts (per serving provider); free roster rotates and upstream 429s are common",
+   "lastVerified": "2026-12-12",
+   "note": "15 free models live on OpenRouter public API 20 Dec 2026 (incl. openrouter/free router). 20 RPM / 50 RPD shared on free models."
+  },
+  {
+   "id": "cloudflare-workers-ai",
+   "name": "Cloudflare Workers AI",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1",
+   "models": [
+    "@cf/openai/gpt-oss-120b",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/qwen/qwen3-30b-a3b-fp8"
+   ],
+   "freeQuota": "10,000 Neurons/day free on Workers Free and Paid, resets 00:00 UTC; then $0.011/1K Neurons on Paid only",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "CLOUDFLARE_API_TOKEN",
+   "warning": null,
+   "lastVerified": "2026-12-12",
+   "extraEnvVars": [
+    "CLOUDFLARE_ACCOUNT_ID"
+   ]
+  },
+  {
+   "id": "ovh-ai-endpoints",
+   "name": "OVH AI Endpoints",
+   "status": "catalog-only",
+   "tier": "S",
+   "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+   "models": [
+    "gpt-oss-120b",
+    "Meta-Llama-3_3-70B-Instruct",
+    "Qwen3.5-397B-A17B",
+    "Mistral-Small-3.2-24B-Instruct"
+   ],
+   "freeQuota": "Anonymous: 2 req/min per IP per model, no usage limit beyond rate/payload; authenticated: 400 RPM/project/model (paid)",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": null,
+   "warning": "Anonymous quota is tiny; keyed tier (400 RPM) needs Public Cloud project + payment method and is billed per token. One Nov 2026 test claimed most models effectively 1 req/year anonymous — unverified vs official docs, test before relying.",
+   "lastVerified": "2026-12-12",
+   "note": "Anonymous quota tested 20 Dec 2026: 1 request/year/model — not usable live; keyed tier is paid."
+  },
+  {
+   "id": "novita-ai",
+   "name": "Novita AI",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.novita.ai/openai/v1",
+   "models": [
+    "inclusionai/ling-3.0-flash (was $0, time-limited)",
+    "Qwen3.5-Plus / Qwen3.6-Plus (were $0 Aug 2026)",
+    "deepseek/deepseek-v4.1-flash (paid)"
+   ],
+   "freeQuota": "Selected models priced $0/token (rotating, some time-limited); reported $0.50 welcome voucher and ~60 RPM (unverified in official docs); no published daily cap for $0 models found",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "NOVITA_API_KEY",
+   "warning": "Referral $10 program ended (Nov 2026); $100 sandbox credit is NOT for LLM API. $0 models rotate/time-limited — check live catalog pricing before routing.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "siliconflow",
+   "name": "SiliconFlow",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.siliconflow.com/v1",
+   "models": [
+    "THUDM/GLM-4-9B-0414",
+    "THUDM/GLM-Z1-9B-0414",
+    "Qwen/Qwen3-8B"
+   ],
+   "freeQuota": "$1 free credit for new international accounts (CNY equivalent on China site) plus selected models priced $0 with fixed rate limits; L0 tier 1,000 RPM / 40,000 TPM per model",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "SILICONFLOW_API_KEY",
+   "warning": "Free models are small (7B-9B class) with fixed rate limits; identity verification may be required for some models/limits. China site is separate.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "vercel-ai-gateway",
+   "name": "Vercel AI Gateway",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://ai-gateway.vercel.sh/v1",
+   "models": [
+    "openai/gpt-oss-120b",
+    "google/gemini-2.5-flash",
+    "deepseek/deepseek-v3.2-thinking",
+    "nvidia/nemotron-3.5-lightning-free"
+   ],
+   "freeQuota": "$5 AI Gateway credits every 30 days per team, starts at first request, free-tier-eligible model subset (250+ listed), lower per-model rate limits (429), zero markup. No BYOK on free.",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "VERCEL_AI_GATEWAY_KEY",
+   "warning": "Buying any credits permanently ends $5/mo free credit; some teams hit payment-verification 403",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "sambanova-cloud",
+   "name": "SambaNova Cloud",
+   "status": "live-with-our-key",
+   "tier": "S",
+   "baseUrl": "https://api.sambanova.ai/v1",
+   "models": [
+    "gpt-oss-120b",
+    "gemma-4-31B-it"
+   ],
+   "freeQuota": "Free tier (no payment method linked), per model: 20 RPM, 20 RPD, 200,000 TPD",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "SAMBANOVA_API_KEY",
+   "warning": "All SambaCloud models are Preview: evaluation/experimentation only, may be removed at short notice",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "cohere",
+   "name": "Cohere",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.cohere.ai/compatibility/v1",
+   "models": [
+    "command-a-plus-05-2026",
+    "command-a-03-2025",
+    "command-r7b-12-2024"
+   ],
+   "freeQuota": "Trial key: 1,000 API calls/month total; Chat 20 RPM per model; Embed 2,000 inputs/min; Rerank 10 RPM",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": "COHERE_API_KEY",
+   "warning": "Trial key: evaluation only, no production or commercial use; trial data may be used for R&D",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "sensetime-sensenova",
+   "name": "SenseTime SenseNova",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://token.sensenova.cn/v1",
+   "models": [
+    "sensenova-6.8-flash-lite",
+    "sensenova-6.8-flash",
+    "deepseek-v4-flash",
+    "glm-5.2",
+    "kimi-k3"
+   ],
+   "freeQuota": "Free during public beta: general pool 120,000 credits/rolling 5h + 1,200,000/week; Flash-Lite pool 60,000/5h + 600,000/week; also stated as 1,500 requests/5h per model; up to 20 API keys",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "SENSENOVA_API_KEY",
+   "warning": "PUBLIC BETA: ¥0 Token Plan, paid Lite/Pro tiers announced unpriced, no beta end date; phone SMS signup, non-mainland number acceptance unverified, CN datacenters.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "requesty",
+   "name": "Requesty",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://router.requesty.ai/v1",
+   "models": [
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "google/gemma-4-31b-it",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+   ],
+   "freeQuota": "Free plan: $0 models only, 200 requests/day + 20 RPM per organization across all free models, no card, no trial clock; paying orgs 1,000/day + 60 RPM",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": "REQUESTY_API_KEY",
+   "warning": "AGGREGATOR: free models are upstream-sponsored 'free for now'; roster changed repeatedly Nov-Dec 2026. Some free models: provider keeps prompts and trains on them; Requesty Terms 6.2(a) may also use free-plan prompts.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "gitee-ai-moark",
+   "name": "Gitee AI (Moark)",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.moark.com/v1",
+   "models": [
+    "deepseek-v4-flash-0731",
+    "glm-5.3-flash",
+    "qwen3.8-27b"
+   ],
+   "freeQuota": "100 free API calls/day per account across Model Square featured models via free experience/trial access token; renews daily",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "GITEE_AI_API_KEY",
+   "warning": "China-operated (ICP), Chinese UI; non-mainland phone acceptance unverified; separately-marked 'free models' require purchased resource pack.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "alibaba-dashscope-qwen",
+   "name": "Alibaba Cloud DashScope / Model Studio (Qwen)",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+   "models": [
+    "qwen4-max",
+    "qwen3.8-max",
+    "qwen3.7-plus"
+   ],
+   "freeQuota": "Typically 1,000,000 tokens per model, independent per model/snapshot, Singapore (International) region only, valid 90 days from activation/model release/approval (latest). Real-time inference only",
+   "cardRequired": true,
+   "trainsOnPrompts": false,
+   "envVar": "DASHSCOPE_API_KEY",
+   "warning": "Card/payment method and phone verification required to complete signup; enable 'Free Quota Only' or you will be billed after the free quota ends.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "llm7-io",
+   "name": "LLM7.io",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.llm7.io/v1",
+   "models": [
+    "turbo-tier models (catalog rotates; check /v1/models)"
+   ],
+   "freeQuota": "Free token: 100,000 tokens/24h, 1 req/s, 60 req/min, 250 req/hour (limits page); anonymous tier no longer documented",
+   "cardRequired": "unknown",
+   "trainsOnPrompts": "unknown",
+   "envVar": "LLM7_API_KEY",
+   "warning": "ToS (30 Nov 2026): no resale/redistribution/pooling/proxy/gateway/downstream access without prior written approval; not for production. Free-token terms conflict: limits page still lists it, newer ToS describes pay-as-you-go and omits free token.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "pollinations",
+   "name": "Pollinations",
+   "status": "live-no-key",
+   "tier": "A",
+   "baseUrl": "https://text.pollinations.ai/openai",
+   "models": [
+    "openai-fast"
+   ],
+   "freeQuota": "Classic API anonymous: 1 text request at a time, >=45s apart, max 100 replies/day/IP reset 00:00 UTC; prompt <=16,000 chars (~4K tokens), reply <=1,500 tokens",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": null,
+   "warning": "Best-effort, no uptime guarantee; limits/models can change; cached GET results are public to anyone with the URL. Full model range needs a key + credits (enter.pollinations.ai).",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "ai-horde",
+   "name": "AI Horde",
+   "status": "live-no-key",
+   "tier": "A",
+   "baseUrl": "https://aihorde.net/api/v2",
+   "models": [
+    "community text models (small fine-tunes, roster varies with workers online)"
+   ],
+   "freeQuota": "No fixed daily quota; kudos priority queue. Anonymous key 0000000000, lowest priority. Submit routes ~2 req/s, 90 req/min per address (reference figures)",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": null,
+   "warning": "Prompts processed on volunteer machines and may be seen/saved by workers; anonymous = lowest queue priority, may be restricted under load; not OpenAI-compatible natively (async job API).",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "ollama-cloud",
+   "name": "Ollama Cloud",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://ollama.com/v1",
+   "models": [
+    "gpt-oss:120b",
+    "gpt-oss:20b",
+    "glm-5.3-flash",
+    "deepseek-v4.1-flash"
+   ],
+   "freeQuota": "Free plan: small monthly starter usage for a set of starter models (amount unpublished, resets monthly from signup); otherwise $0/mo pay-as-you-go per token, 3 concurrent requests. Local models unlimited free.",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "OLLAMA_API_KEY",
+   "warning": "Free cloud amount not published; do not budget on it",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "voyage-ai",
+   "name": "Voyage AI (embeddings/reranker)",
+   "status": "catalog-only",
+   "tier": "A",
+   "baseUrl": "https://api.voyageai.com/v1",
+   "models": [
+    "voyage-4-large",
+    "voyage-4",
+    "voyage-4-lite",
+    "voyage-code-4",
+    "rerank-3"
+   ],
+   "freeQuota": "First 200M tokens free per account per current model (voyage-4-large/4/4-lite/context-4/code-4, rerank-3/3-lite, multimodal 200M+150B pixels); 50M for finance-2/law-2. One-time, not monthly. No free tokens on Batch API or older models.",
+   "cardRequired": false,
+   "trainsOnPrompts": true,
+   "envVar": "VOYAGE_API_KEY",
+   "warning": "EMBEDDINGS ONLY - no chat; trains on data by default, opt-out needs card",
+   "lastVerified": "2026-12-12",
+   "note": "Embeddings/rerank only, not chat."
+  },
+  {
+   "id": "jina-ai",
+   "name": "Jina AI (embeddings/reranker/reader)",
+   "status": "catalog-only",
+   "tier": "A",
+   "baseUrl": "https://api.jina.ai/v1",
+   "models": [
+    "jina-embeddings-v5-text-small",
+    "jina-embeddings-v4",
+    "jina-reranker-v3.5",
+    "jina-reranker-v3"
+   ],
+   "freeQuota": "New key: 10M free tokens shared across Embeddings/Reranker/Reader/Search, no card, 'Toy Experiment' non-commercial. Reader keyless 20 RPM/IP; free key Reader 500 RPM, embeddings/reranker ~100 RPM/100K TPM (sources vary 100-500 RPM). Then $50/1B tokens.",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "JINA_API_KEY",
+   "warning": "EMBEDDINGS ONLY - free tier non-commercial (CC BY-NC); Reader keyless only",
+   "lastVerified": "2026-12-12",
+   "note": "Embeddings/rerank/reader only, not chat."
+  },
+  {
+   "id": "ai21-labs",
+   "name": "AI21 Labs (Jamba)",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.ai21.com/studio/v1",
+   "models": [
+    "jamba-mini",
+    "jamba-large"
+   ],
+   "freeQuota": "$10 free trial credits, no card; pricing page says 7 days, docs say 3 months. Then Jamba Mini $0.20/$0.40, Large $2/$8 per 1M. 200 RPM / 10 RPS per model.",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "AI21_API_KEY",
+   "warning": "Trial only; streaming incompatible with tools",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "inference-net",
+   "name": "Inference.net",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.inference.net/v1",
+   "models": [
+    "glm-5.3",
+    "deepseek-v4.1-flash-1017",
+    "moonshotai/kimi-k3.1-pro",
+    "inference-net/schematron-v2-turbo"
+   ],
+   "freeQuota": "~$1 signup credit reported, +$25 after email survey (older listings); current free plan: $1/mo credit reported, 30 req/min, 1M gateway requests/mo",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "INFERENCE_NET_API_KEY",
+   "warning": "Do not budget $25: current docs imply phone-verification credit (amount unstated), $10 min top-up, 402 at $0 balance; $25 was survey-conditional in older listings.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "fireworks-ai",
+   "name": "Fireworks AI",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://api.fireworks.ai/inference/v1",
+   "models": [
+    "accounts/fireworks/models/kimi-k3",
+    "accounts/fireworks/models/glm-5.2",
+    "accounts/fireworks/models/gpt-oss-120b",
+    "accounts/fireworks/models/deepseek-v4-flash"
+   ],
+   "freeQuota": "$1 one-time free credits on signup (reported Aug-Dec 2026); no renewing free tier",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "FIREWORKS_API_KEY",
+   "warning": "$1 credit not confirmed on official pricing/docs in Oct 2026 check — may already be removed; verify in console before budgeting.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "baseten",
+   "name": "Baseten",
+   "status": "live-with-our-key",
+   "tier": "A",
+   "baseUrl": "https://inference.baseten.co/v1",
+   "models": [
+    "zai-org/GLM-5.3",
+    "moonshotai/Kimi-K3",
+    "openai/gpt-oss-120b",
+    "deepseek-ai/DeepSeek-V4-Pro"
+   ],
+   "freeQuota": "~$30 one-time starter credit for new workspaces, no card required to receive; no permanent free tier",
+   "cardRequired": false,
+   "trainsOnPrompts": false,
+   "envVar": "BASETEN_API_KEY",
+   "warning": "One-time per workspace, not renewing; $30 figure from FAQ/secondary reads, not current pricing-page headline — confirm in billing view. Possible 30-day validity per one source.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "modal",
+   "name": "Modal",
+   "status": "catalog-only",
+   "tier": "B",
+   "baseUrl": null,
+   "models": [
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "moonshotai/Kimi-K3"
+   ],
+   "freeQuota": "Starter $0/mo + $30/mo free compute credits (GPU/CPU/memory), renews monthly; $1/mo unlocked without card, rest needs payment method",
+   "cardRequired": true,
+   "trainsOnPrompts": "unknown",
+   "envVar": "MODAL_API_KEY",
+   "warning": "Not drop-in free LLM API: Model APIs billed from first request on Starter; shared API advertised Team/Enterprise; free path = deploy own vLLM/SGLang Auto Endpoint on per-second GPU credit. Only $1/mo without payment method.",
+   "lastVerified": "2026-12-12",
+   "note": "Free compute credits for self-deployed endpoints, not a drop-in chat API."
+  },
+  {
+   "id": "meituan-longcat",
+   "name": "Meituan LongCat",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.longcat.chat/openai/v1",
+   "models": [
+    "LongCat-2.5"
+   ],
+   "freeQuota": "Reported: 10M free tokens on sign-up (+10M for existing users) at LongCat-2.5 launch 2026-11-02, cache hits free. Official PAYG page: prepaid balance, promotional credits consumed first, LongCat-2.5 $0.30/M input / $1.20/M output limited-time",
+   "cardRequired": "unknown",
+   "trainsOnPrompts": "unknown",
+   "envVar": "LONGCAT_API_KEY",
+   "warning": "Free-token grant is launch-promo reported, not confirmed on current pricing docs; identity verification required before top-up/token-pack purchase, personal payment via Alipay/WeChat (card/Google Pay also listed).",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "arcee-ai",
+   "name": "Arcee AI",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.arcee.ai/api/v1",
+   "models": [
+    "trinity-large-thinking",
+    "deepseek/deepseek-v4-flash-latest",
+    "zai-org/glm-5.2",
+    "moonshotai/kimi-k3"
+   ],
+   "freeQuota": "Open Models API beta: $5 one-time signup credit reported (expiry unpublished), shared across catalog; Trinity Mini $0.045/$0.15 per 1M with earlier 'free tier with rate limits' claim - amount unpublished. Trinity Builders Program: approved builders get credits valid 90 days.",
+   "cardRequired": true,
+   "trainsOnPrompts": true,
+   "envVar": "ARCEE_API_KEY",
+   "warning": "Beta; card reported required; terms grant training use of non-personal/non-confidential content",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "bytedance-volcengine-ark",
+   "name": "ByteDance Volcengine Ark / BytePlus ModelArk (Doubao/Seed)",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/v3",
+   "models": [
+    "seed-2-0-pro-260328",
+    "dola-seed-2-1-turbo-260628"
+   ],
+   "freeQuota": "500,000 free tokens per eligible model (one-time, online inference), with opt-in Free Tokens Only mode that pauses service when quota is exhausted",
+   "cardRequired": "unknown",
+   "trainsOnPrompts": "unknown",
+   "envVar": "BYTEPLUS_API_KEY",
+   "warning": "Free-token eligibility terms mention enterprise information submission - individual eligibility is ambiguous; enable Free Tokens Only mode to avoid charges.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "nebius-ai-studio",
+   "name": "Nebius AI Studio (Token Factory)",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.tokenfactory.nebius.com/v1",
+   "models": [
+    "openai/gpt-oss-120b",
+    "deepseek-ai/DeepSeek-V3",
+    "Qwen/Qwen3-235B-A22B",
+    "meta-llama/Llama-3.3-70B-Instruct"
+   ],
+   "freeQuota": "$1 trial credit valid 30 days on first signup, card/billing setup mandatory. Then per-token from ~$0.06/1M input, 60+ open models. Startup programme $5,000+ if eligible via venture partners.",
+   "cardRequired": true,
+   "trainsOnPrompts": "unknown",
+   "envVar": "NEBIUS_API_KEY",
+   "warning": "$1 trial only; card required; $25 min first payment reported",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "tencent-hunyuan",
+   "name": "Tencent Hunyuan (TokenHub)",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.hunyuan.cloud.tencent.com/v1",
+   "models": [
+    "hunyuan-hy4",
+    "hunyuan-hy4-flash",
+    "hunyuan-hy3"
+   ],
+   "freeQuota": "TokenHub new-user trial: all language models 1,000,000 free tokens, valid 1 year from claim, once per account per model; campaign valid until 2026-12-31",
+   "cardRequired": true,
+   "trainsOnPrompts": "unknown",
+   "envVar": "HUNYUAN_API_KEY",
+   "warning": "Requires funded Tencent Cloud balance: $30 frozen per Hunyuan model claimed (refunded only after deleting endpoints); campaign ends 2026-12-31.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "ibm-watsonx-ai",
+   "name": "IBM watsonx.ai",
+   "status": "catalog-only",
+   "tier": "B",
+   "baseUrl": "https://us-south.ml.cloud.ibm.com/ml/v1",
+   "models": [
+    "meta-llama/llama-3-3-70b-instruct",
+    "ibm/granite-4-h-small",
+    "mistralai/mistral-large",
+    "openai/gpt-oss-120b"
+   ],
+   "freeQuota": "Lite: 300,000 tokens/month foundation-model inference, 20 CUH/mo, 100 extraction pages/mo, 2 inference req/sec, resets 1st of month, no expiry published.",
+   "cardRequired": true,
+   "trainsOnPrompts": false,
+   "envVar": "WATSONX_API_KEY",
+   "warning": "Card required; not plain OpenAI-compatible; Lite deleted after 30d inactivity",
+   "lastVerified": "2026-12-12",
+   "note": "Card-gated, IAM auth, not OpenAI-compatible drop-in."
+  },
+  {
+   "id": "cerebras",
+   "name": "Cerebras",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.cerebras.ai/v1",
+   "models": [
+    "gpt-oss-120b",
+    "qwen-3.8-27b"
+   ],
+   "freeQuota": "$5 one-time Free Trial credit (30 days). gpt-oss-120b: 5 RPM, 30K uncached/90K total TPM, 1M TPH, 1M TPD; qwen-3.8-27b: 300 RPM, 150K/750K TPM, no hourly/daily cap",
+   "cardRequired": true,
+   "trainsOnPrompts": false,
+   "envVar": "CEREBRAS_API_KEY",
+   "warning": "Card required; $5 credit expires 30 days after grant — not a permanent free tier",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "modelscope",
+   "name": "ModelScope (Alibaba)",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api-inference.modelscope.cn/v1",
+   "models": [
+    "Qwen/Qwen3.5-397B-A17B",
+    "deepseek-ai/DeepSeek-V4-Pro",
+    "ZhipuAI/GLM-5.2"
+   ],
+   "freeQuota": "Magicube credits: 200/day for daily login + 50/day after Alibaba Cloud binding, expire same day (reset 00:00 UTC+8); calls cost ~0.5 (lightweight) / 1 (standard) / 2 (flagship) credits, so roughly 125-500 calls/day",
+   "cardRequired": false,
+   "trainsOnPrompts": "unknown",
+   "envVar": "MODELSCOPE_API_KEY",
+   "warning": "Needs Alibaba Cloud account with real-name (ID) verification bound before API works; free API is non-commercial / not for production.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "baidu-qianfan-ernie",
+   "name": "Baidu Qianfan (ERNIE)",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://qianfan.baidubce.com/v2",
+   "models": [
+    "ERNIE-4.5-Turbo-128K",
+    "ERNIE-X1-Turbo-32K",
+    "DeepSeek-V3.1-250821"
+   ],
+   "freeQuota": "New users: 1,000,000 tokens on each of 17 preset models (ERNIE-4.5-Turbo-128K/32K/VL, ERNIE-X1-Turbo-32K, DeepSeek-R1/V3/V3.1 variants, Kimi-K2-Instruct, Qwen3 variants, bge-large, qianfan-sug-8k), valid 3 months, online inference only",
+   "cardRequired": "unknown",
+   "trainsOnPrompts": "unknown",
+   "envVar": "BAIDU_QIANFAN_API_KEY",
+   "warning": "Needs Chinese real-name verification / mainland account path; console and docs are Chinese, billing in yuan.",
+   "lastVerified": "2026-12-12"
+  },
+  {
+   "id": "scaleway-generative-apis",
+   "name": "Scaleway Generative APIs",
+   "status": "live-with-our-key",
+   "tier": "B",
+   "baseUrl": "https://api.scaleway.ai/v1",
+   "models": [
+    "glm-5.3",
+    "qwen3.5-397b-a17b",
+    "mistral-medium-3.5-128b",
+    "gpt-oss-120b"
+   ],
+   "freeQuota": "1,000,000 free tokens one-time for new customers (serverless, token-billed models) + 60 min free audio transcription; never renews",
+   "cardRequired": true,
+   "trainsOnPrompts": false,
+   "envVar": "SCALEWAY_API_KEY",
+   "warning": "One-time grant; billing/payment details required and charges start at token 1,000,001.",
+   "lastVerified": "2026-12-12"
+  }
+ ],
+ "excludedNotFree": [
+  {
+   "id": "mistral-ai",
+   "name": "Mistral AI",
+   "status": "not-free",
+   "note": "None. Former Experiment plan (~1 req/s, 500K TPM, ~1B tokens/month, phone verification, training opt-in) discontinued early Nov 2026"
+  },
+  {
+   "id": "github-models",
+   "name": "GitHub Models",
+   "status": "not-free",
+   "note": "None (retired). Formerly: low tier 15 RPM/150 RPD, high tier 10 RPM/50 RPD, 8K input + 4K output tokens/request cap"
+  },
+  {
+   "id": "hugging-face-inference-providers",
+   "name": "Hugging Face Inference Providers",
+   "status": "not-free",
+   "note": "None for free users. PRO: $2/month compute credits; Team/Enterprise: $2/seat. Provider prices passed through, no markup"
+  },
+  {
+   "id": "together-ai",
+   "name": "Together AI",
+   "status": "not-free",
+   "note": "None. Docs: 'doesn't currently offer free trials'; first purchase >=$15, top-ups >=$5, prepaid, access stops at $0 balance"
+  },
+  {
+   "id": "opencode-zen",
+   "name": "OpenCode Zen",
+   "status": "not-free",
+   "note": "No published cap inside OpenCode (some models have own daily limit); zero usable quota from external API clients (403)"
+  },
+  {
+   "id": "chutes-ai",
+   "name": "Chutes.ai",
+   "status": "not-free",
+   "note": "None. Pay-as-you-go per token, no minimum; optional Plus $10/mo / Pro $20/mo plans reported (may be discontinued Dec 2026)"
+  },
+  {
+   "id": "kluster-ai",
+   "name": "Kluster.ai",
+   "status": "not-free",
+   "note": "None — service discontinued"
+  },
+  {
+   "id": "hyperbolic",
+   "name": "Hyperbolic",
+   "status": "not-free",
+   "note": "No usable free inference. Phone verification adds $1 credit spendable only after $5 Pro deposit; then per-token billing, 300 RPM/key reported"
+  },
+  {
+   "id": "deepinfra",
+   "name": "DeepInfra",
+   "status": "not-free",
+   "note": "None for general signup. Pay-per-token, 200 concurrent requests/model reported"
+  },
+  {
+   "id": "featherless-ai",
+   "name": "Featherless AI",
+   "status": "not-free",
+   "note": "None. PAYG: $0/mo base + prepaid credits from $5, per-token, credits never expire; Chat $25/mo unlimited tokens 32K ctx interactive-only"
+  },
+  {
+   "id": "moonshot-kimi",
+   "name": "Moonshot AI (Kimi)",
+   "status": "not-free",
+   "note": "No free tier and no trial credit published. Minimum $1 cumulative recharge to call API; $5 voucher granted once cumulative recharges reach $5 (voucher does not count toward rate-limit tier)"
+  },
+  {
+   "id": "deepseek-api",
+   "name": "DeepSeek API",
+   "status": "not-free",
+   "note": "No free tier / signup credit published on official pricing page. Docs mention a 'granted balance' spent before topped-up balance but publish no amount or eligibility. Pay-as-you-go from $0.15/M input / $0.60/M output (deepseek-flash, off-peak)"
+  },
+  {
+   "id": "stepfun",
+   "name": "StepFun",
+   "status": "not-free",
+   "note": "No free model or signup credit on official international pricing (step-5 $1.00/$2.70 per M, step-3.5-flash $0.10/$0.30 per M). Step Plan 15-day free trial promotion ended 2026-08-24; new free trials reported closed Nov 2026"
+  },
+  {
+   "id": "minimax",
+   "name": "MiniMax",
+   "status": "not-free",
+   "note": "No free LLM tier on official pricing: MiniMax-M4 $0.80/$3.10 per M, M3.1-Flash $0.15/$0.60 per M, M3 $0.30/$1.20 per M (permanent 50% off). Recharge/subscription required"
+  },
+  {
+   "id": "perplexity-api",
+   "name": "Perplexity API (Sonar)",
+   "status": "not-free",
+   "note": "No free tier. Pay-as-you-go Sonar ~$1/$1 per 1M + $5-12/1k request fee (legacy); some new accounts may get one-time signup credit expiring 60d (amount unpublished). Startups: up to $5,000 credits if partner/funding eligible."
+  },
+  {
+   "id": "xai-api",
+   "name": "xAI API (Grok)",
+   "status": "not-free",
+   "note": "No free tier/trial for general public. Prepaid credits, auto top-up from $5. Grok-4.3 $1.25/$2.50 per 1M, grok-4.7 $2/$6 per 1M (Nov 2026)."
+  },
+  {
+   "id": "replicate",
+   "name": "Replicate",
+   "status": "not-free",
+   "note": "No free tier or trial credits on pricing page; add payment method, pay per output/second/token. Curated free web runs do not equal API quota."
+  },
+  {
+   "id": "lambda-inference-api",
+   "name": "Lambda Inference API",
+   "status": "not-free",
+   "note": "No free tier/credits. Inference API sunset 2025-09-25 with no token-billed replacement; GPU instances from ~$0.79-3.99/GPU-hr, card required."
+  },
+  {
+   "id": "atlas-cloud",
+   "name": "Atlas Cloud",
+   "status": "not-free",
+   "note": "No free tier / no free credits on pricing page (checked Nov 2026); prepaid pay-as-you-go, min top-up $25"
+  },
+  {
+   "id": "xiaomi-mimo",
+   "name": "Xiaomi MiMo API",
+   "status": "not-free",
+   "note": "No free tier / no free credits; pay-as-you-go from $0.14/$0.28 per 1M (mimo-v2.6-flash), Token Plan from $6/mo"
+  },
+  {
+   "id": "01-ai-yi",
+   "name": "01.AI (Yi)",
+   "status": "not-free",
+   "note": "None — API shut down Sep 2026. Historically ¥10-¥60 signup credits (conflicting) / ¥36 cash credit, 5 RPM"
+  },
+  {
+   "id": "aimlapi",
+   "name": "AI/ML API (aimlapi.com)",
+   "status": "not-free",
+   "note": "No free plan (official help centre, updated 2026-12-01: 'No, we don't offer a free plan'); bonus credits temporarily unavailable"
+  },
+  {
+   "id": "xai-grok",
+   "name": "xAI Grok",
+   "status": "not-free",
+   "note": "No general free API tier/trial (verified catalog 12 Dec 2026); prepaid credits only. Gateway slot exists (XAI_API_KEY) if owner ever buys credits — never claimed free."
+  }
+ ]
+}

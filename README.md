@@ -1,16 +1,28 @@
-# Doivo — Free AI Agent
+# Doivo — The free AI agent
 
-**Say it. It does it.**
+**Say it. It does it. We provide the free APIs. No key needed.**
 
-Doivo is a free AI agent powered by pooled free models via [LLMPool](https://visualfizzagency.github.io/llmpool/).
-Chat, code and build for $0 — then take it to your desktop with Doivo Desktop (Windows voice control, coming soon).
+FreeAI-style agent site (own brand/copy) + Doivo Desktop feature (Skydive-style
+Windows voice control, download/install/pair, coming soon, free).
+LLMPool is a **separate project** — linked, not merged.
 
 - 🌐 Live: https://visualfizzagency.github.io/doivo/
-- 🔀 Free models pooled: OpenRouter, Gemini, Groq, Cerebras, Mistral, GitHub Models, Cloudflare, Hugging Face, SambaNova, NVIDIA NIM, Cohere, Together
-- 🎙️ Doivo Desktop: Bangla/English voice control for Windows, skill packs, privacy blackout (in development)
-- 🔑 BYOK: your key stays in your browser
+- 💬 Chat works today with **no user key**: browser → no-key providers
+  (Kilo Gateway streaming → Pollinations → AI Horde), automatic fallback,
+  model + $0 shown per reply. Optional BYOK under "Advanced".
+- 🗂 Registry: [`providers.json`](providers.json) — 38 verified usable free
+  providers (20 Dec 2026): **3 live-no-key, 30 live-with-our-key,
+  5 catalog-only**. Dead free tiers (Mistral, GitHub Models, Together,
+  DeepSeek, Moonshot, xAI Grok…) listed under `excludedNotFree`, never
+  claimed free. OpenRouter: 15 free models incl. `openrouter/free` router.
+- 🔀 Gateway: [`gateway/`](gateway/) — OpenAI-compatible Cloudflare Worker,
+  pools all keyed providers server-side. See gateway/README.md to deploy.
+- 🎙️ Doivo Desktop: Bangla/Banglish/English voice control for Windows,
+  skill packs, privacy blackout (in development, free).
 - 💚 Support: https://www.supportkori.com/hellomdayub
 
-Honest note: free tiers have provider limits; for critical work paid models can be better.
+Honest note: free tiers have provider limits and some may train on prompts;
+never paste secrets. No fake "unlimited" — fair-use queue when busy.
+For critical work paid models can be better.
 
 MIT © VisualFizz / Md Ayub Mondol

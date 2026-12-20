@@ -1,0 +1,5 @@
+name = "doivo-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+# Secrets (never in this file): wrangler secret put OPENROUTER_API_KEY  (etc.)
+# Each secret may contain comma-separated multiple keys for rotation.
