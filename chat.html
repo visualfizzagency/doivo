@@ -42,6 +42,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <h5>Agent tools</h5>
 <a href="/desktop">Desktop agent <span class="tag">PC</span></a>
 <a href="#chat" data-open-skills>Skills <span class="tag">auto</span></a>
+<a href="#chat" data-open-motion>Motion Studio <span class="tag">video</span></a>
 <a href="/models">Free model pool <span class="tag">$0</span></a>
 <h5>Account</h5><a href="/settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings · name &amp; language</a>
 <div class="side-auth" id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></div>
@@ -58,6 +59,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
 <button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
 <button class="prompt-card chip" type="button"><b>Work on my PC</b><span>Desktop agent: Photoshop, Excel, files</span></button>
+<button class="prompt-card" type="button" data-open-motion><b>Make a motion video</b><span>Coded scenes, live preview, render WebM free</span></button>
 <button class="prompt-card chip" type="button"><b>Research a topic</b><span>Compared, sourced, summarised for you</span></button>
 </div></div>
 <div class="msg ai"><span>Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.</span><div class="meta"><span class="free-pill">● Free · $0</span><span>no key needed</span></div>
@@ -72,6 +74,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <label class="iconbtn" title="Attach a file" aria-label="Attach a file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="attach" type="file" multiple hidden></label>
 <button class="chip" type="button" data-open-skills style="padding:5px 11px;font-size:12px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Skills <span class="skill-count" id="skillCount"></span></button>
 <button class="iconbtn" type="button" id="voiceBtn" title="Voice input" aria-label="Voice input"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
+<button class="chip" type="button" data-open-motion style="padding:5px 11px;font-size:12px">Motion video</button>
 <span class="model-pill"><i></i>Free · $0</span>
 <span class="comp-hint">Enter to send · Shift+Enter new line · / focus</span>
 <button class="sendbtn" id="sendBtn" type="submit" aria-label="Send">↑</button>
@@ -111,7 +114,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <p class="meta" id="gateMsg" style="margin-top:12px"></p>
 <p class="meta"><a href="/">← Back to home (demo)</a></p>
 </div></div>
-<script src="assets/md.js"></script><script src="assets/chat-ads.js"></script><script>
+<script src="assets/md.js"></script><script src="assets/motion.js"></script><script src="assets/chat-tools.js"></script><script src="assets/chat-ads.js"></script><script>
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
 const chatHistory=[{role:'system',content:'You are Doivo, a free AI agent.'}];
@@ -124,6 +127,7 @@ const CORE_HINTS=[
  [/\b(calculate|solve|percentage|interest)\b|hisab/i,'Data/math skill: show working step by step, keep units, sanity-check, bold final answer.'],
  [/\b(research|compare|best|latest|review)\b|research koro/i,'Research skill: facts vs opinion, flag date-sensitive claims, never invent sources; if freshness matters and no live web, say so.'],
  [/\b(write|essay|letter|email|caption|story)\b|likho/i,'Writing skill: match tone/language, concrete, cut filler, ready-to-use text first.'],
+ [/\bmotion video\b|video banao|render.*video/i,'Motion Studio skill: Doivo web chat has a built-in coded Motion Studio (canvas scenes, live preview, free WebM render in the browser; silent for now, free audio models later). Tell the user it is opening, give a strong headline, sub line, 3 points and CTA they can paste in, and never claim a video file was rendered until they press Render.'],
  [/\b(summari[sz]e|summary|document|pdf|report)\b|summary dao/i,'Document skill: faithful summary, exact figures/dates, flag unclear parts, invent nothing.']];
 const OPTIONAL_HINTS={'photoshop':[/photoshop|poster|retouch|chobi/i,'Photoshop skill: exact tools/settings, non-destructive first, export settings.'],
 'excel-sheets':[/excel|sheet|spreadsheet|pivot/i,'Sheets skill: correct formulas shown, totals reconcile.'],

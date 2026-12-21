@@ -12,7 +12,7 @@ function inline(s){
 window.renderMD=function(src){
   if(!src)return '';
   const blocks=[];let text=String(src).replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{
-    blocks.push('<pre><code>'+esc(c.replace(/\n$/,''))+'</code></pre>');return '\u0001'+(blocks.length-1)+'\u0001';});
+    blocks.push('<div class="codeblock"><button type="button" class="code-copy" aria-label="Copy code">Copy</button><pre><code>'+esc(c.replace(/\n$/,''))+'</code></pre></div>');return '\u0001'+(blocks.length-1)+'\u0001';});
   const lines=text.split('\n');let html='',list=null,para=[];
   const flushP=()=>{if(para.length){html+='<p>'+para.map(inline).join('<br>')+'</p>';para=[];}};
   const flushL=()=>{if(list){html+='</'+list+'>';list=null;}};
@@ -31,4 +31,13 @@ window.renderMD=function(src){
   flushP();flushL();
   return html;
 };
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.code-copy');if(!b)return;
+  const code=b.parentElement.querySelector('code')?.innerText||'';
+  try{await navigator.clipboard.writeText(code);}
+  catch(_){const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();}
+  const old=b.textContent;b.textContent='Copied ✓';b.classList.add('done');
+  setTimeout(()=>{b.textContent=old;b.classList.remove('done');},1600);
+});
 })();

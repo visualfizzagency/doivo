@@ -620,3 +620,11 @@ body.chat-page nav{flex:none}
 .chat-page .side h5{margin:14px 8px 6px}
 .chat-page .side-nav a{padding:5px 9px}
 .chat-page .side-logo{padding-bottom:10px}
+
+.codeblock{position:relative;margin:10px 0}
+.codeblock pre{margin:0!important}
+.code-copy{position:absolute;top:8px;right:8px;z-index:2;font:600 11.5px Inter,system-ui,sans-serif;
+ padding:5px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.22);
+ background:rgba(255,255,255,.10);color:#e8e2d4;cursor:pointer;transition:background .2s}
+.code-copy:hover{background:rgba(255,255,255,.22)}
+.code-copy.done{background:#6D28D9;border-color:#6D28D9;color:#fff}
