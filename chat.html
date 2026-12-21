@@ -63,7 +63,7 @@
 <p class="meta" id="gateMsg" style="margin-top:12px"></p>
 <p class="meta"><a href="index.html">← Back to home (demo)</a></p>
 </div></div>
-<script src="assets/md.js"></script><script>
+<script src="assets/md.js"></script><script src="assets/chat-ads.js"></script><script>
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
 const history=[{role:'system',content:'You are Doivo, a free AI agent.'}];
@@ -131,7 +131,7 @@ lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
 for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
   body.innerHTML=renderMD(text);history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
-  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);return;}
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
 catch(err){lastErr=name+': '+err.message}}
 body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
 
