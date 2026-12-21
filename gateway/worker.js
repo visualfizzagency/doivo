@@ -984,19 +984,36 @@ export default { async fetch(req,env){
     const file=form?.get("file");
     if(!file||typeof file==="string") return json({error:"audio file required"},400);
     if(file.size>8*1024*1024) return json({error:"audio too large (max 8MB, ~1 minute)"},413);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const mime=(file.type||"audio/webm").split(";")[0];
     const picked=pickKey(env,"GROQ_API_KEY");
-    if(!picked) return json({error:"voice lane busy, try again in a minute"},503);
-    const out=new FormData();
-    out.append("file",file,file.name||"voice.webm");
-    out.append("model","whisper-large-v3-turbo");
-    out.append("response_format","json");
-    const lang=String(form.get("language")||"").slice(0,5);
-    if(lang&&lang!=="auto") out.append("language",lang);
-    const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
-      {method:"POST",headers:{Authorization:"Bearer "+picked.k},body:out});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok) return json({error:"voice lane busy, try again in a minute"},502);
-    return json({text:(j.text||"").trim()});
+    if(picked){
+      const out=new FormData();
+      out.append("file",new Blob([bytes],{type:mime}),file.name||"voice.webm");
+      out.append("model","whisper-large-v3-turbo");
+      out.append("response_format","json");
+      const lang=String(form.get("language")||"").slice(0,5);
+      if(lang&&lang!=="auto") out.append("language",lang);
+      const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
+        {method:"POST",headers:{Authorization:"Bearer "+picked.k},body:out}).catch(()=>null);
+      const j=r?await r.json().catch(()=>({})): {};
+      if(r&&r.ok&&(j.text||"").trim()) return json({text:j.text.trim()});
+    }
+    // Fallback: Gemini audio understanding (Groq lane may be quota-dead).
+    const gk=pickKey(env,"GEMINI_API_KEY");
+    if(gk){
+      let bin=""; for(let i=0;i<bytes.length;i+=8192)
+        bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      const gr=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gk.k},
+         body:JSON.stringify({contents:[{parts:[
+           {text:"Transcribe this audio exactly in its original language (Bangla/Banglish/English). Reply with ONLY the transcript."},
+           {inlineData:{mimeType:mime,data:btoa(bin)}}]}]})}).catch(()=>null);
+      const gj=gr?await gr.json().catch(()=>({})): {};
+      const text=(gj.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+      if(gr&&gr.ok&&text) return json({text});
+    }
+    return json({error:"voice lane busy, try again in a minute"},502);
   }
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
   const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
