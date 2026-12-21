@@ -678,7 +678,7 @@ async function handleAdmin(req,env,u){
     const rec=await adminPwRecord(env);
     return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
       setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES}); }
-  if(u.pathname==='/admin/setup'&&req.method==='POST'){
+  if(u.pathname==='/admin/owner-setup'&&req.method==='POST'){
     if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
     if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
       return json({error:'setup code expired — ask for a new one'},410);
