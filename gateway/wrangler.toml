@@ -2,5 +2,12 @@ name = "doivo-gateway"
 main = "worker.js"
 compatibility_date = "2026-12-20"
 workers_dev = true
-# KV bindings AUTH_KV / ADS_KV are bound in the Cloudflare dashboard.
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "da3cb2526418458a8d59ff1f69b12224"
+
+[[kv_namespaces]]
+binding = "ADS_KV"
+id = "26efd45a396944018479455b86f50d5a"
 # Secrets (never in this file) are set in dashboard Variables and Secrets.
