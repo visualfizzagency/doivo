@@ -93,7 +93,7 @@
   "packages": [
     {
       "features": [
-        "Chat slot above the composer, clearly labelled Sponsored",
+        "Banner below the chat (728x90 / 360x60) + side rail (300x250), labelled Sponsored",
         "Never inside AI replies · dismissible",
         "Prepaid dollar credit · pause anytime · auto-pause at $0",
         "Dashboard: impressions, clicks, CTR, daily chart, ledger"
@@ -105,7 +105,7 @@
     },
     {
       "features": [
-        "Chat slot + sidebar placements",
+        "Below-chat banner + side rail placements",
         "Priority rotation",
         "Weekly performance summary by email",
         "Launch price locked for your first 3 months"
