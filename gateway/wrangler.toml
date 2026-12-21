@@ -1,5 +1,12 @@
 name = "doivo-gateway"
 main = "worker.js"
-compatibility_date = "2026-12-20"
-# Secrets (never in this file): wrangler secret put OPENROUTER_API_KEY  (etc.)
-# Each secret may contain comma-separated multiple keys for rotation.
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "REPLACE_WITH_AUTH_KV_ID"
+
+[[kv_namespaces]]
+binding = "ADS_KV"
+id = "REPLACE_WITH_ADS_KV_ID"
