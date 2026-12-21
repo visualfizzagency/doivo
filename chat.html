@@ -93,8 +93,9 @@ key.value=localStorage.getItem('doivo_key')||'';
 const history=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
 // Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
-const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable.';
+const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC.';
 const CORE_HINTS=[
+ [/\b(pc|computer|desktop|photoshop|excel|word|local file|my files|folder|mouse|keyboard|installed app)\b|amar pc|computer e|desktop e/i,'Desktop routing: lead with install/open free Doivo Desktop https://doivoai.com/desktop (download https://doivoai.com/download); web chat cannot touch local apps/files, Desktop can with permission. Do not lead with a refusal.'],
  [/```|\b(code|bug|debug|function|api|website|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
  [/\b(calculate|solve|percentage|interest)\b|hisab/i,'Data/math skill: show working step by step, keep units, sanity-check, bold final answer.'],
  [/\b(research|compare|best|latest|review)\b|research koro/i,'Research skill: facts vs opinion, flag date-sensitive claims, never invent sources; if freshness matters and no live web, say so.'],
@@ -164,13 +165,14 @@ body.textContent='All free providers are busy right now — try again in a minut
 // Chat requires login once the auth gateway is configured in ads.json;
 // until then the site is an honest open preview and says so.
 let GW='',AUTH_USER=null;
-fetch('ads.json').then(r=>r.json()).then(c=>{GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');if(GW)loadData();}).catch(()=>{});
+fetch('ads.json').then(r=>r.json()).then(async c=>{GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');document.querySelectorAll('#gate [data-oauth]').forEach(b=>b.onclick=()=>{if(GW)location.href=GW+'/auth/'+b.dataset.oauth+'?return='+encodeURIComponent(location.origin+'/chat');});const tok=localStorage.getItem('doivo_session');if(GW&&tok){try{const r=await fetch(GW+'/auth/me',{headers:{Authorization:'Bearer '+tok}});if(r.ok){const j=await r.json();if(j.user){AUTH_USER=j.user;localStorage.setItem('doivo_user',JSON.stringify(j.user));renderAuth();}}else if(r.status===401){localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');AUTH_USER=null;renderAuth();}}catch(e){}}if(GW)loadData();}).catch(()=>{});
 // OAuth callback lands here with #token=...&email=...&name=... — persist, then scrub hash.
 try{const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('token')&&h.get('email')){localStorage.setItem('doivo_session',h.get('token'));
   localStorage.setItem('doivo_user',JSON.stringify({email:h.get('email'),name:h.get('name')||'',verified:true}));
   history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 try{AUTH_USER=JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){}
+if(!AUTH_USER&&localStorage.getItem('doivo_session'))AUTH_USER={email:'Account',name:'',verified:true};
 function renderAuth(){const a=document.getElementById('authArea');if(!a)return;
  if(AUTH_USER){a.innerHTML='<b></b> <button class="btn g" id="logoutBtn" type="button">Log out</button>';
    a.querySelector('b').textContent=AUTH_USER.email;
@@ -181,6 +183,11 @@ function renderAuth(){const a=document.getElementById('authArea');if(!a)return;
    document.getElementById('loginBtn').onclick=()=>location.href='/login?next=/chat';
    document.getElementById('registerBtn').onclick=()=>location.href='/login?next=/chat';}}
 function showAuth(){location.href='/login?next=/chat';}
+function showGate(){if(AUTH_USER)return;const g=document.getElementById('gate');if(g)g.style.display='flex';}
+renderAuth();
+if(AUTH_USER){const sub=document.querySelector('.chat-wrap .sub');if(sub)sub.textContent='Signed in — your history, assistant name, language and skills are saved to your account.';const g=document.getElementById('gate');if(g)g.style.display='none';}
+addEventListener('storage',e=>{if(['doivo_user','doivo_session'].includes(e.key))location.reload();});
+addEventListener('pageshow',()=>{try{const u=JSON.parse(localStorage.getItem('doivo_user')||'null');if(!!u!==!!AUTH_USER||(u&&AUTH_USER&&u.email!==AUTH_USER.email))location.reload();}catch(e){}});
 const _origSubmit=form.onsubmit;
 form.onsubmit=e=>{if(!AUTH_USER){e.preventDefault();showGate();return;} return _origSubmit(e);};
 // --- Per-account saved data: chat history, settings, custom assistant

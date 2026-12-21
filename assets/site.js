@@ -61,3 +61,25 @@
       if(host&&host.id==='houseAd')host.dataset.dismissed='1';if(c)c.remove();
       if(dots&&slot&&!slot.children.length)dots.remove();}});
 })();
+
+// Global auth header: persist OAuth return on any page + reflect signed-in state everywhere.
+(function(){
+ try{const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('token')&&h.get('email')){localStorage.setItem('doivo_session',h.get('token'));
+   localStorage.setItem('doivo_user',JSON.stringify({email:h.get('email'),name:h.get('name')||'',verified:true}));
+   history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
+ function user(){try{return JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){return null}}
+ function render(){
+  const u=user(),tok=localStorage.getItem('doivo_session');
+  const area=document.getElementById('authArea')||document.querySelector('nav .nav>span:last-child');
+  if(!area)return;
+  if(u||tok){const label=(u&&(u.name||u.email))||'Account';
+   area.innerHTML='<a class="btn g" href="/settings"></a> <a class="btn" href="/chat">Open chat</a> <button class="btn g" type="button" data-logout>Log out</button>';
+   area.querySelector('a').textContent=label;
+   area.querySelector('[data-logout]').onclick=()=>{localStorage.removeItem('doivo_session');localStorage.removeItem('doivo_user');location.href='/';};
+   document.querySelectorAll('footer a[href="/login"]').forEach(a=>{a.textContent='Settings';a.href='/settings';});
+  }
+ }
+ render();addEventListener('pageshow',render);
+ addEventListener('storage',e=>{if(['doivo_user','doivo_session'].includes(e.key))render();});
+})();
