@@ -59,7 +59,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
 <button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
 <button class="prompt-card chip" type="button"><b>Work on my PC</b><span>Desktop agent: Photoshop, Excel, files</span></button>
-<button class="prompt-card" type="button" data-open-motion><b>Make a motion video</b><span>Coded scenes, live preview, render WebM free</span></button>
+<button class="prompt-card" type="button" data-open-motion><b>Make a motion video</b><span>Give a topic \u2014 Doivo writes &amp; renders it in chat</span></button>
 <button class="prompt-card chip" type="button"><b>Research a topic</b><span>Compared, sourced, summarised for you</span></button>
 </div></div>
 <div class="msg ai"><span>Hi! Give me a task — a question, a website idea, a bug to fix, or something on your computer.</span><div class="meta"><span class="free-pill">● Free · $0</span><span>no key needed</span></div>
@@ -127,7 +127,7 @@ const CORE_HINTS=[
  [/\b(calculate|solve|percentage|interest)\b|hisab/i,'Data/math skill: show working step by step, keep units, sanity-check, bold final answer.'],
  [/\b(research|compare|best|latest|review)\b|research koro/i,'Research skill: facts vs opinion, flag date-sensitive claims, never invent sources; if freshness matters and no live web, say so.'],
  [/\b(write|essay|letter|email|caption|story)\b|likho/i,'Writing skill: match tone/language, concrete, cut filler, ready-to-use text first.'],
- [/\bmotion video\b|video banao|render.*video/i,'Motion Studio skill: Doivo web chat has a built-in coded Motion Studio (canvas scenes, live preview, free WebM render in the browser; silent for now, free audio models later). Tell the user it is opening, give a strong headline, sub line, 3 points and CTA they can paste in, and never claim a video file was rendered until they press Render.'],
+ [/\bmotion video\b|video banao|render.*video|make.*video|create.*video/i,'Motion video skill: when the user gives a topic, Doivo itself writes the scene script for THAT topic and first shows the scene script in the chat for approval, then delivers the coded motion-video preview in the chat after approval. If the user gives a website link, visit/read that site and write the script from its real content (canvas scenes, free WebM render/download in the browser; silent for now, free audio models later). Never use a dummy/logo template and never tell the user to paste text into a studio.'],
  [/\b(summari[sz]e|summary|document|pdf|report)\b|summary dao/i,'Document skill: faithful summary, exact figures/dates, flag unclear parts, invent nothing.']];
 const OPTIONAL_HINTS={'photoshop':[/photoshop|poster|retouch|chobi/i,'Photoshop skill: exact tools/settings, non-destructive first, export settings.'],
 'excel-sheets':[/excel|sheet|spreadsheet|pivot/i,'Sheets skill: correct formulas shown, totals reconcile.'],
@@ -156,8 +156,8 @@ function requestMessages(){const last=[...chatHistory].reverse().find(m=>m.role=
  return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system')];}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
 function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(t);else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
-async function openAICompat(url,model,headers,onToken){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:requestMessages(),max_tokens:1500,stream:!!onToken})});
+async function openAICompat(url,model,headers,onToken,msgsOverride){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:1500,stream:!!onToken})});
   if(!r.ok) throw new Error(url+' '+r.status);
   if(onToken&&r.body){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',used=model;
     while(true){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -174,12 +174,97 @@ async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, s
     const s=await(await fetch('https://aihorde.net/api/v2/generate/text/status/'+id)).json();
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
+
+/* Motion video: topic -> AI scene script -> preview delivered in this chat. */
+
+function siteUrlFrom(text){
+ const m=String(text||'').match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\b[a-z0-9-]+\.(?:com|org|net|io|ai|app|dev|co|bd|shop|store|site|online|xyz)(?:\/[^\s<>"']*)?/i);
+ if(!m)return null;let u=m[0].replace(/[),.]+$/,'');
+ if(!/^https?:\/\//i.test(u))u='https://'+u;
+ try{return new URL(u).href;}catch(e){return null;}}
+async function fetchSiteData(url){
+ /* Gateway proxy first (CORS-proof), direct fetch as fallback. */
+ const tok=localStorage.getItem('doivo_session');
+ if(typeof GW!=='undefined'&&GW){try{
+   const r=await fetch(GW+'/fetch?url='+encodeURIComponent(url),
+     {headers:tok?{Authorization:'Bearer '+tok}:{}});
+   if(r.ok){const j=await r.json();if(j&&(j.title||j.text))return j;}
+  }catch(e){}}
+ try{const r=await fetch(url);if(!r.ok)return null;
+  const html=(await r.text()).slice(0,512*1024);
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,style,noscript').forEach(n=>n.remove());
+  return{url,title:(doc.title||'').trim(),
+   description:(doc.querySelector('meta[name="description"],meta[property="og:description"]')?.content||'').trim(),
+   headings:[...doc.querySelectorAll('h1,h2,h3')].map(n=>n.textContent.trim()).filter(Boolean).slice(0,12),
+   text:(doc.body?.textContent||'').replace(/\s+/g,' ').trim().slice(0,6000)};
+ }catch(e){return null;}}
+async function writeMotionScript(topic,site){
+ const prompt=[{role:'system',content:'You write short coded motion-video scripts. Reply with ONLY a JSON object, no markdown fences, no extra text. Schema: {"title":"hook headline, max 8 words","sub":"one supporting line, max 16 words","points":["3-4 short points, max 6 words each"],"cta":"closing call to action, max 6 words","theme":"dark|paper|violet","accent":"#RRGGBB fitting the topic","format":"9:16","dur":8}. Write everything about the user topic, in the topic language (Bangla topic = Bangla script text). No brand names, no logos, no website names unless the topic itself is about them. Make the hook specific and scroll-stopping, points concrete, not generic filler.'},
+  {role:'user',content:'Topic: '+topic+(site?('\n\nWebsite data (use ONLY these real facts about the site, invent nothing):\nURL: '+site.url+'\nTitle: '+(site.title||'')+'\nDescription: '+(site.description||'')+'\nHeadings: '+((site.headings||[]).join(' | '))+'\nPage text: '+String(site.text||'').slice(0,3500)):'')}];
+ const k=(key.value||'').trim();
+ const tries=[];
+ if(k)tries.push(()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},null,prompt));
+ tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt));
+ tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt));
+ for(const fn of tries){try{const{text}=await fn();
+   const m=text.match(/\{[\s\S]*\}/);if(!m)continue;
+   const j=JSON.parse(m[0]);if(j&&j.title)return window.__doivoMotion.normScript(j,topic);
+  }catch(e){}}
+ throw new Error('script lanes busy');}
 form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__saveData)__saveData();
 const wait=add('','ai');const body=wait.querySelector('.md');const skillName=(()=>{const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];for(const id of en){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(t))return (OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id;}return null;})();
-const steps=['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
+if(window.__pendingMotion&&t.length<40&&/^(approve|approved|ok|okay|yes|ha|hmm|banao|baniye dao|make it|go ahead|thik ache|done)\b/i.test(t)){
+ const pm=window.__pendingMotion;pm.approve();
+ body.innerHTML='<p>Approved — your video is ready in the message above. Press <b>Render &amp; download</b> there for the file.</p>';
+ const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+ chatHistory.push({role:'assistant',content:'User approved the motion script; video preview made in chat.'});
+ if(window.__saveData)__saveData();return;}
+const isMotion=!!(window.__doivoMotion&&__doivoMotion.isIntent(t));
+const steps=isMotion?['Understanding your topic','Writing the video script','Designing the scenes','Rendering the preview']:['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
 let stepI=0;const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span><div class="agent-steps">'+steps.map((x,i)=>'<div class="agent-step'+(i<stepI?' done':i===stepI?' now':'')+'"><i></i>'+x+'</div>').join('')+'</div>'};showThinking();
 const stepTimer=setInterval(()=>{if(stepI<steps.length-1){stepI++;showThinking();}},1400);
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
+if(isMotion){const siteUrl=siteUrlFrom(t);
+ const topic=__doivoMotion.topicFrom(t.replace(siteUrl||'','')).replace(/\s+/g,' ').trim()||siteUrl||t;
+ let site=null;
+ if(siteUrl){body.innerHTML='<span class="thinking" role="status"><img src="assets/doivo-icon.svg" alt=""><span>Visiting '+__doivoMotion.esc(siteUrl)+'…</span></span>';
+  site=await fetchSiteData(siteUrl);showThinking();}
+ let script;
+ try{script=await writeMotionScript(topic,site);}
+ catch(e){script=__doivoMotion.fallbackScript(site?(site.title||topic):topic);}
+ clearInterval(stepTimer);
+ const renderCard=(sc)=>{
+  body.innerHTML='<p>Here is the script for your motion video'+(site?' from <b>'+__doivoMotion.esc(site.title||siteUrl)+'</b>':' on <b>'+__doivoMotion.esc(topic)+'</b>')+'. Approve it and I will make the video right here:</p>'
+   +'<p class="motion-script"><b>Scene 1 · Hook:</b> '+__doivoMotion.esc(sc.title)
+   +(sc.sub?'<br><span>'+__doivoMotion.esc(sc.sub)+'</span>':'')
+   +'<br><b>Scene 2 · Points:</b><br>'+sc.points.map(x=>'• '+__doivoMotion.esc(x)).join('<br>')
+   +(sc.cta?'<br><b>Scene 3 · Close:</b> '+__doivoMotion.esc(sc.cta):'')+'</p>'
+   +'<div class="motion-controls" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+   +'<button class="btn v" type="button" data-m="approve">Approve — make the video</button>'
+   +'<button class="btn ghost" type="button" data-m="remake">Remake script</button>'
+   +'<button class="btn ghost" type="button" data-m="edit">Edit script</button></div>'
+   +'<div class="motion-slot"></div>';
+  const slot=body.querySelector('.motion-slot');
+  const approve=()=>{body.querySelectorAll('[data-m]').forEach(b=>b.disabled=true);
+   slot.innerHTML='<p>Making your video…</p>';
+   __doivoMotion.mountPreview(slot,sc);
+   slot.insertAdjacentHTML('beforeend','<p>Want changes? Tell me the new topic, tone or points and I will remake it. Press <b>Render &amp; download</b> for the WebM file.</p>');
+   window.__pendingMotion=null;msgs.scrollTop=msgs.scrollHeight;};
+  window.__pendingMotion={script:sc,topic,approve};
+  body.querySelector('[data-m="approve"]').onclick=approve;
+  body.querySelector('[data-m="edit"]').onclick=()=>__doivoMotion.openEditor(sc);
+  body.querySelector('[data-m="remake"]').onclick=async ev=>{ev.target.disabled=true;
+   ev.target.textContent='Writing…';
+   try{renderCard(await writeMotionScript(topic,site));}
+   catch(e){renderCard(__doivoMotion.fallbackScript(topic));}};
+  msgs.scrollTop=msgs.scrollHeight;};
+ renderCard(script);
+ chatHistory.push({role:'assistant',content:'Motion video script shown in chat for approval'+(site?' based on website '+site.url:' on topic "'+topic+'"')+'. Script: '+script.title+' | '+script.sub+' | Points: '+script.points.join('; ')+' | Close: '+script.cta+'. Waiting for user approval before making the video.'});
+ if(window.__saveData)__saveData();
+ const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+ if(window.__doivoAnswerDone)__doivoAnswerDone(wait);
+ msgs.scrollTop=msgs.scrollHeight;return;}
 const lanes=[];
 if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
 lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{clearInterval(stepTimer);body.innerHTML=renderMD(txt);msgs.scrollTop=msgs.scrollHeight;})]);

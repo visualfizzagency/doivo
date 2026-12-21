@@ -736,6 +736,53 @@ async function handleAdmin(req,env,u){
       note:'Status API reachable (test invoice correctly not paid).',status:v.status||'not-found'}); }
   return null; }
 
+
+/* Website reader for chat/motion scripts: fetch a public page server-side
+   (browser CORS blocks most sites), return title/meta/text only.
+   Login required, SSRF-guarded, size + rate capped, nothing stored. */
+function fetchTargetOk(u){
+  if(!["http:","https:"].includes(u.protocol))return false;
+  const h=u.hostname.toLowerCase();
+  if(h==="localhost"||h.endsWith(".local")||h.endsWith(".internal"))return false;
+  if(/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h))return false;
+  const m=h.match(/^172\.(\d+)\./); if(m&&+m[1]>=16&&+m[1]<=31)return false;
+  if(h==="::1"||h.startsWith("[::")||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return false;
+  if(h==="metadata.google.internal")return false;
+  return true;}
+const stripTags=h=>h.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
+  .replace(/<noscript[\s\S]*?<\/noscript>/gi," ").replace(/<[^>]+>/g," ")
+  .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+  .replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
+async function handleFetch(req,env,u){
+  const payload=await jwtVerify(env,(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""));
+  if(!payload)return json({error:"log in to read a website"},401);
+  const ip=req.headers.get("cf-connecting-ip")||"unknown",now=Date.now();
+  const h=(hits.get("fetch:"+ip)||[]).filter(t=>now-t<60000);
+  if(h.length>=20)return json({error:"rate limit: 20/min"},429);
+  h.push(now);hits.set("fetch:"+ip,h);
+  let target; try{target=new URL(u.searchParams.get("url")||"");}catch(e){
+    return json({error:"valid url required"},400);}
+  if(!fetchTargetOk(target))return json({error:"that address cannot be fetched"},400);
+  let r; try{
+    r=await fetch(target.href,{redirect:"follow",
+      headers:{"User-Agent":"DoivoBot/1.0 (+https://doivoai.com)","Accept":"text/html,application/xhtml+xml,text/plain"},
+      signal:AbortSignal.timeout(10000)});
+  }catch(e){return json({error:"could not reach that website"},502);}
+  const finalUrl=new URL(r.url||target.href);
+  if(!fetchTargetOk(finalUrl))return json({error:"that address cannot be fetched"},400);
+  const ct=(r.headers.get("content-type")||"").toLowerCase();
+  if(!/text\/html|application\/xhtml|text\/plain/.test(ct))
+    return json({error:"that link is not a readable web page"},415);
+  const raw=(await r.text()).slice(0,512*1024);
+  const pick=re=>{const m=raw.match(re);return m?stripTags(m[1]).slice(0,300):"";};
+  const title=pick(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const description=pick(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']*)["']/i)
+    ||pick(/<meta[^>]+content=["']([^"']*)["'][^>]+(?:name|property)=["'](?:description|og:description)["']/i);
+  const headings=[...raw.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
+    .map(m=>stripTags(m[1])).filter(x=>x.length>2).slice(0,12);
+  const text=stripTags(raw).slice(0,6000);
+  return json({ok:true,url:finalUrl.href,title,description,headings,text});}
+
 export default { async fetch(req,env){
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
@@ -743,6 +790,7 @@ export default { async fetch(req,env){
   if(u.pathname.startsWith("/admin/")||u.pathname.startsWith("/payments/")){
     const out=await handleAdmin(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return handleAuth(req,env,u);
+  if(u.pathname==="/fetch"&&req.method==="GET") return handleFetch(req,env,u);
   if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
