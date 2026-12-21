@@ -164,12 +164,15 @@ async function handleAuth(req,env,u){
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'invalid email or password'},401);
     const user=JSON.parse(raw);
     if(!user.salt||!user.hash||await pbkdf2(pw,user.salt)!==user.hash)return json({error:'invalid email or password'},401);
+    if(user.disabled)return json({error:'account disabled by admin'},403);
     if(!user.verified)return json({error:'email not verified yet',verified:false},403);
     return json({ok:true,token:await jwtSign(env,{sub:email,name:user.name||''}),
       user:{email,name:user.name||'',verified:true}});}
   if(u.pathname==='/auth/me'&&req.method==='GET'){
     const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
     if(!payload)return json({error:'not logged in'},401);
+    const rawMe=await kvGet(env,'user:'+payload.sub);
+    if(rawMe&&JSON.parse(rawMe).disabled)return json({error:'account disabled by admin'},403);
     return json({ok:true,user:{email:payload.sub,name:payload.name||'',verified:true}});}
   if(u.pathname==='/auth/logout'&&req.method==='POST')
     return json({ok:true,note:'client discards session token'});
@@ -285,7 +288,7 @@ function ledgerAdd(w,type,amountUsd,note){w.ledger.push({at:new Date().toISOStri
   amountUsd:+amountUsd.toFixed(4),balanceAfter:+w.balanceUsd.toFixed(4),note:note||''});}
 async function handleAdsWallet(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
-  const isAdmin=env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN;
+  const isAdmin=(env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN)||await isAdminReq(req,env);
   if(u.pathname==='/ads/topup-request'&&req.method==='POST'){
     const adv=String(body?.advertiser||'').slice(0,64),amount=+body?.amountUsd;
     if(!adv||!(amount>0))return json({error:'advertiser + amountUsd required'},400);
@@ -533,6 +536,17 @@ async function logQuality(env,meta,q,escalations,provider){
   const cur=JSON.parse(await kv.get(k)||'{"count":0,"sum":0,"below":0,"escalations":0}');
   cur.count++;cur.sum+=q.score;if(!q.passed)cur.below++;cur.escalations+=escalations;
   await kv.put(k,JSON.stringify(cur));}catch(e){}}
+// Aggregate usage counters only (counts/tokens per day/provider/task).
+// NEVER prompt/answer text, never key values.
+async function logUsage(env,rec){
+ const kv=env.AUTH_KV; if(!kv)return;
+ try{const day=new Date().toISOString().slice(0,10),k=`usage:${day}`;
+  const cur=JSON.parse(await kv.get(k)||'{"requests":0,"ok":0,"failed":0,"calls":0,"tokensIn":0,"tokensOut":0,"byProvider":{},"byTask":{}}');
+  cur.requests++; if(rec.ok)cur.ok++; else cur.failed++;
+  cur.calls+=rec.calls||0; cur.tokensIn+=rec.tokensIn||0; cur.tokensOut+=rec.tokensOut||0;
+  if(rec.provider)cur.byProvider[rec.provider]=(cur.byProvider[rec.provider]||0)+1;
+  if(rec.task)cur.byTask[rec.task]=(cur.byTask[rec.task]||0)+1;
+  await kv.put(k,JSON.stringify(cur));}catch(e){}}
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
   const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
@@ -710,7 +724,66 @@ async function handleAdmin(req,env,u){
       money:{revenueUsd:+revenue.toFixed(2),adSpendUsd:+spend.toFixed(2),
         outstandingBalanceUsd:+balance.toFixed(2)},
       payments:{paystationConfigured:!!creds,environment:creds?.env||null,source:creds?.source||null,
-        orders:orderKeys.length}}); }
+        orders:orderKeys.length},
+      providers:{ready:PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).length,
+        total:PROVIDERS.length,
+        keyed:PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).length,
+        noKey:PROVIDERS.filter(p=>!p[3]).length},
+      usageToday:JSON.parse(await kvGet(env,'usage:'+new Date().toISOString().slice(0,10))||'null')}); }
+  if(u.pathname==='/admin/providers'&&req.method==='GET'){
+    const now=Date.now();
+    return json({ok:true,note:'Status and pool size only — key values are never returned.',
+      providers:PROVIDERS.map(([id,base,model,envVar])=>{
+        const n=envVar?keys(env,envVar).length:0;
+        const cooling=envVar?Array.from({length:n},(_,i)=>(cooldown[envVar+':'+i]||0)>now).filter(Boolean).length:0;
+        return {id,model,base,needsKey:!!envVar,keyCount:n,coolingDown:cooling,
+          status:!envVar?'live (no key)':n?(cooling>=n?'cooling down':'live'):'no key yet'};})});}
+  if(u.pathname==='/admin/usage'&&req.method==='GET'){
+    const days=[];const today=new Date();
+    for(let i=13;i>=0;i--){const d=new Date(today.getTime()-i*86400000).toISOString().slice(0,10);
+      const raw=await kvGet(env,'usage:'+d);
+      days.push({date:d,...(raw?JSON.parse(raw):{requests:0,ok:0,failed:0,calls:0,tokensIn:0,tokensOut:0,byProvider:{},byTask:{}})});}
+    const tot=days.reduce((a,x)=>({requests:a.requests+x.requests,ok:a.ok+x.ok,failed:a.failed+x.failed,
+      calls:a.calls+x.calls,tokensIn:a.tokensIn+x.tokensIn,tokensOut:a.tokensOut+x.tokensOut}),
+      {requests:0,ok:0,failed:0,calls:0,tokensIn:0,tokensOut:0});
+    const qualityKeys=await kvList(env,'quality:');let qs=0,qn=0;
+    for(const k of qualityKeys){const raw=await kvGet(env,k);if(!raw)continue;
+      try{const q=JSON.parse(raw);qn+=q.count||0;qs+=q.sum||0;}catch(e){}}
+    return json({ok:true,days,totals14d:tot,
+      quality:{samples:qn,avgScore:qn?+(qs/qn).toFixed(2):null},
+      note:'Aggregate counters from today onward; no prompt/answer text stored.'});}
+  if(u.pathname==='/admin/users'&&req.method==='GET'){
+    const q=(u.searchParams.get('q')||'').toLowerCase();
+    const userKeys=await kvList(env,'user:');const users=[];
+    for(const k of userKeys){const raw=await kvGet(env,k);if(!raw)continue;const usr=JSON.parse(raw);
+      if(q&&!(usr.email.includes(q)||(usr.name||'').toLowerCase().includes(q)))continue;
+      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,
+        disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null});}
+    users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    return json({ok:true,total:userKeys.length,users:users.slice(0,500)});}
+  if(u.pathname==='/admin/users/update'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase();
+    const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);
+    const usr=JSON.parse(raw);
+    if(typeof body.disabled==='boolean')usr.disabled=body.disabled;
+    if(body.verified===true){usr.verified=true;delete usr.verifyHash;delete usr.codeHash;delete usr.verifyExp;}
+    await kvPut(env,'user:'+email,JSON.stringify(usr));
+    return json({ok:true,email,disabled:!!usr.disabled,verified:!!usr.verified});}
+  if(u.pathname==='/admin/settings/general'&&req.method==='GET'){
+    const raw=await kvGet(env,'settings:general');
+    return json({ok:true,settings:raw?JSON.parse(raw):{adsEnabled:true,announcement:''},
+      system:{authStorage:env.AUTH_KV?'kv':'memory',adsStorage:env.ADS_KV?'kv':'memory',
+        verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?'resend':'pending setup',
+        oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),
+               github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},
+        accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||'').trim(),
+        adminPasswordSet:!!env.ADMIN_PASSWORD}});}
+  if(u.pathname==='/admin/settings/general'&&req.method==='POST'){
+    const settings={adsEnabled:body?.adsEnabled!==false,
+      announcement:String(body?.announcement||'').slice(0,200),
+      updatedAt:new Date().toISOString()};
+    await kvPut(env,'settings:general',JSON.stringify(settings));
+    return json({ok:true,settings});}
   if(u.pathname==='/admin/settings/payments'&&req.method==='GET'){
     const creds=await paystationCreds(env);
     return json({ok:true,paystation:{configured:!!creds,merchantId:mask(creds?.merchantId),
@@ -863,7 +936,8 @@ export default { async fetch(req,env){
       callsUsed++; const r=await tryProvider(env,p,payload); if(r)return r; }
     return null;};
   let out=await callLane(callBody);
-  if(!out) return json({error:"all free providers busy — try again shortly"},503);
+  if(!out){ await logUsage(env,{ok:false,task:meta.task,calls:callsUsed});
+    return json({error:"all free providers busy — try again shortly"},503); }
   let q=scoreAnswer(out.choices?.[0]?.message?.content||"",meta);
   const wantCritic=body.doivo?.critic===true||(meta.complexity>=3&&authed&&body.doivo?.critic!==false);
   // Escalation ladder while below the 18-19/20 bar and budget remains:
@@ -911,6 +985,8 @@ export default { async fetch(req,env){
     if(fq.score>=q.score){out=fixed;q=fq;} else break;
   }
   await logQuality(env,meta,q,escalations,out.provider);
+  await logUsage(env,{ok:true,task:meta.task,provider:out.provider,calls:callsUsed,
+    tokensIn:out.usage?.prompt_tokens||0,tokensOut:out.usage?.completion_tokens||0});
   out.doivo={task:meta.task,complexity:meta.complexity,skills:meta.skills,
     coreSkills:CORE_SKILLS,critic:criticRan,callsUsed,budget,
     quality:{score:q.score,max:20,threshold:q.threshold,passed:q.passed,

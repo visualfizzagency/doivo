@@ -1,0 +1,287 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Doivo</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
+<style>
+:root{--paper:#F7F5F0;--ink:#111827;--violet:#6D28D9;--mut:#6b7280;--line:#e7e2d6;--card:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--violet);text-decoration:none}.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+nav{border-bottom:1px solid var(--line);background:rgba(247,245,240,.92);position:sticky;top:0;z-index:5}
+.nav{display:flex;align-items:center;gap:14px;height:62px}.nav img{height:30px}
+.tag{background:var(--ink);color:#fff;font-size:11px;font-weight:700;letter-spacing:.12em;padding:4px 9px;border-radius:999px}
+.nav .sp{flex:1}.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
+ color:var(--ink);padding:8px 16px;border-radius:999px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.v{background:var(--violet);border-color:var(--violet);color:#fff}.btn:hover{filter:brightness(.97)}
+.btn.sm{padding:4px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
+h1{font-size:34px;margin:28px 0 4px}h1 em{font-family:Georgia,serif;font-weight:400}
+.sub{color:var(--mut);margin:0 0 22px}.hidden{display:none!important}
+#loginCard{max-width:420px;margin:70px auto;background:var(--card);border:1px solid var(--line);
+ border-radius:18px;padding:30px;box-shadow:0 18px 50px rgba(17,24,39,.08)}
+#loginCard h2{margin:0 0 6px}.muted{color:var(--mut);font-size:13.5px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
+input,select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit}
+input:focus{outline:2px solid var(--violet);outline-offset:1px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.tabs button{border:1px solid var(--line);background:transparent;padding:8px 16px;border-radius:999px;
+ font-weight:600;cursor:pointer;font:inherit;font-size:14px;color:var(--mut)}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi span{color:var(--mut);font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.kpi b{display:block;font-size:29px;margin-top:4px}.kpi small{color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.panel h3{margin:0 0 12px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em;
+ padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #f0ece1;vertical-align:top}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.ok{background:#dcfce7;color:var(--ok)}.pill.warn{background:#fef3c7;color:var(--warn)}
+.pill.bad{background:#fee2e2;color:var(--bad)}.pill.grey{background:#eef0f3;color:var(--mut)}
+.bar{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:10px}
+.bar div{flex:1;background:var(--violet);border-radius:5px 5px 0 0;min-height:3px;opacity:.88}
+.barlbl{display:flex;gap:5px}.barlbl span{flex:1;text-align:center;font-size:10.5px;color:var(--mut)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:180px}
+.msg{margin-top:12px;font-size:14px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600;margin:14px 0}
+.switch input{width:auto;transform:scale(1.25);accent-color:var(--violet)}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}table{font-size:13px}
+ .tblwrap{overflow-x:auto}h1{font-size:27px}}
+</style></head><body>
+<nav><div class="wrap nav"><a href="/"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a>
+<span class="tag">ADMIN</span><span class="sp"></span>
+<a href="/chat">Chat</a><a href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">Ads admin</a>
+<button class="btn sm hidden" id="logout">Log out</button></div></nav>
+<div class="wrap">
+ <div id="loginCard">
+  <h2>Owner <em style="font-family:Georgia,serif;font-weight:400">login</em></h2>
+  <p class="muted">Users, providers, usage, ads and settings — owner only.
+  The password is checked on the server; nothing here is public.</p>
+  <label for="pw">Admin password</label>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+  <button class="btn v" id="loginBtn" style="width:100%;justify-content:center;margin-top:18px">Log in</button>
+  <p class="msg" id="loginMsg"></p>
+ </div>
+
+ <div id="app" class="hidden">
+  <h1>Doivo <em>admin</em></h1>
+  <p class="sub">Live from the gateway. Key values are never shown — status and pool size only.</p>
+  <div class="tabs" id="tabs">
+   <button data-t="overview" class="on">Overview</button><button data-t="users">Users</button>
+   <button data-t="providers">Providers</button><button data-t="usage">Usage</button>
+   <button data-t="ads">Ads</button><button data-t="settings">Settings</button>
+  </div>
+
+  <section data-s="overview">
+   <div class="kpis">
+    <div class="kpi"><span>Users</span><b id="kUsers">—</b><small id="kUsersSub"></small></div>
+    <div class="kpi"><span>Providers live</span><b id="kProv">—</b><small id="kProvSub"></small></div>
+    <div class="kpi"><span>Requests today</span><b id="kReq">—</b><small id="kReqSub"></small></div>
+    <div class="kpi"><span>Ad revenue</span><b id="kRev">—</b><small id="kRevSub"></small></div>
+   </div>
+   <div class="panel"><h3>Recent users</h3><div class="tblwrap" id="recentUsers">—</div></div>
+  </section>
+
+  <section data-s="users" class="hidden">
+   <div class="panel"><h3>Users <span class="muted" id="userCount"></span></h3>
+    <div class="row"><div><label for="userQ">Search name or email</label>
+    <input id="userQ" placeholder="search…"></div>
+    <div style="flex:0"><button class="btn" id="userSearch">Search</button></div></div>
+    <div class="tblwrap" id="userTable" style="margin-top:14px">—</div>
+    <p class="msg" id="userMsg"></p></div>
+  </section>
+
+  <section data-s="providers" class="hidden">
+   <div class="panel"><h3>Provider pool</h3>
+    <p class="muted">Tried in order; no-key lanes are the public fallback.
+    Add keys as gateway secrets — they never appear here.</p>
+    <div class="tblwrap" id="provTable">—</div></div>
+  </section>
+
+  <section data-s="usage" class="hidden">
+   <div class="kpis">
+    <div class="kpi"><span>Requests · 14d</span><b id="uReq">—</b><small id="uReqSub"></small></div>
+    <div class="kpi"><span>Tokens in · 14d</span><b id="uIn">—</b><small>reported by providers</small></div>
+    <div class="kpi"><span>Tokens out · 14d</span><b id="uOut">—</b><small>reported by providers</small></div>
+    <div class="kpi"><span>Quality avg</span><b id="uQ">—</b><small id="uQSub"></small></div>
+   </div>
+   <div class="panel"><h3>Requests per day</h3><div class="bar" id="uBar"></div>
+    <div class="barlbl" id="uBarLbl"></div><p class="muted" id="uNote"></p></div>
+   <div class="panel"><h3>By provider · today</h3><div class="tblwrap" id="uProv">—</div></div>
+  </section>
+
+  <section data-s="ads" class="hidden">
+   <div class="panel"><h3>Pending top-ups</h3><div class="tblwrap" id="topupTable">—</div>
+    <p class="msg" id="adsMsg"></p></div>
+   <div class="panel"><h3>Advertisers</h3><div class="tblwrap" id="advTable">—</div></div>
+   <div class="panel"><h3>Campaigns</h3><div class="tblwrap" id="campTable">—</div>
+    <p class="muted">Full campaign tools live in the
+    <a href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">ads admin</a>.</p></div>
+  </section>
+
+  <section data-s="settings" class="hidden">
+   <div class="panel"><h3>General</h3>
+    <label class="switch"><input type="checkbox" id="setAds"> Sponsored cards enabled</label>
+    <label for="setAnn">Announcement (shown to users, optional)</label>
+    <input id="setAnn" maxlength="200" placeholder="e.g. New models added">
+    <button class="btn v" id="setSave" style="margin-top:16px">Save settings</button>
+    <p class="msg" id="setMsg"></p></div>
+   <div class="panel"><h3>System</h3><div class="tblwrap" id="sysTable">—</div></div>
+   <div class="panel"><h3>Payments — PayStation</h3>
+    <p class="muted">Credentials are write-only: masked, stored encrypted on the server,
+    never returned in full.</p>
+    <div id="payState" class="muted">—</div>
+    <div class="row">
+     <div><label for="psId">Merchant ID</label><input id="psId" autocomplete="off"></div>
+     <div><label for="psPw">Password</label><input id="psPw" type="password" autocomplete="new-password"></div>
+     <div><label for="psEnv">Environment</label>
+      <select id="psEnv"><option value="live">Live</option><option value="sandbox">Sandbox</option></select></div>
+    </div>
+    <button class="btn v" id="psSave" style="margin-top:16px">Save PayStation</button>
+    <button class="btn" id="psTest" style="margin-top:16px">Test connection</button>
+    <p class="msg" id="psMsg"></p></div>
+  </section>
+ </div>
+</div>
+<script>
+let GW='https://doivo-gateway.loomreply.workers.dev';
+fetch('ads.json').then(r=>r.json()).then(c=>{if(c.settings?.gatewayUrl)GW=c.settings.gatewayUrl.replace(/\/$/,'')}).catch(()=>{});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tok=()=>sessionStorage.getItem('doivo_admin')||'';
+async function api(path,opts={}){
+ const r=await fetch(GW+path,{...opts,headers:{'Content-Type':'application/json',
+  Authorization:'Bearer '+tok(),...(opts.headers||{})}});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401){sessionStorage.removeItem('doivo_admin');showLogin('Session expired — log in again.');}
+ if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+ return j;}
+function showLogin(msg){$('app').classList.add('hidden');$('loginCard').classList.remove('hidden');
+ $('logout').classList.add('hidden');if(msg){$('loginMsg').textContent=msg;$('loginMsg').className='msg err';}}
+async function login(){
+ $('loginBtn').disabled=true;$('loginMsg').textContent='';
+ try{const r=await fetch(GW+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({password:$('pw').value})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.setupPending?'Admin setup pending: set the ADMIN_PASSWORD gateway secret first.':(j.error||'Login failed'));
+  sessionStorage.setItem('doivo_admin',j.token);$('pw').value='';await enter();
+ }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
+ $('loginBtn').disabled=false;}
+$('loginBtn').onclick=login;
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('logout').onclick=()=>{sessionStorage.removeItem('doivo_admin');showLogin('Logged out.');};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',x.dataset.s!==b.dataset.t));});
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const userRow=u=>`<tr><td><b>${esc(u.name||'—')}</b><br><span class="muted">${esc(u.email)}</span></td>
+ <td>${esc(u.provider||'email')}</td>
+ <td>${u.disabled?pill('disabled','bad'):u.verified?pill('verified','ok'):pill('unverified','warn')}</td>
+ <td class="muted">${esc((u.createdAt||'').slice(0,10))}</td>
+ <td style="white-space:nowrap">
+  ${u.verified?'':`<button class="btn sm" data-act="verify" data-email="${esc(u.email)}">Verify</button>`}
+  <button class="btn sm" data-act="${u.disabled?'enable':'disable'}" data-email="${esc(u.email)}">${u.disabled?'Enable':'Disable'}</button>
+ </td></tr>`;
+const userTable=us=>us.length?`<table><tr><th>User</th><th>Via</th><th>Status</th><th>Joined</th><th></th></tr>${us.map(userRow).join('')}</table>`:'<p class="muted">No users yet.</p>';
+async function loadUsers(){
+ const q=encodeURIComponent($('userQ').value.trim());
+ const j=await api('/admin/users'+(q?'?q='+q:''));
+ $('userCount').textContent='· '+j.total+' total';
+ $('userTable').innerHTML=userTable(j.users);}
+$('userSearch').onclick=()=>loadUsers().catch(e=>{$('userMsg').textContent=e.message;$('userMsg').className='msg err';});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;b.disabled=true;
+ try{
+  if(b.dataset.act==='approve'){
+   await api('/admin/ads/approve-topup',{method:'POST',body:JSON.stringify({id:b.dataset.id})});
+   $('adsMsg').textContent='Top-up approved and credited.';$('adsMsg').className='msg ok';await enter();return;}
+  const body={email:b.dataset.email};
+  if(b.dataset.act==='disable')body.disabled=true;
+  if(b.dataset.act==='enable')body.disabled=false;
+  if(b.dataset.act==='verify')body.verified=true;
+  await api('/admin/users/update',{method:'POST',body:JSON.stringify(body)});
+  $('userMsg').textContent='Updated '+body.email;$('userMsg').className='msg ok';
+  await loadUsers();
+ }catch(err){const m=b.dataset.act==='approve'?$('adsMsg'):$('userMsg');
+  m.textContent=err.message;m.className='msg err';b.disabled=false;}});
+async function enter(){
+ const [ov,prov,usage,gen,pay]=await Promise.all([
+  api('/admin/overview'),api('/admin/providers'),api('/admin/usage'),
+  api('/admin/settings/general'),api('/admin/settings/payments')]);
+ $('loginCard').classList.add('hidden');$('app').classList.remove('hidden');
+ $('logout').classList.remove('hidden');
+ $('kUsers').textContent=ov.users.total;
+ $('kUsersSub').textContent=ov.users.verified+' verified';
+ $('kProv').textContent=ov.providers.ready+' / '+ov.providers.total;
+ $('kProvSub').textContent=ov.providers.keyed+' keyed · '+ov.providers.noKey+' no-key';
+ const t=ov.usageToday||{requests:0,ok:0,failed:0};
+ $('kReq').textContent=t.requests;$('kReqSub').textContent=t.ok+' ok · '+t.failed+' failed';
+ $('kRev').textContent='$'+ov.money.revenueUsd.toFixed(2);
+ $('kRevSub').textContent='$'+ov.money.outstandingBalanceUsd.toFixed(2)+' advertiser balance';
+ $('recentUsers').innerHTML=userTable(ov.users.recent.slice(0,10));
+ await loadUsers();
+ $('provTable').innerHTML=`<table><tr><th>Provider</th><th>Model</th><th>Keys</th><th>Status</th></tr>${
+  prov.providers.map(p=>`<tr><td><b>${esc(p.id)}</b><br><span class="muted">${esc(p.base)}</span></td>
+   <td>${esc(p.model)}</td><td>${p.needsKey?p.keyCount:'—'}${p.coolingDown?` <span class="muted">(${p.coolingDown} cooling)</span>`:''}</td>
+   <td>${pill(p.status,p.status.startsWith('live')?'ok':p.status==='cooling down'?'warn':'grey')}</td></tr>`).join('')}</table>`;
+ const tot=usage.totals14d;
+ $('uReq').textContent=tot.requests;$('uReqSub').textContent=tot.ok+' ok · '+tot.failed+' failed · '+tot.calls+' model calls';
+ $('uIn').textContent=tot.tokensIn.toLocaleString();$('uOut').textContent=tot.tokensOut.toLocaleString();
+ $('uQ').textContent=usage.quality.avgScore??'—';
+ $('uQSub').textContent=usage.quality.samples+' scored answers / 20';
+ const max=Math.max(1,...usage.days.map(d=>d.requests));
+ $('uBar').innerHTML=usage.days.map(d=>`<div title="${d.date}: ${d.requests}" style="height:${Math.max(3,100*d.requests/max)}%"></div>`).join('');
+ $('uBarLbl').innerHTML=usage.days.map(d=>`<span>${d.date.slice(8)}</span>`).join('');
+ $('uNote').textContent=usage.note;
+ const today=usage.days[usage.days.length-1];
+ const bp=Object.entries(today.byProvider||{}).sort((a,b)=>b[1]-a[1]);
+ $('uProv').innerHTML=bp.length?`<table><tr><th>Provider</th><th>Answers today</th></tr>${
+  bp.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</table>`
+  :'<p class="muted">No chat usage recorded yet today.</p>';
+ $('topupTable').innerHTML=ov.pendingTopups.length?`<table><tr><th>Advertiser</th><th>Amount</th><th>Method / ref</th><th>When</th><th></th></tr>${
+  ov.pendingTopups.map(x=>`<tr><td><b>${esc(x.advertiser)}</b><br><span class="muted">${esc(x.email||'')}</span></td>
+   <td>$${(+x.amountUsd).toFixed(2)}</td><td>${esc(x.method)}<br><span class="muted">${esc(x.ref||'')}</span></td>
+   <td class="muted">${esc((x.at||'').slice(0,10))}</td>
+   <td><button class="btn sm v" data-act="approve" data-id="${esc(x.id)}">Approve</button></td></tr>`).join('')}</table>`
+  :'<p class="muted">No pending top-ups.</p>';
+ $('advTable').innerHTML=ov.advertisers.length?`<table><tr><th>Advertiser</th><th>Balance</th><th>Last activity</th></tr>${
+  ov.advertisers.map(a=>`<tr><td><b>${esc(a.advertiser)}</b></td><td>$${(+a.balanceUsd).toFixed(2)}</td>
+   <td class="muted">${a.ledger[0]?esc(a.ledger[0].type+' · '+a.ledger[0].at.slice(0,10)):'—'}</td></tr>`).join('')}</table>`
+  :'<p class="muted">No advertisers yet.</p>';
+ $('campTable').innerHTML=ov.campaigns.length?`<table><tr><th>Campaign</th><th>Advertiser</th><th>CPC</th></tr>${
+  ov.campaigns.map(c=>`<tr><td>${esc(c.campaign)}</td><td>${esc(c.advertiser)}</td><td>$${(+c.cpcUsd||0).toFixed(2)}</td></tr>`).join('')}</table>`
+  :'<p class="muted">No paid campaigns mapped yet — house ads run meanwhile.</p>';
+ $('setAds').checked=gen.settings.adsEnabled!==false;
+ $('setAnn').value=gen.settings.announcement||'';
+ const sy=gen.system;
+ $('sysTable').innerHTML=`<table>${[
+  ['Auth storage',sy.authStorage],['Ads storage',sy.adsStorage],
+  ['Verification email',sy.verificationEmail],
+  ['Google login',sy.oauth.google?'configured':'pending'],
+  ['GitHub login',sy.oauth.github?'configured':'pending'],
+  ['Access tokens',sy.accessTokensConfigured?'configured':'not set'],
+  ['Admin password',sy.adminPasswordSet?'set':'not set']]
+  .map(([k,v])=>`<tr><td><b>${k}</b></td><td>${pill(v,['kv','resend','configured','set'].includes(v)?'ok':'warn')}</td></tr>`).join('')}</table>`;
+ const ps=pay.paystation;
+ $('payState').textContent=ps.configured
+  ?`Configured (${ps.environment}, ${ps.source}) · merchant ${ps.merchantId||'—'}`
+  :'Not configured yet — ads stay house-only until credentials are saved.';
+ $('psEnv').value=ps.environment||'live';}
+$('setSave').onclick=async()=>{try{
+ await api('/admin/settings/general',{method:'POST',body:JSON.stringify(
+  {adsEnabled:$('setAds').checked,announcement:$('setAnn').value})});
+ $('setMsg').textContent='Settings saved.';$('setMsg').className='msg ok';
+}catch(e){$('setMsg').textContent=e.message;$('setMsg').className='msg err';}};
+$('psSave').onclick=async()=>{try{
+ await api('/admin/settings/payments',{method:'POST',body:JSON.stringify(
+  {merchantId:$('psId').value.trim(),password:$('psPw').value,environment:$('psEnv').value})});
+ $('psPw').value='';$('psMsg').textContent='Saved encrypted — checkout active.';$('psMsg').className='msg ok';
+ await enter();
+}catch(e){$('psMsg').textContent=e.message;$('psMsg').className='msg err';}};
+$('psTest').onclick=async()=>{try{
+ const j=await api('/admin/settings/payments/test',{method:'POST',body:'{}'});
+ $('psMsg').textContent=j.note;$('psMsg').className='msg ok';
+}catch(e){$('psMsg').textContent=e.message;$('psMsg').className='msg err';}};
+if(tok())enter().catch(()=>showLogin(''));
+</script></body></html>
