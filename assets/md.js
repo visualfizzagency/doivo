@@ -6,6 +6,7 @@ function inline(s){
   s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
   s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
   s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+  s=s.replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g,'<img src="$2" alt="$1" loading="lazy">');
   s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
   return s;
 }
@@ -21,6 +22,16 @@ window.renderMD=function(src){
     if(/^\u0001\d+\u0001$/.test(t)){flushP();flushL();html+=blocks[+t.slice(1,-1)];continue;}
     if(!t){flushP();flushL();continue;}
     let m;
+    if(/^\|.*\|$/.test(t)&&lines[lines.indexOf(raw)+1]!==undefined){}
+    if(/^\|?[\s:|-]+\|?$/.test(t)&&t.includes('-')&&t.includes('|'))continue; /* table separator */
+    if(t.startsWith('|')&&t.endsWith('|')&&t.split('|').length>2){
+      flushP();flushL();
+      const cells=t.slice(1,-1).split('|').map(c=>c.trim());
+      if(!html.endsWith('</tr>')&&!html.includes('<table data-open'))html+='<table data-open="1">';
+      const first=!html.endsWith('</tr>');
+      html+='<tr>'+cells.map(c=>'<'+(first?'th':'td')+'>'+inline(c)+'</'+(first?'th':'td')+'>').join('')+'</tr>';
+      continue;}
+    if(html.includes('<table data-open')&&html.endsWith('</tr>')){html=html.replace('<table data-open="1">','<table>')+'</table>';}
     if(m=t.match(/^(#{1,4})\s+(.*)/)){flushP();flushL();const n=Math.min(m[1].length+2,5);html+='<h'+n+'>'+inline(m[2])+'</h'+n+'>';continue;}
     if(/^(-{3,}|\*{3,})$/.test(t)){flushP();flushL();html+='<hr>';continue;}
     if(m=t.match(/^[-*•]\s+(.*)/)){flushP();if(list!=='ul'){flushL();html+='<ul>';list='ul';}html+='<li>'+inline(m[1])+'</li>';continue;}
@@ -29,6 +40,7 @@ window.renderMD=function(src){
     flushL();para.push(line);
   }
   flushP();flushL();
+  if(html.includes('<table data-open'))html=html.replace('<table data-open="1">','<table>')+'</table>';
   return html;
 };
 document.addEventListener('click',async e=>{

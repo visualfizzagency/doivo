@@ -43,6 +43,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a href="/desktop">Desktop agent <span class="tag">PC</span></a>
 <a href="#chat" data-open-skills>Skills <span class="tag">auto</span></a>
 <a href="#chat" data-open-motion>Motion Studio <span class="tag">video</span></a>
+<a href="#chat" data-open-web>Website builder <span class="tag">preview</span></a>
 <a href="/models">Free model pool <span class="tag">$0</span></a>
 <h5>Account</h5><a href="/settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings · name &amp; language</a>
 <div class="side-auth" id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></div>
@@ -56,7 +57,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div class="msgs" id="msgs" aria-live="polite">
 <div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Describe the outcome — Doivo plans the steps, uses its skills and tools, checks the result, and delivers. Free, powered by a pool of free AI models.</p>
 <div class="prompt-grid">
-<button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
+<button class="prompt-card" type="button" data-open-web><b>Build a website</b><span>Live preview + code + download, right in chat</span></button>
 <button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
 <button class="prompt-card chip" type="button"><b>Work on my PC</b><span>Desktop agent: Photoshop, Excel, files</span></button>
 <button class="prompt-card" type="button" data-open-motion><b>Make a motion video</b><span>Give a topic \u2014 Doivo writes &amp; renders it in chat</span></button>
@@ -75,6 +76,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <button class="chip" type="button" data-open-skills style="padding:5px 11px;font-size:12px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Skills <span class="skill-count" id="skillCount"></span></button>
 <button class="iconbtn" type="button" id="voiceBtn" title="Voice input" aria-label="Voice input"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
 <button class="chip" type="button" data-open-motion style="padding:5px 11px;font-size:12px">Motion video</button>
+<button class="chip" type="button" data-open-web style="padding:5px 11px;font-size:12px">Website</button>
 <span class="model-pill"><i></i>Free · $0</span>
 <span class="comp-hint">Enter to send · Shift+Enter new line · / focus</span>
 <button class="sendbtn" id="sendBtn" type="submit" aria-label="Send">↑</button>
@@ -114,16 +116,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <p class="meta" id="gateMsg" style="margin-top:12px"></p>
 <p class="meta"><a href="/">← Back to home (demo)</a></p>
 </div></div>
-<script src="assets/md.js"></script><script src="assets/motion.js"></script><script src="assets/chat-tools.js"></script><script src="assets/partner-cards.js?v=3"></script><script>
+<script src="assets/md.js"></script><script src="assets/motion.js"></script><script src="assets/web-preview.js"></script><script src="assets/artifacts.js"></script><script src="assets/chat-tools.js"></script><script src="assets/partner-cards.js?v=3"></script><script>
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
 const chatHistory=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
 // Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
-const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Output ONLY the final answer for the user: never reveal internal reasoning, planning or chain-of-thought, never use <think> tags, and never write monologue about what the user is asking or what you should include — start directly with the answer. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
+const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Output ONLY the final answer for the user: never reveal internal reasoning, planning or chain-of-thought, never use <think> tags, and never write monologue about what the user is asking or what you should include — start directly with the answer. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. What you can do in this web chat (state this honestly when asked what you can do; never say you cannot do these): chat/explain/write/translate in any language; code and debug; BUILD A COMPLETE WEBSITE in chat — you write the full single-file HTML and the chat shows a live preview with code view and an index.html download; motion video — script first for approval, then preview + WebM download in chat; generate an image/poster/logo with preview + download; make charts (bar/line/pie) with PNG/CSV download; create documents/spreadsheets as downloadable files (Word .doc, CSV for Excel, Markdown, print-to-PDF); QR codes; tables with CSV download; read a website link the user gives and use its real content. Honest limits: the website preview/download is made in the user browser — you do NOT publish/host it live on a domain (they download index.html and host it anywhere; offer edits instead); web chat cannot touch their PC/local apps (Doivo Desktop can, rule above); you cannot send emails/messages, make payments or bookings yourself; live/latest facts may be outdated — say so when freshness matters. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
 const CORE_HINTS=[
  [/\b(pc|computer|desktop|photoshop|excel|word|local file|my files|folder|mouse|keyboard|installed app)\b|amar pc|computer e|desktop e/i,'Desktop routing: lead with install/open free Doivo Desktop https://doivoai.com/desktop (download https://doivoai.com/download); web chat cannot touch local apps/files, Desktop can with permission. Do not lead with a refusal.'],
- [/```|\b(code|bug|debug|function|api|website|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
+ [/\b(website|landing page|web ?page|portfolio site)\b|website banao|ওয়েবসাইট/i,'Website skill: you CAN build websites in this chat with a live preview, code view and index.html download. When asked to build one, deliver a complete single-file HTML document (inline CSS/JS, responsive, no placeholder/lorem text) in one ```html code block; the chat renders the preview automatically. Never say you cannot build or preview a website. Be honest that it is not published/hosted until the user downloads and hosts it.'],
+ [/```|\b(code|bug|debug|function|api|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
  [/\b(calculate|solve|percentage|interest)\b|hisab/i,'Data/math skill: show working step by step, keep units, sanity-check, bold final answer.'],
  [/\b(research|compare|best|latest|review)\b|research koro/i,'Research skill: facts vs opinion, flag date-sensitive claims, never invent sources; if freshness matters and no live web, say so.'],
  [/\b(write|essay|letter|email|caption|story)\b|likho/i,'Writing skill: match tone/language, concrete, cut filler, ready-to-use text first.'],
@@ -153,7 +156,7 @@ function systemFor(text){const parts=[CORE_PROMPT];
  for(const cs of((typeof SETTINGS!=='undefined'&&SETTINGS.customSkills)||[]))parts.push('User skill "'+cs.name+'": '+cs.text);
  return parts.join('\n');}
 function requestMessages(){const last=[...chatHistory].reverse().find(m=>m.role==='user');
- return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system').slice(-12)];}
+ return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system').slice(-12).map(m=>({role:m.role,content:String(m.content).replace(/```html[\s\S]*?```/gi,'[website HTML delivered in chat with preview + download]')}))];}
 
 /* Reasoning-leak guard: some free models stream their internal
    monologue in content (<think> blocks or plain "the user is
@@ -173,7 +176,7 @@ function looksLikeMonologue(txt){
  const planning=(t.match(/\b(let me|i should|i need to|i might|i'll|the user|should include|make sure to|that should cover)\b/gi)||[]).length;
  return planning>=3 && !/```/.test(t);}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
-function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(cleanAIText(t));else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai'){b.innerHTML=renderMD(cleanAIText(t));if(window.__doivoWeb)__doivoWeb.enhance(b,t);if(window.__doivoArt)__doivoArt.enhance(b);}else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
   const ctl=new AbortController();
   const onAbort=()=>ctl.abort();
@@ -183,7 +186,7 @@ async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
   const firstTimer=setTimeout(()=>{if(!gotToken)ctl.abort();},opts.firstTokenMs||15000);
   const totalTimer=setTimeout(()=>ctl.abort(),opts.totalMs||75000);
   try{
-  const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:1200,stream:!!onToken})});
+  const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:opts.maxTokens||1200,stream:!!onToken})});
   if(!r.ok) throw new Error(url+' '+r.status);
   if(onToken&&r.body){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',used=model;
     while(true){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -266,6 +269,24 @@ async function writeMotionScript(topic,site){
    const m=r.value.text.match(/\{[\s\S]*\}/);if(!m)continue;
    try{const j=JSON.parse(m[0]);if(j&&j.title)return window.__doivoMotion.normScript(j,topic);}catch(e){}}
  throw new Error('script lanes busy');}
+
+/* Website: topic -> AI writes complete single-file HTML -> live preview in chat. */
+async function writeWebsite(topic,site,prevHtml,editAsk){
+ const sys='You build complete websites. Reply with ONLY one complete HTML document, no explanation, no markdown fences. Rules: single file, all CSS in <style> and JS in <script> inline; no external images/fonts/CDN (use CSS shapes, gradients, emoji-free inline SVG icons); responsive mobile-first; semantic HTML; real specific copy about the topic in the topic language (Bangla topic = Bangla copy), never lorem ipsum or placeholder text; sections: header/nav, hero with clear headline + CTA, features/services, about or how-it-works, testimonial or pricing if fitting, contact/footer; polished modern design, one accent colour fitting the topic, generous spacing, hover states, small JS interaction (menu, FAQ accordion or form validation). Keep it under ~450 lines so it completes.';
+ const user=prevHtml?('Edit this website as asked, return the FULL updated HTML document only.\nChange: '+editAsk+'\n\nCurrent HTML:\n'+prevHtml.slice(0,14000))
+  :('Build a website for: '+topic+(site?('\n\nWebsite data (use ONLY these real facts, invent nothing about the business):\nURL: '+site.url+'\nTitle: '+(site.title||'')+'\nDescription: '+(site.description||'')+'\nHeadings: '+((site.headings||[]).join(' | '))+'\nPage text: '+String(site.text||'').slice(0,3500)):'')); 
+ const prompt=[{role:'system',content:sys},{role:'user',content:user}];
+ const k=(key.value||'').trim();
+ const tries=[];
+ if(k)tries.push(()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
+ tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
+ tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
+ return await new Promise((resolve,reject)=>{
+  let done=0;
+  tries.forEach(fn=>fn().then(r=>{
+    const html=window.__doivoWeb&&__doivoWeb.extractHtml(r.text);
+    if(html)resolve(html);else if(++done===tries.length)reject(new Error('no html'));
+  }).catch(()=>{if(++done===tries.length)reject(new Error('web lanes busy')); }));});}
 form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__saveData)__saveData();
 const wait=add('','ai');const body=wait.querySelector('.md');const skillName=(()=>{const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];for(const id of en){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(t))return (OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id;}return null;})();
 if(window.__pendingMotion&&t.length<40&&/^(approve|approved|ok|okay|yes|ha|hmm|banao|baniye dao|make it|go ahead|thik ache|done)\b/i.test(t)){
@@ -275,7 +296,9 @@ if(window.__pendingMotion&&t.length<40&&/^(approve|approved|ok|okay|yes|ha|hmm|b
  chatHistory.push({role:'assistant',content:'User approved the motion script; video preview made in chat.'});
  if(window.__saveData)__saveData();return;}
 const isMotion=!!(window.__doivoMotion&&__doivoMotion.isIntent(t));
-const steps=isMotion?['Understanding your topic','Writing the video script','Designing the scenes','Rendering the preview']:['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
+const prevWebHtml=(()=>{if(!window.__doivoWeb)return null;for(let i=chatHistory.length-2;i>=0;i--){if(chatHistory[i].role==='assistant'){const h=__doivoWeb.extractHtml(chatHistory[i].content);if(h)return h;}}return null;})();
+const isWeb=!!(window.__doivoWeb&&!isMotion&&(__doivoWeb.isIntent(t)||__doivoWeb.isEditIntent(t,prevWebHtml)));
+const steps=isWeb?['Understanding your website','Planning the sections','Writing the code','Rendering the preview']:isMotion?['Understanding your topic','Writing the video script','Designing the scenes','Rendering the preview']:['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
 let stepI=0;const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span><div class="agent-steps">'+steps.map((x,i)=>'<div class="agent-step'+(i<stepI?' done':i===stepI?' now':'')+'"><i></i>'+x+'</div>').join('')+'</div>'};showThinking();
 const stepTimer=setInterval(()=>{if(stepI<steps.length-1){stepI++;showThinking();}},1400);
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
@@ -319,6 +342,79 @@ if(isMotion){const siteUrl=siteUrlFrom(t);
  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
  if(window.__doivoAnswerDone)__doivoAnswerDone(wait);
  msgs.scrollTop=msgs.scrollHeight;return;}
+
+if(isWeb){const siteUrl=siteUrlFrom(t);
+ const topic=__doivoWeb.topicFrom(t.replace(siteUrl||'','')).replace(/\s+/g,' ').trim()||siteUrl||t;
+ const editing=!!(prevWebHtml&&!__doivoWeb.isIntent(t));
+ let site=null;
+ if(siteUrl&&!editing){body.innerHTML='<span class="thinking" role="status"><img src="assets/doivo-icon.svg" alt=""><span>Visiting '+__doivoWeb.esc(siteUrl)+'…</span></span>';
+  site=await fetchSiteData(siteUrl);showThinking();}
+ let html=null,fallback=false;
+ try{html=await writeWebsite(topic,site,editing?prevWebHtml:null,t);}
+ catch(e){html=__doivoWeb.fallbackHtml(editing?'My website':(site?(site.title||topic):topic));fallback=true;}
+ clearInterval(stepTimer);
+ const renderWeb=(h,fb)=>{
+  body.innerHTML='<p>'+(fb?'The free lanes are busy, so here is a clean starter version — press <b>Remake</b> for the full AI design, or tell me what to change:'
+    :editing?'Done — here is your updated website. Preview it below, view the code, or download <b>index.html</b>:'
+    :'Done — your website is ready. Preview it below, view the code, or download <b>index.html</b> to host it anywhere:')+'</p><div class="web-slot"></div>'
+   +'<p>Want changes? Just say it — colours, sections, text, style — and I will rebuild it here.</p>';
+  __doivoWeb.mount(body.querySelector('.web-slot'),h,{onRemake:async btn=>{
+    btn.disabled=true;btn.textContent='Building…';
+    try{renderWeb(await writeWebsite(topic,site,editing?prevWebHtml:null,t),false);}
+    catch(e){btn.disabled=false;btn.textContent='Remake';}}});
+  msgs.scrollTop=msgs.scrollHeight;};
+ renderWeb(html,fallback);
+ chatHistory.push({role:'assistant',content:'Website built in chat with live preview and index.html download'+(editing?' (edited per user request)':' for "'+topic+'"')+(fallback?' (starter fallback, lanes busy)':'')+'.\n```html\n'+html+'\n```'});
+ if(window.__saveData)__saveData();
+ const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+ if(window.__doivoAnswerDone)__doivoAnswerDone(wait);
+ msgs.scrollTop=msgs.scrollHeight;return;}
+
+const A=window.__doivoArt;
+if(A&&(A.isImage(t)||A.isChart(t)||A.isQR(t)||A.isFile(t))){
+ const finish=(hist)=>{clearInterval(stepTimer);
+  chatHistory.push({role:'assistant',content:hist});if(window.__saveData)__saveData();
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+  if(window.__doivoAnswerDone)__doivoAnswerDone(wait);msgs.scrollTop=msgs.scrollHeight;};
+ if(A.isQR(t)){const data=(t.match(/https?:\/\/[^\s]+/)||[])[0]||A.topicFrom(t,'qr code');
+  body.innerHTML='<p>Here is your QR code:</p><div class="art-slot"></div>';
+  A.mountQR(body.querySelector('.art-slot'),data);
+  finish('QR code made in chat for: '+data);return;}
+ if(A.isImage(t)){const prompt=A.topicFrom(t,'image|picture|photo|poster|logo|illustration|drawing|wallpaper|thumbnail|banner');
+  body.innerHTML='<p>Making your image: <b>'+A.topicFrom(prompt,'x')+'</b></p><div class="art-slot"></div><p>Want a different style? Tell me and I will remake it.</p>';
+  A.mountImage(body.querySelector('.art-slot'),prompt);
+  finish('Image generated in chat with preview and download. Prompt: '+prompt);return;}
+ const askJson=async(sys,user)=>{
+  const prompt=[{role:'system',content:sys},{role:'user',content:user}];
+  const tries=[()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt,{maxTokens:2500,firstTokenMs:20000,totalMs:60000}),
+   ()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt,{maxTokens:2500,firstTokenMs:20000,totalMs:60000})];
+  const rs=await Promise.allSettled(tries.map(f=>f()));
+  for(const r of rs)if(r.status==='fulfilled'&&r.value.text)return r.value.text;
+  throw new Error('lanes busy');};
+ if(A.isChart(t)){let data=null;
+  try{const txt=await askJson('Reply ONLY JSON: {"type":"bar|line|pie","title":"...","labels":["..."],"values":[numbers]}. Use the user data exactly if given; if no data given, use clearly labelled example data and say Example in the title. Max 10 points. Same language as user.','Chart request: '+t);
+   const m=txt.match(/\{[\s\S]*\}/);data=JSON.parse(m[0]);
+   if(!Array.isArray(data.labels)||!Array.isArray(data.values))throw 0;
+   data.labels=data.labels.slice(0,10);data.values=data.values.slice(0,10).map(Number);
+  }catch(e){data=null;}
+  if(data){body.innerHTML='<p>Here is your chart:</p><div class="art-slot"></div>';
+   A.mountChart(body.querySelector('.art-slot'),data);
+   finish('Chart made in chat: '+data.title+' | '+data.labels.map((l,i)=>l+'='+data.values[i]).join(', '));return;}
+  body.innerHTML='<p>The free lanes are busy — send the chart request once more with your data (labels and numbers) and I will draw it here.</p>';
+  finish('Chart lanes busy, asked user to resend with data.');return;}
+ if(A.isFile(t)){const isCsv=/csv|excel|spreadsheet/i.test(t);
+  let content=null;
+  try{content=await askJson(isCsv
+    ?'Reply ONLY CSV data (header row first, comma separated, quote fields containing commas). No markdown fences, no explanation. Use user data exactly if given.'
+    :'Write the complete document in clean Markdown (headings, lists, tables where useful), ready to download. No preamble about yourself. Same language as user.','Request: '+t);
+   content=content.replace(/^```(?:csv|markdown|md)?\n?/i,'').replace(/```\s*$/,'').trim();
+  }catch(e){content=null;}
+  if(content){body.innerHTML='<p>Your file is ready — preview below, download from the buttons:</p><div class="art-slot"></div>';
+   A.mountDoc(body.querySelector('.art-slot'),'Doivo document',content,isCsv);
+   finish((isCsv?'CSV spreadsheet':'Document')+' made in chat with download buttons. Content:\n'+content.slice(0,3000));return;}
+  body.innerHTML='<p>The free lanes are busy — send the file request once more and I will make it here.</p>';
+  finish('File lanes busy, asked user to resend.');return;}
+}
 let lastRender=0,pendingText='';
 const paint=txt=>{pendingText=cleanAIText(txt);
  if(looksLikeMonologue(pendingText))return; /* hold: keep Thinking UI */
@@ -336,7 +432,7 @@ try{let{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
       if(t2&&!looksLikeMonologue(t2))text=t2;
     }catch(e){}}
   if(looksLikeMonologue(text))text='Sorry — that answer came out wrong. Please send the question once more and I will answer it directly.';
-  clearInterval(stepTimer);body.innerHTML=renderMD(text);
+  clearInterval(stepTimer);body.innerHTML=renderMD(text);if(window.__doivoWeb)__doivoWeb.enhance(body,text);if(window.__doivoArt)__doivoArt.enhance(body);
   chatHistory.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
   if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
@@ -444,7 +540,9 @@ att.addEventListener('change',()=>{[...att.files].forEach(f=>{const c=document.c
  c.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> <b></b> <span class="meta"></span><button type="button" aria-label="Remove"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
  c.querySelector('b').textContent=f.name;c.querySelector('.meta').textContent=Math.max(1,Math.round(f.size/1024))+' KB';
  c.querySelector('button').onclick=()=>c.remove();list.appendChild(c);
- if(!inp.value)inp.value='About the attached file "'+f.name+'": ';grow();inp.focus();});att.value='';});
+ if(f.type.startsWith('image/')){const im=document.createElement('img');im.src=URL.createObjectURL(f);im.style.cssText='width:34px;height:34px;object-fit:cover;border-radius:8px';c.prepend(im);}
+ if(/\.(txt|md|csv|json|log)$/i.test(f.name)&&f.size<200000){f.text().then(tx=>{inp.value=(inp.value?inp.value+'\n':'')+'[Attached file: '+f.name+']\n'+tx.slice(0,12000)+'\n\nAbout this file: ';grow();inp.focus();});}
+ else if(!inp.value){inp.value='About the attached file "'+f.name+'": ';grow();inp.focus();}});att.value='';});
 const vb=document.getElementById('voiceBtn'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 vb.onclick=()=>{if(!SR){inp.placeholder='Voice input needs Chrome or Edge — type instead…';return;}
  const r=new SR();r.interimResults=true;vb.textContent='●';
