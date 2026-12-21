@@ -34,6 +34,7 @@ const PROVIDERS = [
  ["byteplus","https://ark.ap-southeast.bytepluses.com/api/v3","seed-2-0-pro-260328","BYTEPLUS_API_KEY"],
  ["baidu-qianfan","https://qianfan.baidubce.com/v2","ERNIE-4.5-Turbo-128K","BAIDU_QIANFAN_API_KEY"],
  ["modelscope","https://api-inference.modelscope.cn/v1","Qwen/Qwen3.5-397B-A17B","MODELSCOPE_API_KEY"],
+ ["cloudflare-workers-ai","https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1","@cf/meta/llama-3.1-8b-instruct-fast","CLOUDFLARE_API_TOKEN"],
  ["xai-grok","https://api.x.ai/v1","grok-4.3","XAI_API_KEY"], // NOT free: prepaid credits only
  // no-key lanes (verified live 20 Dec 2026)
  ["kilo-gateway","https://ai-gateway.kilo.ai/api/v1","kilo-auto/free",null],
@@ -65,7 +66,12 @@ async function adStats(env,campaign,from,to){ const days=[]; let d=new Date(from
   const ti=days.reduce((a,x)=>a+x.impressions,0), tc=days.reduce((a,x)=>a+x.clicks,0);
   return {campaign,from,to,storage:env.ADS_KV?"kv":"memory (bind ADS_KV for persistence)",
     totals:{impressions:ti,clicks:tc,ctr:ti?+(100*tc/ti).toFixed(2):0},days}; }
-function keys(env,name){return name&&env[name]?env[name].split(",").map(s=>s.trim()).filter(Boolean):[]}
+const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"]};
+function keys(env,name){if(!name)return[];const names=[name,...(ENV_ALIASES[name]||[])];
+ return names.flatMap(n=>env[n]?env[n].split(",").map(s=>s.trim()).filter(Boolean):[])}
+function providerReady(env,p){return !p[3]||(keys(env,p[3]).length>0&&(p[0]!=="cloudflare-workers-ai"||!!env.CLOUDFLARE_ACCOUNT_ID))}
+// Voyage is embeddings/rerank only (no chat lane) — reported separately, never called for chat.
+const AUX_PROVIDERS=[["voyage-embeddings","VOYAGE_API_KEY"]];
 function pickKey(env,name){
   const ks=keys(env,name); if(!ks.length) return null;
   const now=Date.now();
@@ -554,7 +560,8 @@ async function tryProvider(env,p,body){
     let auth={};
     if(envVar){ const pk=pickKey(env,envVar); if(!pk) return null;
       auth={Authorization:"Bearer "+pk.k}; var keyIdx=pk.idx; }
-    const url = id==="pollinations" ? base+"/openai" : base+"/chat/completions";
+    const realBase=base.replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||""); if(realBase.includes("{"))return null;
+    const url = id==="pollinations" ? realBase+"/openai" : realBase+"/chat/completions";
     const payload={...body,model:body.model&&body.model!=="auto"&&body.model!=="auto:free"?body.model:model,stream:false};
     if(!payload.max_tokens||payload.max_tokens<500) payload.max_tokens=1500;
     let r; try{ r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)}); }
@@ -725,9 +732,9 @@ async function handleAdmin(req,env,u){
         outstandingBalanceUsd:+balance.toFixed(2)},
       payments:{paystationConfigured:!!creds,environment:creds?.env||null,source:creds?.source||null,
         orders:orderKeys.length},
-      providers:{ready:PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).length,
+      providers:{ready:PROVIDERS.filter(p=>providerReady(env,p)).length,
         total:PROVIDERS.length,
-        keyed:PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).length,
+        keyed:PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).length,
         noKey:PROVIDERS.filter(p=>!p[3]).length},
       usageToday:JSON.parse(await kvGet(env,'usage:'+new Date().toISOString().slice(0,10))||'null')}); }
   if(u.pathname==='/admin/providers'&&req.method==='GET'){
@@ -889,10 +896,10 @@ export default { async fetch(req,env){
     const from=u.searchParams.get("from")||new Date(Date.now()-13*86400000).toISOString().slice(0,10);
     return json(await adStats(env,campaign,from,to)); }
   if(u.pathname==="/"||u.pathname==="/health"){
-    const ready=PROVIDERS.filter(p=>!p[3]||keys(env,p[3]).length).map(p=>p[0]);
+    const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
       accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
-      keyPools:Object.fromEntries(PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length).map(p=>[p[0],keys(env,p[3]).length]))});
+      keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0])});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){
     // Core bundle built in + auto-on for every user; optional = user toggles.
@@ -912,7 +919,7 @@ export default { async fetch(req,env){
   // Keyed providers ONLY with a valid access token (protects owner quota from
   // public burn). Public/no-token traffic uses no-key lanes only, rate-limited.
   const pool=authed
-    ? [...PROVIDERS.filter(p=>p[3]&&keys(env,p[3]).length),...PROVIDERS.filter(p=>!p[3])]
+    ? [...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)),...PROVIDERS.filter(p=>!p[3])]
     : PROVIDERS.filter(p=>!p[3]);
   const meta=classifyTask(body.messages,body.doivo?.enabledSkills);
   const order=laneOrder(pool,meta.task);
