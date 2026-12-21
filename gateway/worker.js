@@ -66,10 +66,10 @@ async function adStats(env,campaign,from,to){ const days=[]; let d=new Date(from
   const ti=days.reduce((a,x)=>a+x.impressions,0), tc=days.reduce((a,x)=>a+x.clicks,0);
   return {campaign,from,to,storage:env.ADS_KV?"kv":"memory (bind ADS_KV for persistence)",
     totals:{impressions:ti,clicks:tc,ctr:ti?+(100*tc/ti).toFixed(2):0},days}; }
-const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"]};
+const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"],CLOUDFLARE_API_TOKEN:["CLOUDFLARE_WORKERS_AI_TOKEN","CF_API_TOKEN"]};
 function keys(env,name){if(!name)return[];const names=[name,...(ENV_ALIASES[name]||[])];
  return names.flatMap(n=>env[n]?env[n].split(",").map(s=>s.trim()).filter(Boolean):[])}
-function providerReady(env,p){return !p[3]||(keys(env,p[3]).length>0&&(p[0]!=="cloudflare-workers-ai"||!!env.CLOUDFLARE_ACCOUNT_ID))}
+function providerReady(env,p){return !p[3]||(keys(env,p[3]).length>0&&(p[0]!=="cloudflare-workers-ai"||!!(env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID)))}
 // Voyage is embeddings/rerank only (no chat lane) — reported separately, never called for chat.
 const AUX_PROVIDERS=[["voyage-embeddings","VOYAGE_API_KEY"]];
 function pickKey(env,name){
@@ -560,7 +560,7 @@ async function tryProvider(env,p,body){
     let auth={};
     if(envVar){ const pk=pickKey(env,envVar); if(!pk) return null;
       auth={Authorization:"Bearer "+pk.k}; var keyIdx=pk.idx; }
-    const realBase=base.replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||""); if(realBase.includes("{"))return null;
+    const realBase=base.replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID||""); if(realBase.includes("{"))return null;
     const url = id==="pollinations" ? realBase+"/openai" : realBase+"/chat/completions";
     const payload={...body,model:body.model&&body.model!=="auto"&&body.model!=="auto:free"?body.model:model,stream:false};
     if(!payload.max_tokens||payload.max_tokens<500) payload.max_tokens=1500;
