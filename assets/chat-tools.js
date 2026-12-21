@@ -88,9 +88,8 @@ if(side){
  mk('Copy whole chat',b=>copyText(chatMarkdown(),b));
  mk('Clear chat',()=>{
   if(!confirm('Clear this chat on this device?'))return;
-  document.getElementById('clearChat')?.click();
-  msgs.querySelectorAll('.msg').forEach((m,i)=>{if(i>0)m.remove();});
-  localStorage.removeItem('doivo_draft');});
+  if(window.__newChat)window.__newChat();
+  else{msgs.querySelectorAll('.msg').forEach(m=>m.remove());localStorage.removeItem('doivo_draft');}});
  box.prepend(search);
  const auth=document.getElementById('authArea');
  side.insertBefore(h,auth);side.insertBefore(box,auth);

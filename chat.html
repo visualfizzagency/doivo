@@ -262,7 +262,14 @@ async function loadData(){let local=null;
      else if(local)saveData();}}catch(e){}}}
 const _sn2=document.getElementById('setName');if(_sn2)_sn2.onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
 const _sl2=document.getElementById('setLang');if(_sl2)_sl2.onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
-const _cc=document.getElementById('clearChat');if(_cc)_cc.onclick=()=>{chatHistory.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
+window.__newChat=function(){chatHistory.length=1;msgs.querySelectorAll('.msg').forEach(n=>n.remove());
+ const es=document.getElementById('emptyState');if(es)es.style.display='';
+ const inp=document.getElementById('input');if(inp){inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));}
+ try{localStorage.removeItem('doivo_draft')}catch(e){}
+ const al=document.getElementById('attachList');if(al)al.innerHTML='';
+ document.querySelector('.app')?.classList.remove('side-open');
+ msgs.scrollTop=0;saveData();if(inp)inp.focus();};
+const _cc=document.getElementById('clearChat');if(_cc)_cc.onclick=()=>window.__newChat();
 const _submitSave=form.onsubmit;
 form.onsubmit=async e=>{const r=_submitSave(e);setTimeout(saveData,1500);return r;};
 window.__saveData=saveData;window.__loadData=loadData;renderSkillToggles();loadData();
@@ -292,7 +299,8 @@ const hs=document.getElementById('histSearch');
 if(hs)hs.addEventListener('input',()=>{const q=hs.value.toLowerCase();
  document.querySelectorAll('#histList a').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'':'none');});
 const nc=document.getElementById('newChatBtn');
-if(nc)nc.onclick=e=>{e.preventDefault();document.getElementById('clearChat')?.click();inp.focus();};
+if(nc)nc.onclick=e=>{e.preventDefault();if(window.__newChat)window.__newChat();else inp.focus();};
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='n'){e.preventDefault();if(window.__newChat)window.__newChat();}});
 })();
 </script><div class="tabbar"><a href="/chat"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Chat</a><a href="/models"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></i>Models</a><a href="/desktop"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i>Desktop</a><a href="#chat" data-open-skills><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></i>Skills</a><a href="/settings"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></i>Settings</a></div><script>document.getElementById('sideToggle')?.addEventListener('click',()=>document.querySelector('.app')?.classList.toggle(innerWidth<=760?'side-open':'side-collapsed'));</script><script>
 // Skills panel: add/toggle skills from the chat page itself + sidebar summary.
