@@ -42,7 +42,7 @@ const PROVIDERS = [
 ];
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
 const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
-const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","https://ads.doivoai.com","http://localhost:8000","http://127.0.0.1:8000"];
+const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","https://ads.doivoai.com","http://localhost:8000","http://127.0.0.1:8000","tauri://localhost","http://tauri.localhost","https://tauri.localhost"];
 function corsFor(req){ const o=req.headers.get("Origin")||"";
   return {"Access-Control-Allow-Origin":ALLOWED_ORIGINS.includes(o)?o:ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token,X-Admin-Token","Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Vary":"Origin"}; }
@@ -974,6 +974,30 @@ export default { async fetch(req,env){
       note:"Core skills need no setup. Save optional choices in settings.enabledSkills via PUT /me/data."});}
   if(u.pathname==="/v1/models") return json({object:"list",data:[{id:"auto:free",object:"model",owned_by:"doivo"},
     ...PROVIDERS.map(p=>({id:p[0]+"/"+p[2],object:"model",owned_by:p[0]}))]});
+  if(u.pathname==="/v1/audio/transcriptions"&&req.method==="POST"){
+    // Desktop voice STT: free Groq Whisper lane. Audio is forwarded, never stored.
+    const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
+    const h=(hits.get("stt:"+ip)||[]).filter(t=>now-t<60000);
+    if(h.length>=20) return json({error:"rate limit: 20/min per IP (fair use)"},429);
+    h.push(now); hits.set("stt:"+ip,h);
+    const form=await req.formData().catch(()=>null);
+    const file=form?.get("file");
+    if(!file||typeof file==="string") return json({error:"audio file required"},400);
+    if(file.size>8*1024*1024) return json({error:"audio too large (max 8MB, ~1 minute)"},413);
+    const picked=pickKey(env,"GROQ_API_KEY");
+    if(!picked) return json({error:"voice lane busy, try again in a minute"},503);
+    const out=new FormData();
+    out.append("file",file,file.name||"voice.webm");
+    out.append("model","whisper-large-v3-turbo");
+    out.append("response_format","json");
+    const lang=String(form.get("language")||"").slice(0,5);
+    if(lang&&lang!=="auto") out.append("language",lang);
+    const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
+      {method:"POST",headers:{Authorization:"Bearer "+picked.k},body:out});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) return json({error:"voice lane busy, try again in a minute"},502);
+    return json({text:(j.text||"").trim()});
+  }
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
   const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
   const h=(hits.get(ip)||[]).filter(t=>now-t<60000); 
