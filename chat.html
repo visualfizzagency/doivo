@@ -11,6 +11,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta name="robots" content="noindex"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
 <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css">
 <style>#gate{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+.thinking{display:inline-flex;align-items:center;gap:9px;color:#5b554b;font-size:15px}
+.thinking img{width:22px;height:22px;animation:thinkPulse 1.15s ease-in-out infinite;transform-origin:center}
+.thinking span{background:linear-gradient(90deg,#8a8378 0%,#2b2822 45%,#8a8378 90%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:thinkShimmer 1.6s linear infinite}
+@keyframes thinkPulse{0%,100%{transform:scale(.86) rotate(-6deg);opacity:.65}50%{transform:scale(1.12) rotate(6deg);opacity:1}}
+@keyframes thinkShimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.thinking img,.thinking span{animation:none;color:#5b554b}}
 #gate .gate-card{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:28px;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.25)}</style></head><body class="chat-page">
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMJNHQDN"
@@ -139,7 +145,7 @@ async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, s
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
 form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});if(window.__saveData)__saveData();
-const wait=add('Thinking…','ai');const body=wait.querySelector('.md');
+const wait=add('','ai');const body=wait.querySelector('.md');const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span>'};showThinking();
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 const lanes=[];
 if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
@@ -147,11 +153,11 @@ lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.a
 lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{})]);
 lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
-for(const[name,fn]of lanes){try{body.textContent='Thinking… ('+name+')';const{text,model}=await fn();
+for(const[name,fn]of lanes){try{showThinking();const{text,model}=await fn();
   body.innerHTML=renderMD(text);history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
-catch(err){lastErr=name+': '+err.message}}
-body.textContent='All free providers are busy right now — try again in a minute. ('+lastErr+')';};
+catch(err){lastErr='busy'}}
+body.textContent='All free providers are busy right now — try again in a minute.';};
 
 
 // --- Accounts: register/login/logout with email verification (gateway Worker).
