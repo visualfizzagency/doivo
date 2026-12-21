@@ -1,10 +1,10 @@
-// First-party sponsored banners OUTSIDE the chat box (owner rule Dec 21):
-// never inside the message stream or replies. Placements use standard
-// Google Ads sizes that fit the layout:
-//   below chat : 728x90 leaderboard / 468x60 / 360x60 / 320x50 (responsive)
-//   side rail  : 300x250 medium rectangles (desktop wide screens)
-// Labelled Sponsored, dismissible, frequency-capped, house ads rotate
-// until paid advertisers. Served same-origin from ads.json.
+// Sponsored placement (owner rule Dec 21 14:03):
+// - NO ad below the chat box/composer, never inside reply text.
+// - A labelled sponsored card may appear AFTER an answer, only
+//   sometimes: after the 1st answer, then every 5 answers,
+//   max 3 per session, dismissible (dismiss = none again this session).
+// - Side rail 300x250 only on very wide screens (>=1680px).
+// First-party from ads.json; house ads rotate until paid advertisers.
 (function(){
   var cfg=null,answers=0,shown=0,idx=Math.floor(Math.random()*99);
   try{shown=+sessionStorage.getItem('doivo_ad_shown')||0;}catch(e){}
@@ -16,37 +16,46 @@
     return cfg.campaigns.filter(function(c){return c.active&&c.url&&c.url!=='#'&&(!c.start||c.start<=today)&&(!c.end||c.end>=today);});}
   function pick(){var l=live();if(!l.length)return null;return l[(idx++)%l.length];}
   function safe(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
-  function render(slot){
-    if(dismissed()||shown>=6)return;
-    var c=pick();if(!c)return;
-    var kind=slot.getAttribute('data-ad-slot');
+  function cardHTML(c,kind){
     var icon=/^assets\//.test(c.icon||'')?c.icon:'assets/doivo-icon.svg';
     var img=/^assets\//.test(c.image||'')?c.image:'';
-    slot.innerHTML='<div class="ad-top"><span class="ad-label">Sponsored</span>'+
+    return '<div class="ad-top"><span class="ad-label">Sponsored</span>'+
       '<a class="ad-why" href="https://ads.doivoai.com" target="_blank" rel="noopener">Why this ad?</a>'+
       '<button type="button" class="ad-x" aria-label="Dismiss ad">✕</button></div>'+
       '<a class="ad-main" href="'+safe(c.url)+'" target="_blank" rel="noopener sponsored">'+
-      (kind!=='below'&&img?'<img class="ad-img" src="'+img+'" alt="">':'<img class="ad-icon" src="'+icon+'" alt="">')+
+      (kind!=='answer'&&img?'<img class="ad-img" src="'+img+'" alt="">':'<img class="ad-icon" src="'+icon+'" alt="">')+
       '<span class="ad-body"><b>'+safe(c.title)+'</b><span>'+safe(c.text)+'</span>'+
       '<small>'+safe(c.domain||'')+'</small></span>'+
       '<span class="ad-cta">'+safe(c.cta||'Learn more')+'</span></a>';
-    slot.querySelector('.ad-x').onclick=function(){
-      document.querySelectorAll('.ad-slot').forEach(function(s){s.innerHTML='';s.style.display='none';});
+  }
+  function wire(el,c,kind){
+    el.querySelector('.ad-x').onclick=function(){
+      document.querySelectorAll('.ad-slot,.ad-answer').forEach(function(s){s.remove();});
       try{sessionStorage.setItem('doivo_ad_dismissed','1');}catch(e){}};
-    slot.querySelector('.ad-main').addEventListener('click',function(){beacon('click',c.id,kind);});
-    shown++;try{sessionStorage.setItem('doivo_ad_shown',String(shown));}catch(e){}
+    el.querySelector('.ad-main').addEventListener('click',function(){beacon('click',c.id,kind);});
     beacon('impression',c.id,kind);
   }
-  function renderAll(){
-    if(dismissed()){document.querySelectorAll('.ad-slot').forEach(function(s){s.style.display='none';});return;}
-    document.querySelectorAll('.ad-slot').forEach(function(s){
-      var side=s.getAttribute('data-ad-slot')!=='below';
-      if(side&&!window.matchMedia('(min-width:1280px)').matches)return;
-      render(s);});
+  function renderSide(){
+    if(dismissed())return;
+    if(!window.matchMedia('(min-width:1680px)').matches)return;
+    document.querySelectorAll('.ad-rail .ad-slot').forEach(function(s){
+      var c=pick();if(!c)return;var kind=s.getAttribute('data-ad-slot');
+      s.innerHTML=cardHTML(c,kind);wire(s,c,kind);});
   }
-  fetch('ads.json').then(function(r){return r.json()}).then(function(c){cfg=c;renderAll();}).catch(function(){});
-  // Rotate the below-chat banner after answers (cap: max 6 impressions/session).
-  // Nothing is ever inserted into the message stream.
-  window.__doivoAnswerDone=function(){answers++;
-    if(answers%2===0){var s=document.querySelector('[data-ad-slot="below"]');if(s)render(s);}};
+  fetch('ads.json').then(function(r){return r.json()}).then(function(c){cfg=c;renderSide();}).catch(function(){});
+  // Called with the finished answer element; card goes after it,
+  // outside the reply text. Cap: answers 1, 6, 11 — max 3/session.
+  window.__doivoAnswerDone=function(answerEl){
+    answers++;
+    if(dismissed()||shown>=3||!cfg)return;
+    if(!(answers===1||answers%5===1))return;
+    var c=pick();if(!c||!answerEl||!answerEl.parentNode)return;
+    var card=document.createElement('div');
+    card.className='ad-slot ad-answer';card.setAttribute('role','complementary');
+    card.setAttribute('aria-label','Sponsored');
+    card.innerHTML=cardHTML(c,'answer');
+    answerEl.parentNode.insertBefore(card,answerEl.nextSibling);
+    wire(card,c,'answer');
+    shown++;try{sessionStorage.setItem('doivo_ad_shown',String(shown));}catch(e){}
+  };
 })();

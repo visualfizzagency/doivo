@@ -510,3 +510,66 @@ body{overflow-x:hidden}
 }
 @media(max-width:560px){.ad-below{padding:5px 8px 6px}.ad-below .ad-top{margin-bottom:2px}.ad-below .ad-why{display:none}.ad-below .ad-main{gap:8px}.ad-below .ad-icon{width:28px;height:28px}.ad-below .ad-body b{font-size:12.5px}.ad-below .ad-body span{font-size:11px;-webkit-line-clamp:1}}
 @media(max-width:560px){.ad-below{padding:4px 8px}.ad-below .ad-label{padding:1px 6px}.ad-below .ad-icon{width:24px;height:24px}.ad-below .ad-body{gap:0}.ad-below .ad-body b{line-height:1.15}.ad-below .ad-body span{line-height:1.2}}
+
+/* ===== Chat app redesign Dec 21: clean centered column, no crowding.
+   Reference DNA: ChatGPT/Claude/Gemini — slim sidebar, 768px column,
+   greeting + suggestion cards, pill composer. Ads: NO ad below composer;
+   sponsored card after an answer only sometimes (cap in chat-ads.js);
+   side rail only on very wide screens. ===== */
+body.chat-page{height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:0}
+body.chat-page nav{flex:none}
+.chat-wrap{max-width:none;width:100%;padding:0;flex:1;min-height:0;display:flex}
+.chat-page .page-hero,.chat-page footer,.chat-page .win-bar{display:none}
+.chat-page .chatwin{margin:0;max-width:none;flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;background:#fffdf9;animation:none}
+.chat-page .app{flex:1;height:auto;min-height:0;grid-template-columns:264px minmax(0,1fr)}
+.chat-page .side{background:#f4f0e6;border-right:1px solid var(--line);padding:18px 14px 14px}
+.chat-page .side a{border-radius:9px;padding:7px 9px}
+.chat-page .side a.on{background:#fffdf9;box-shadow:0 1px 4px rgba(60,45,20,.08)}
+.chat-page .app.side-collapsed{grid-template-columns:68px minmax(0,1fr)}
+.chat-page .app.side-collapsed .side{padding:18px 10px}
+.chat-page .app.side-collapsed .side h5,.chat-page .app.side-collapsed .rail-search,
+.chat-page .app.side-collapsed .side kbd,.chat-page .app.side-collapsed .side .tag{display:none}
+.chat-page .app.side-collapsed .side a{font-size:0;justify-content:center;gap:0}
+.chat-page .main{padding:0;align-items:center;min-height:0}
+.chat-page .chat-topbar{width:min(768px,calc(100% - 48px));display:flex;align-items:center;gap:10px;padding:16px 2px 12px}
+.chat-page .chat-topbar .chip{white-space:nowrap}
+.chat-page .model-pill{white-space:nowrap}
+.chat-page .msgs{width:min(768px,calc(100% - 48px));flex:1;min-height:0;max-height:none;padding:24px 2px 28px;gap:22px}
+.chat-page .empty{text-align:center;padding:6vh 0 0}
+.chat-page .empty h3{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:34px;letter-spacing:-.02em;margin-bottom:10px}
+.chat-page .empty p{font-size:14.5px}
+.chat-page .prompt-grid{grid-template-columns:1fr 1fr;gap:12px;margin-top:30px;text-align:left}
+.chat-page .prompt-card{border-radius:16px;padding:18px;min-height:96px;background:#fff}
+.chat-page .prompt-card b{font-size:14.5px;margin-bottom:5px}
+.chat-page .prompt-card span{font-size:13px;line-height:1.5}
+.chat-page .msg{font-size:15.5px;line-height:1.7}
+.chat-page .msg.user{background:var(--vio-bg);color:var(--ink);border-radius:18px 18px 6px 18px;padding:11px 16px;max-width:75%}
+.chat-page .msg.ai{max-width:100%}
+.chat-page .composer2{width:min(768px,calc(100% - 48px));flex:none;margin:0 0 20px;border-radius:24px;padding:14px 16px 12px;border:1px solid var(--line2);box-shadow:0 16px 40px -20px rgba(60,45,20,.35)}
+.chat-page .composer2 textarea{font-size:15.5px}
+.chat-page .comp-hint{white-space:nowrap}
+@media(max-width:1180px){.chat-page .comp-hint{display:none}}
+/* sponsored card after an answer (outside reply text, capped) */
+.chat-page .ad-answer{width:100%;max-width:640px;border-radius:16px;padding:10px 14px 12px;background:#fff}
+.chat-page .ad-answer .ad-icon{width:44px;height:44px;border-radius:12px}
+.chat-page .ad-below{display:none!important}
+/* side rail only when there is real room */
+.chat-page .ad-rail{display:none}
+@media(min-width:1680px){
+ .chat-page .app{grid-template-columns:264px minmax(0,1fr) 316px}
+ .chat-page .app.side-collapsed{grid-template-columns:68px minmax(0,1fr) 316px}
+ .chat-page .ad-rail{display:flex;flex-direction:column;gap:14px;padding:22px 8px;background:#f7f3ea;border-left:1px solid var(--line);overflow-y:auto}
+}
+@media(max-width:760px){
+ .chat-page .app,.chat-page .app.side-collapsed{grid-template-columns:minmax(0,1fr);height:auto}
+ .chat-page .side{display:none}
+ .chat-page .chat-topbar,.chat-page .msgs,.chat-page .composer2{width:calc(100% - 32px)}
+ .chat-page .msgs{padding-top:14px}
+ .chat-page .empty{padding-top:3vh}
+ .chat-page .empty h3{font-size:27px}
+ .chat-page .prompt-grid{grid-template-columns:1fr;gap:10px;margin-top:22px}
+ .chat-page .prompt-card{min-height:0;padding:15px 16px}
+ .chat-page .composer2{margin-bottom:84px;border-radius:22px}
+ .chat-page .chat-topbar .model-pill{display:none}
+ .chat-page .msg.user{max-width:88%}
+}
