@@ -1,5 +1,5 @@
 /* Doivo chat tools — all browser-side, nothing stored on a server:
-   copy / regenerate / edit-resend per message, export & copy whole chat,
+   regenerate / edit-resend per message, export chat,
    clear, search-in-chat, draft autosave, scroll-to-bottom. */
 (function(){
 const msgs=document.getElementById('msgs'),input=document.getElementById('input'),
@@ -27,17 +27,11 @@ const css=`
 #draftNote{font-size:11px;color:#9ca3af}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const textOf=m=>{const b=m.querySelector('.md');return (b?b.innerText:m.innerText).trim();};
-async function copyText(t,btn){try{await navigator.clipboard.writeText(t);}
- catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);
-  ta.select();document.execCommand('copy');ta.remove();}
- if(btn){const o=btn.textContent;btn.textContent='Copied ✓';
-  setTimeout(()=>btn.textContent=o,1400);}}
 function toolsFor(m){
  if(m.querySelector('.msg-tools')||m.querySelector('.thinking'))return;
  const bar=document.createElement('div');bar.className='msg-tools';
  const mk=(label,fn)=>{const b=document.createElement('button');b.type='button';
   b.textContent=label;b.onclick=()=>fn(b);bar.appendChild(b);};
- mk('Copy',b=>copyText(textOf(m),b));
  if(m.classList.contains('ai')){
   mk('Regenerate',()=>{
    const users=[...msgs.querySelectorAll('.msg.user')];
@@ -59,7 +53,7 @@ function toolsFor(m){
 function scan(){msgs.querySelectorAll('.msg').forEach(toolsFor);}
 new MutationObserver(()=>setTimeout(scan,60)).observe(msgs,{childList:true,subtree:true});
 scan();
-/* Sidebar: export / copy all / clear / search-in-chat */
+/* Sidebar: export / clear / search-in-chat */
 const side=document.querySelector('.side');
 function chatMarkdown(){
  const lines=['# Doivo chat',''];
@@ -85,7 +79,6 @@ if(side){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='doivo-chat-'+new Date().toISOString().slice(0,10)+'.md';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);});
- mk('Copy whole chat',b=>copyText(chatMarkdown(),b));
  mk('Clear chat',()=>{
   if(!confirm('Clear this chat on this device?'))return;
   if(window.__newChat)window.__newChat();
