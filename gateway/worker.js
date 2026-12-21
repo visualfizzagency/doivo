@@ -1001,7 +1001,7 @@ export default { async fetch(req,env){
         try{
           const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...(k?{Authorization:"Bearer "+k}:{})},
             body:JSON.stringify({model,messages:msgs,max_tokens:200,temperature:0})});
-          if(!r.ok){dbg.push(id+":"+r.status);continue;}
+          if(!r.ok){dbg.push(id+":"+r.status+":"+(await r.text().catch(()=>"")).slice(0,140));continue;}
           const j=await r.json().catch(()=>null);
           const text=String(j?.choices?.[0]?.message?.content||"");
           const m=text.match(/\{[\s\S]*\}/); if(!m){dbg.push(id+":no-json");continue;}
