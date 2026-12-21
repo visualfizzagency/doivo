@@ -23,18 +23,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
-<nav><div class="wrap nav"><a class="logo" href="/"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="/chat">Chat</a><a href="/models">Models</a><a href="/desktop">Desktop</a><a href="/skills">Skills</a><a href="/docs">Docs</a><a href="/settings">Settings</a><a href="https://ads.doivoai.com" target="_blank" rel="noopener">Advertise</a></div><span id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></span></div></nav><div class="wrap chat-wrap">
+<div class="wrap chat-wrap">
 <header class="hero page-hero" style="padding-bottom:6px"><span class="pill">Free · $0 · every language</span><h1>Your <em>chat</em></h1>
 <p class="sub">Log in to chat — your history, assistant name, language and skills are saved to your account.</p></header>
 <div class="win chatwin" id="chat">
 <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url mono">doivoai.com</span><span class="mono" title="Keyboard shortcuts: / focus chat, ? help"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>K</span></div>
 <div class="app">
 <aside class="side">
+<a class="side-logo" href="/"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a>
+<nav class="side-nav" aria-label="Doivo">
+<a href="/models">Models</a><a href="/desktop">Desktop</a><a href="/skills">Skills</a><a href="/docs">Docs</a><a href="/settings">Settings</a><a href="https://ads.doivoai.com" target="_blank" rel="noopener">Advertise</a>
+</nav>
 <a class="newchat" href="#chat" id="newChatBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New chat <kbd>⌘N</kbd></a>
 <input class="rail-search" id="histSearch" type="search" placeholder="Search chats…" aria-label="Search chats">
 <h5>Today</h5><div class="hist" id="histList"><a class="on" href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Poster from reference <span class="tag">Desktop</span></a><a href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Excel sales summary</a><a href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Write a letter for me</a></div>
-<h5>Skills · built in</h5><a href="/skills"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Research</a><a href="/skills"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Coding</a><a href="/skills"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Photoshop Designer</a><a href="/skills"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add skill</a>
+<h5>Skills</h5><div class="side-skills" id="sideSkills"></div>
+<button class="side-add" type="button" data-open-skills>+ Add skill</button>
+<h5>Agent tools</h5>
+<a href="/desktop">Desktop agent <span class="tag">PC</span></a>
+<a href="#chat" data-open-skills>Skills <span class="tag">auto</span></a>
+<a href="/models">Free model pool <span class="tag">$0</span></a>
 <h5>Account</h5><a href="/settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings · name &amp; language</a>
+<div class="side-auth" id="authArea"><button class="btn g" id="loginBtn" type="button">Log in</button> <button class="btn" id="registerBtn" type="button">Create account</button></div>
 </aside>
 <div class="main">
 <div class="chat-topbar"><button class="iconbtn" id="sideToggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
@@ -43,7 +53,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a class="chip" href="/settings" style="margin-left:auto;padding:6px 13px;font-size:12.5px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings</a></div>
 
 <div class="msgs" id="msgs" aria-live="polite">
-<div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Ask in any language. Skills turn on by themselves — just describe the outcome.</p>
+<div class="empty" id="emptyState"><h3>What should we get done?</h3><p>Describe the outcome — Doivo plans the steps, uses its skills and tools, checks the result, and delivers. Free, powered by a pool of free AI models.</p>
 <div class="prompt-grid">
 <button class="prompt-card chip" type="button"><b>Build a website</b><span>Landing page, portfolio, shop — planned &amp; written</span></button>
 <button class="prompt-card chip" type="button"><b>Fix a bug</b><span>Paste the error, get the fix explained</span></button>
@@ -60,7 +70,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <textarea id="input" rows="1" placeholder="Ask anything, in any language…" autocomplete="off" aria-label="Message Doivo"></textarea>
 <div class="comp-row">
 <label class="iconbtn" title="Attach a file" aria-label="Attach a file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="attach" type="file" multiple hidden></label>
-<a class="chip" href="/skills" style="padding:5px 11px;font-size:12px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Skills</a>
+<button class="chip" type="button" data-open-skills style="padding:5px 11px;font-size:12px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Skills <span class="skill-count" id="skillCount"></span></button>
 <button class="iconbtn" type="button" id="voiceBtn" title="Voice input" aria-label="Voice input"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
 <span class="model-pill"><i></i>Free · $0</span>
 <span class="comp-hint">Enter to send · Shift+Enter new line · / focus</span>
@@ -75,6 +85,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 
 <footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="/chat">Chat</a><a href="/models">Models</a><a href="/desktop">Desktop</a><a href="/skills">Skills</a><a href="/download">Download</a></div><div><h4>Company</h4><a href="https://ads.doivoai.com" target="_blank" rel="noopener">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="/docs">Docs</a><a href="/settings">Settings</a><a href="/login">Log in</a></div><div><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span class="dir-badges" style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap"><a href="https://twelve.tools" target="_blank" rel="noopener" title="Featured on Twelve Tools"><img src="https://twelve.tools/badge0-light.svg" alt="Featured on Twelve Tools" width="150" height="40" loading="lazy"></a><a href="https://aiagentsdirectory.com" target="_blank" rel="noopener" title="Featured on AI Agents Directory"><img src="https://aiagentsdirectory.com/featured-badge.svg" alt="Featured on AI Agents Directory" width="150" loading="lazy"></a></span></div></footer></div>
+<div id="skillPanel" role="dialog" aria-modal="true" aria-label="Skills" hidden>
+<div class="skill-card">
+<div class="skill-head"><div><h3>Skills</h3><p class="meta">Turn skills on right here — Doivo uses them automatically when your task needs them. Core skills are always on.</p></div>
+<button class="iconbtn" type="button" id="skillClose" aria-label="Close skills">✕</button></div>
+<input id="skillSearch" type="search" placeholder="Search skills…" aria-label="Search skills">
+<div id="skillToggles"></div>
+<h4>Your own skill</h4>
+<p class="meta">Add a skill with your own instructions — it stays on your account and Doivo follows it in chat.</p>
+<input id="customSkillName" type="text" placeholder="Skill name (e.g. My shop replies)" maxlength="60">
+<textarea id="customSkillText" rows="3" placeholder="Instructions (e.g. Always reply in Bangla, short and polite, sign off as …)" maxlength="1200"></textarea>
+<button class="btn v" type="button" id="customSkillAdd">Add skill</button>
+<div id="customSkillList"></div>
+<p class="meta"><a href="/skills">Browse all skills →</a></p>
+</div></div>
 <div id="gate" role="dialog" aria-modal="true" aria-label="Log in to chat"><div class="gate-card">
 <img src="assets/doivo-logo.svg" alt="Doivo AI" style="height:30px">
 <h3 style="margin:14px 0 6px">Log in to chat</h3>
@@ -90,10 +114,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="assets/md.js"></script><script src="assets/chat-ads.js"></script><script>
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
-const history=[{role:'system',content:'You are Doivo, a free AI agent.'}];
+const chatHistory=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
 // Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
-const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC.';
+const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
 const CORE_HINTS=[
  [/\b(pc|computer|desktop|photoshop|excel|word|local file|my files|folder|mouse|keyboard|installed app)\b|amar pc|computer e|desktop e/i,'Desktop routing: lead with install/open free Doivo Desktop https://doivoai.com/desktop (download https://doivoai.com/download); web chat cannot touch local apps/files, Desktop can with permission. Do not lead with a refusal.'],
  [/```|\b(code|bug|debug|function|api|website|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
@@ -122,9 +146,10 @@ function systemFor(text){const parts=[CORE_PROMPT];
  for(const[re,hint]of CORE_HINTS)if(re.test(text)){parts.push(hint);break;}
  const enabled=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];
  for(const id of enabled){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(text))parts.push(o[1]);}
+ for(const cs of((typeof SETTINGS!=='undefined'&&SETTINGS.customSkills)||[]))parts.push('User skill "'+cs.name+'": '+cs.text);
  return parts.join('\n');}
-function requestMessages(){const last=[...history].reverse().find(m=>m.role==='user');
- return[{role:'system',content:systemFor(last?last.content:'')},...history.filter(m=>m.role!=='system')];}
+function requestMessages(){const last=[...chatHistory].reverse().find(m=>m.role==='user');
+ return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system')];}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
 function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(t);else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 async function openAICompat(url,model,headers,onToken){
@@ -145,20 +170,23 @@ async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, s
     const s=await(await fetch('https://aihorde.net/api/v2/generate/text/status/'+id)).json();
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
-form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');history.push({role:'user',content:t});if(window.__saveData)__saveData();
-const wait=add('','ai');const body=wait.querySelector('.md');const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span>'};showThinking();
+form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__saveData)__saveData();
+const wait=add('','ai');const body=wait.querySelector('.md');const skillName=(()=>{const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];for(const id of en){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(t))return (OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id;}return null;})();
+const steps=['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
+let stepI=0;const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span><div class="agent-steps">'+steps.map((x,i)=>'<div class="agent-step'+(i<stepI?' done':i===stepI?' now':'')+'"><i></i>'+x+'</div>').join('')+'</div>'};showThinking();
+const stepTimer=setInterval(()=>{if(stepI<steps.length-1){stepI++;showThinking();}},1400);
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 const lanes=[];
 if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
-lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{body.innerHTML=renderMD(txt);msgs.scrollTop=msgs.scrollHeight;})]);
+lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{clearInterval(stepTimer);body.innerHTML=renderMD(txt);msgs.scrollTop=msgs.scrollHeight;})]);
 lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{})]);
 lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
 let lastErr='';
 for(const[name,fn]of lanes){try{showThinking();const{text,model}=await fn();
-  body.innerHTML=renderMD(text);history.push({role:'assistant',content:text});if(window.__saveData)__saveData();
+  clearInterval(stepTimer);body.innerHTML=renderMD(text);chatHistory.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
 catch(err){lastErr='busy'}}
-body.textContent='All free providers are busy right now — try again in a minute.';};
+clearInterval(stepTimer);body.textContent='All free providers are busy right now — try again in a minute.';};
 
 
 // --- Accounts: register/login/logout with email verification (gateway Worker).
@@ -193,7 +221,7 @@ form.onsubmit=e=>{if(!AUTH_USER){e.preventDefault();showGate();return;} return _
 // --- Per-account saved data: chat history, settings, custom assistant
 // name, language. localStorage per user until gateway deploys; then
 // synced to gateway KV (/me/data) on login and after every change.
-let SETTINGS={assistantName:'Doivo',language:'auto',enabledSkills:[]};
+let SETTINGS={assistantName:'Doivo',language:'auto',enabledSkills:[],customSkills:[]};
 const SKILL_ICONS={photoshop:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/><path d="M12 21c4 0 9-2.5 9-7"/></svg>','excel-sheets':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>','file-organiser':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>','browser-research':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>','email-writer':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>','social-post':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>','code-helper':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg>',presentation:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/><path d="m9 12 3-3 3 3"/></svg>','pdf-docs':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>','meeting-notes':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>',translation:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg>','data-entry':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg>','time-management':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
 const OPTIONAL_SKILL_LIST=[['photoshop','Photoshop Designer'],['excel-sheets','Excel & Sheets'],['file-organiser','File Organiser'],['browser-research','Browser Research'],['email-writer','Email Writer'],['social-post','Social Post Maker'],['code-helper','Code Helper'],['presentation','Presentation Builder'],['pdf-docs','PDF & Docs'],['meeting-notes','Meeting Notes'],['translation','Translation — All Languages'],['data-entry','Data Entry'],['time-management','Time Management']];
 function renderSkillToggles(){const box=document.getElementById('skillToggles');if(!box)return;box.innerHTML='';
@@ -204,7 +232,7 @@ function renderSkillToggles(){const box=document.getElementById('skillToggles');
     :(SETTINGS.enabledSkills||[]).filter(x=>x!==id);saveData();};
   row.append(s,cb);box.appendChild(row);}}
 const dataKey=()=>'doivo_data_'+(AUTH_USER?AUTH_USER.email:'guest');
-function collectData(){return{history:history.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,updatedAt:new Date().toISOString()};}
+function collectData(){return{history:chatHistory.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,updatedAt:new Date().toISOString()};}
 async function saveData(){const d=collectData();
  try{localStorage.setItem(dataKey(),JSON.stringify(d))}catch(e){}
  const tok=localStorage.getItem('doivo_session');
@@ -212,13 +240,13 @@ async function saveData(){const d=collectData();
    headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(d)})}catch(e){}}}
 function applyData(d){if(!d)return;
  SETTINGS={assistantName:d.settings?.assistantName||'Doivo',language:d.settings?.language||'auto',
-   enabledSkills:Array.isArray(d.settings?.enabledSkills)?d.settings.enabledSkills.filter(id=>OPTIONAL_HINTS[id]):[]};
+   enabledSkills:Array.isArray(d.settings?.enabledSkills)?d.settings.enabledSkills.filter(id=>OPTIONAL_HINTS[id]):[],customSkills:Array.isArray(d.settings?.customSkills)?d.settings.customSkills.filter(x=>x&&x.name&&x.text).slice(0,20):[]};
  const _sn=document.getElementById('setName');if(_sn)_sn.value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
  const _sl=document.getElementById('setLang');if(_sl)_sl.value=SETTINGS.language;
  renderSkillToggles();
- history.length=1; // system prompt is built per-request by systemFor() (core bundle auto-on)
+ chatHistory.length=1; // system prompt is built per-request by systemFor() (core bundle auto-on)
  msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());
- for(const m of(d.history||[])){history.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}}
+ for(const m of(d.history||[])){chatHistory.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}}
 async function loadData(){let local=null;
  try{local=JSON.parse(localStorage.getItem(dataKey())||'null')}catch(e){}
  if(local)applyData(local);
@@ -230,7 +258,7 @@ async function loadData(){let local=null;
      else if(local)saveData();}}catch(e){}}}
 const _sn2=document.getElementById('setName');if(_sn2)_sn2.onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
 const _sl2=document.getElementById('setLang');if(_sl2)_sl2.onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
-const _cc=document.getElementById('clearChat');if(_cc)_cc.onclick=()=>{history.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
+const _cc=document.getElementById('clearChat');if(_cc)_cc.onclick=()=>{chatHistory.length=1;msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());saveData();};
 const _submitSave=form.onsubmit;
 form.onsubmit=async e=>{const r=_submitSave(e);setTimeout(saveData,1500);return r;};
 window.__saveData=saveData;window.__loadData=loadData;renderSkillToggles();loadData();
@@ -262,4 +290,41 @@ if(hs)hs.addEventListener('input',()=>{const q=hs.value.toLowerCase();
 const nc=document.getElementById('newChatBtn');
 if(nc)nc.onclick=e=>{e.preventDefault();document.getElementById('clearChat')?.click();inp.focus();};
 })();
-</script><div class="tabbar"><a href="/chat"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Chat</a><a href="/models"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></i>Models</a><a href="/desktop"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i>Desktop</a><a href="/skills"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></i>Skills</a><a href="/settings"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></i>Settings</a></div><script>document.getElementById('sideToggle')?.addEventListener('click',()=>document.querySelector('.app')?.classList.toggle('side-collapsed'));</script><script src="assets/site.js"></script></body></html>
+</script><div class="tabbar"><a href="/chat"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Chat</a><a href="/models"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></i>Models</a><a href="/desktop"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i>Desktop</a><a href="/skills"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></i>Skills</a><a href="/settings"><i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></i>Settings</a></div><script>document.getElementById('sideToggle')?.addEventListener('click',()=>document.querySelector('.app')?.classList.toggle(innerWidth<=760?'side-open':'side-collapsed'));</script><script>
+// Skills panel: add/toggle skills from the chat page itself + sidebar summary.
+(function(){
+const panel=document.getElementById('skillPanel');
+function sideSkills(){const box=document.getElementById('sideSkills');if(!box)return;
+ const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];
+ const cs=(typeof SETTINGS!=='undefined'&&SETTINGS.customSkills)||[];
+ const names=en.map(id=>(OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id).concat(cs.map(x=>x.name));
+ box.innerHTML=names.length?names.map(n=>'<span class="side-skill"></span>').join(''):'<span class="meta" style="padding:0 9px">Core skills always on</span>';
+ box.querySelectorAll('.side-skill').forEach((el,i)=>el.textContent=names[i]);
+ const c=document.getElementById('skillCount');if(c)c.textContent=names.length?('· '+names.length+' on'):'';}
+function customList(){const box=document.getElementById('customSkillList');if(!box)return;box.innerHTML='';
+ ((typeof SETTINGS!=='undefined'&&SETTINGS.customSkills)||[]).forEach((cs,i)=>{
+  const row=document.createElement('div');row.className='skillrow';
+  const s=document.createElement('span');s.textContent=cs.name+' (your skill)';
+  const b=document.createElement('button');b.type='button';b.className='chip';b.textContent='Remove';
+  b.onclick=()=>{SETTINGS.customSkills.splice(i,1);saveData();customList();sideSkills();};
+  row.append(s,b);box.appendChild(row);});}
+function open(){renderSkillToggles();customList();panel.hidden=false;document.getElementById('skillSearch').focus();}
+function close(){panel.hidden=true;sideSkills();}
+document.querySelectorAll('[data-open-skills]').forEach(b=>b.addEventListener('click',open));
+document.getElementById('skillClose').onclick=close;
+panel.addEventListener('click',e=>{if(e.target===panel)close();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close();});
+document.getElementById('skillToggles').addEventListener('change',()=>setTimeout(sideSkills,50));
+document.getElementById('skillSearch').addEventListener('input',e=>{
+ const q=e.target.value.toLowerCase();
+ document.querySelectorAll('#skillToggles .skillrow').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none');});
+document.getElementById('customSkillAdd').onclick=()=>{
+ const name=document.getElementById('customSkillName').value.trim();
+ const text=document.getElementById('customSkillText').value.trim();
+ if(!name||!text)return;
+ SETTINGS.customSkills=[...(SETTINGS.customSkills||[]),{name,text}].slice(0,20);
+ document.getElementById('customSkillName').value='';document.getElementById('customSkillText').value='';
+ saveData();customList();sideSkills();};
+setTimeout(sideSkills,600);setTimeout(sideSkills,2000);
+})();
+</script><script src="assets/site.js"></script></body></html>
