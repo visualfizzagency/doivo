@@ -62,5 +62,9 @@
     answerEl.parentNode.insertBefore(card,answerEl.nextSibling);
     wire(card,c,'answer');
     shown++;
+    var toCard=function(){var box=card.closest('.msgs');
+      if(box)box.scrollTo({top:box.scrollHeight,behavior:'instant'});};
+    requestAnimationFrame(toCard);
+    setTimeout(toCard,400); /* actbar/icon may grow layout after insert */
   };
 })();

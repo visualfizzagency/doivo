@@ -630,7 +630,7 @@ body.chat-page nav{flex:none}
 .code-copy.done{background:#6D28D9;border-color:#6D28D9;color:#fff}
 
 /* partner card neutral classes (same look, not adblock-targeted) */
-.dvp-slot{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;box-shadow:0 10px 28px -22px rgba(60,45,20,.35);overflow:hidden}
+.dvp-slot{flex:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;box-shadow:0 10px 28px -22px rgba(60,45,20,.35);overflow:hidden}
 .dvp-top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .dvp-label{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--amber,#b45309);background:var(--amber-bg,#fef3c7);padding:2px 7px;border-radius:5px}
 .dvp-why{font-size:11px;color:var(--mut);text-decoration:none}
@@ -642,4 +642,5 @@ body.chat-page nav{flex:none}
 .dvp-body span{font-size:12px;color:var(--mut);line-height:1.35}
 .dvp-body small{font-size:11px;color:var(--vio);font-weight:650}
 .dvp-cta{flex:none;font-size:12px;font-weight:700;color:#fff;background:var(--vio);border-radius:99px;padding:7px 13px}
-.chat-page .dvp-answer{width:100%;max-width:640px;border-radius:16px;padding:10px 14px 12px;background:#fff}
+.chat-page .msgs>*{flex:none}
+.chat-page .dvp-answer{flex:none;width:100%;max-width:640px;border-radius:16px;padding:10px 14px 12px;background:#fff}

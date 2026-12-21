@@ -114,13 +114,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <p class="meta" id="gateMsg" style="margin-top:12px"></p>
 <p class="meta"><a href="/">← Back to home (demo)</a></p>
 </div></div>
-<script src="assets/md.js"></script><script src="assets/motion.js"></script><script src="assets/chat-tools.js"></script><script src="assets/partner-cards.js?v=2"></script><script>
+<script src="assets/md.js"></script><script src="assets/motion.js"></script><script src="assets/chat-tools.js"></script><script src="assets/partner-cards.js?v=3"></script><script>
 const msgs=document.getElementById('msgs'),form=document.getElementById('form'),input=document.getElementById('input'),key=document.getElementById('key')||{value:''};
 key.value=localStorage.getItem('doivo_key')||'';
 const chatHistory=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
 // Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
-const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
+const CORE_PROMPT='You are Doivo, a free AI assistant. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Output ONLY the final answer for the user: never reveal internal reasoning, planning or chain-of-thought, never use <think> tags, and never write monologue about what the user is asking or what you should include — start directly with the answer. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
 const CORE_HINTS=[
  [/\b(pc|computer|desktop|photoshop|excel|word|local file|my files|folder|mouse|keyboard|installed app)\b|amar pc|computer e|desktop e/i,'Desktop routing: lead with install/open free Doivo Desktop https://doivoai.com/desktop (download https://doivoai.com/download); web chat cannot touch local apps/files, Desktop can with permission. Do not lead with a refusal.'],
  [/```|\b(code|bug|debug|function|api|website|app)\b|code thik/i,'Coding skill: runnable code first, assumptions named, edge cases handled, how to run/test; never claim untested code was tested.'],
@@ -154,8 +154,26 @@ function systemFor(text){const parts=[CORE_PROMPT];
  return parts.join('\n');}
 function requestMessages(){const last=[...chatHistory].reverse().find(m=>m.role==='user');
  return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system').slice(-12)];}
+
+/* Reasoning-leak guard: some free models stream their internal
+   monologue in content (<think> blocks or plain "the user is
+   asking..." planning). Never show that as the answer. */
+function cleanAIText(txt){
+ let t=String(txt||'');
+ t=t.replace(/<(think|thinking|reasoning|analysis|scratchpad)>[\s\S]*?<\/\1>/gi,'');
+ const open=t.search(/<(think|thinking|reasoning|analysis|scratchpad)>/i);
+ if(open>=0)t=t.slice(0,open); /* unclosed block still streaming */
+ return t.replace(/^\s+/,'');}
+function looksLikeMonologue(txt){
+ const t=String(txt||'').trim();
+ if(!t)return false;
+ const head=t.slice(0,400);
+ const opener=/^(okay|ok|alright|so|hmm)?[,.]?\s*(so[,.]?\s*)?(the user (is asking|wants|asked|might|didn)|let me think|i need to (think|figure|consider|recall|start by)|first,? i (need|should|will)|we need to (think|figure|consider))/i.test(head);
+ if(!opener)return false;
+ const planning=(t.match(/\b(let me|i should|i need to|i might|i'll|the user|should include|make sure to|that should cover)\b/gi)||[]).length;
+ return planning>=3 && !/```/.test(t);}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
-function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(t);else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(cleanAIText(t));else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
 async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
   const ctl=new AbortController();
   const onAbort=()=>ctl.abort();
@@ -302,10 +320,22 @@ if(isMotion){const siteUrl=siteUrlFrom(t);
  if(window.__doivoAnswerDone)__doivoAnswerDone(wait);
  msgs.scrollTop=msgs.scrollHeight;return;}
 let lastRender=0,pendingText='';
-const paint=txt=>{pendingText=txt;const now=performance.now();
+const paint=txt=>{pendingText=cleanAIText(txt);
+ if(looksLikeMonologue(pendingText))return; /* hold: keep Thinking UI */
+ const now=performance.now();
  if(now-lastRender<80)return;lastRender=now;
  body.innerHTML=renderMD(pendingText);msgs.scrollTop=msgs.scrollHeight;};
-try{const{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
+try{let{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
+  text=cleanAIText(text);
+  if(looksLikeMonologue(text)){ /* leaked monologue: one clean retry */
+    showThinking();
+    try{const retryMsgs=requestMessages();
+      retryMsgs[0]={role:'system',content:retryMsgs[0].content+' CRITICAL: reply with the final answer only, starting directly with it. No reasoning, no planning, no mention of the user asking.'};
+      const r2=await openAICompat('https://text.pollinations.ai/openai','openai-fast',{},txt=>paint(txt),retryMsgs,{firstTokenMs:15000});
+      const t2=cleanAIText(r2.text);
+      if(t2&&!looksLikeMonologue(t2))text=t2;
+    }catch(e){}}
+  if(looksLikeMonologue(text))text='Sorry — that answer came out wrong. Please send the question once more and I will answer it directly.';
   clearInterval(stepTimer);body.innerHTML=renderMD(text);
   chatHistory.push({role:'assistant',content:text});if(window.__saveData)__saveData();
   const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
@@ -313,7 +343,7 @@ try{const{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
 catch(err){/* all fast lanes busy: slow last resort, honestly labelled */
   body.innerHTML='<span class="thinking" role="status"><img src="assets/doivo-icon.svg" alt=""><span>Free providers are busy — trying the slow lane…</span></span>';
   try{const{text}=await aiHorde(t);
-    body.innerHTML=renderMD(text);chatHistory.push({role:'assistant',content:text});
+    const cleanText=cleanAIText(text);body.innerHTML=renderMD(looksLikeMonologue(cleanText)?'Sorry — that answer came out wrong. Please try again in a minute.':cleanText);chatHistory.push({role:'assistant',content:cleanText});
     if(window.__saveData)__saveData();
     const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
     if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
