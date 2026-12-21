@@ -58,9 +58,23 @@ tr:last-child td{border-bottom:0}
   <h2>Owner <em style="font-family:Georgia,serif;font-weight:400">login</em></h2>
   <p class="muted">Users, providers, usage, ads and settings — owner only.
   The password is checked on the server; nothing here is public.</p>
+  <div id="loginForm">
   <label for="pw">Admin password</label>
   <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
   <button class="btn v" id="loginBtn" style="width:100%;justify-content:center;margin-top:18px">Log in</button>
+  </div>
+  <div id="setupForm" class="hidden">
+  <p class="muted" style="margin-top:14px"><b>First-time setup:</b> set your own admin
+  password. Enter the one-time setup code you were given, then choose a password
+  (at least 10 characters). This works once only.</p>
+  <label for="setupCode">One-time setup code</label>
+  <input id="setupCode" autocomplete="off" placeholder="doivo-setup-…">
+  <label for="setupPw">New admin password</label>
+  <input id="setupPw" type="password" autocomplete="new-password" placeholder="••••••••••">
+  <label for="setupPw2">Repeat password</label>
+  <input id="setupPw2" type="password" autocomplete="new-password" placeholder="••••••••••">
+  <button class="btn v" id="setupBtn" style="width:100%;justify-content:center;margin-top:18px">Set password &amp; log in</button>
+  </div>
   <p class="msg" id="loginMsg"></p>
  </div>
 
@@ -128,6 +142,13 @@ tr:last-child td{border-bottom:0}
     <input id="setAnn" maxlength="200" placeholder="e.g. New models added">
     <button class="btn v" id="setSave" style="margin-top:16px">Save settings</button>
     <p class="msg" id="setMsg"></p></div>
+   <div class="panel"><h3>Admin password</h3>
+    <div class="row">
+     <div><label for="cpCur">Current password</label><input id="cpCur" type="password" autocomplete="current-password"></div>
+     <div><label for="cpNew">New password (min 10)</label><input id="cpNew" type="password" autocomplete="new-password"></div>
+    </div>
+    <button class="btn v" id="cpSave" style="margin-top:16px">Change password</button>
+    <p class="msg" id="cpMsg"></p></div>
    <div class="panel"><h3>System</h3><div class="tblwrap" id="sysTable">—</div></div>
    <div class="panel"><h3>Payments — PayStation</h3>
     <p class="muted">Credentials are write-only: masked, stored encrypted on the server,
@@ -165,10 +186,27 @@ async function login(){
  try{const r=await fetch(GW+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({password:$('pw').value})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.setupPending?'Admin setup pending: set the ADMIN_PASSWORD gateway secret first.':(j.error||'Login failed'));
+  if(!r.ok)throw new Error(j.setupPending?'Admin setup pending — set your password below.':(j.error||'Login failed'));
   sessionStorage.setItem('doivo_admin',j.token);$('pw').value='';await enter();
  }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
  $('loginBtn').disabled=false;}
+async function setup(){
+ $('setupBtn').disabled=true;$('loginMsg').textContent='';
+ try{
+  if($('setupPw').value.length<10)throw new Error('Password must be at least 10 characters.');
+  if($('setupPw').value!==$('setupPw2').value)throw new Error('Passwords do not match.');
+  const r=await fetch(GW+'/admin/setup',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({code:$('setupCode').value.trim(),password:$('setupPw').value})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Setup failed');
+  sessionStorage.setItem('doivo_admin',j.token);
+  $('setupCode').value=$('setupPw').value=$('setupPw2').value='';await enter();
+ }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
+ $('setupBtn').disabled=false;}
+$('setupBtn').onclick=setup;
+fetch(GW+'/admin/setup-status').then(r=>r.json()).then(j=>{
+ if(j.setupRequired){$('setupForm').classList.remove('hidden');}
+}).catch(()=>{});
 $('loginBtn').onclick=login;
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 $('logout').onclick=()=>{sessionStorage.removeItem('doivo_admin');showLogin('Logged out.');};
@@ -271,6 +309,12 @@ async function enter(){
   ?`Configured (${ps.environment}, ${ps.source}) · merchant ${ps.merchantId||'—'}`
   :'Not configured yet — ads stay house-only until credentials are saved.';
  $('psEnv').value=ps.environment||'live';}
+$('cpSave').onclick=async()=>{try{
+ await api('/admin/change-password',{method:'POST',body:JSON.stringify(
+  {current:$('cpCur').value,password:$('cpNew').value})});
+ $('cpCur').value=$('cpNew').value='';
+ $('cpMsg').textContent='Password updated.';$('cpMsg').className='msg ok';
+}catch(e){$('cpMsg').textContent=e.message;$('cpMsg').className='msg err';}};
 $('setSave').onclick=async()=>{try{
  await api('/admin/settings/general',{method:'POST',body:JSON.stringify(
   {adsEnabled:$('setAds').checked,announcement:$('setAnn').value})});

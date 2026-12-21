@@ -650,13 +650,49 @@ async function creditPaystation(env,invoice){
   ledgerAdd(w,'topup',order.amountUsd,'PayStation '+invoice+(v.trxId?' trx '+v.trxId:''));
   await walletSave(env,w);
   return {ok:true,creditedUsd:order.amountUsd,balanceUsd:w.balanceUsd,order}; }
+// One-time owner setup: the owner sets their own admin password on the admin
+// page. Gated by a single-use setup code (only its SHA-256 hash lives here,
+// 24h expiry) so a stranger cannot claim admin first. The password itself is
+// stored PBKDF2-hashed in KV (admin:password) and takes precedence over the
+// legacy ADMIN_PASSWORD secret. Once set, setup is permanently closed;
+// further changes need an admin session (POST /admin/change-password).
+const ADMIN_SETUP_CODE_HASH='8bb8f541f23a33fd1d546c08b795aa44554affadbf8d3906d32821e6b08afda3';
+const ADMIN_SETUP_EXPIRES=1797945612; // unix seconds
+async function adminPwRecord(env){
+  const raw=await kvGet(env,'admin:password');
+  try{return raw?JSON.parse(raw):null;}catch(e){return null;} }
+async function verifyAdminPassword(env,given){
+  if(!given)return false;
+  const rec=await adminPwRecord(env);
+  if(rec?.salt&&rec?.hash)return (await pbkdf2(given,rec.salt))===rec.hash;
+  if(env.ADMIN_PASSWORD)return (await sha256hex(given))===(await sha256hex(env.ADMIN_PASSWORD));
+  return false; }
+async function storeAdminPassword(env,password){
+  const salt=randHex(16);
+  await kvPut(env,'admin:password',JSON.stringify(
+    {salt,hash:await pbkdf2(password,salt),algo:'pbkdf2-sha256-100k',
+     updatedAt:new Date().toISOString()})); }
 async function handleAdmin(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
+  if(u.pathname==='/admin/setup-status'&&req.method==='GET'){
+    const rec=await adminPwRecord(env);
+    return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
+      setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES}); }
+  if(u.pathname==='/admin/setup'&&req.method==='POST'){
+    if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
+    if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
+      return json({error:'setup code expired — ask for a new one'},410);
+    const code=String(body?.code||'').trim(),password=String(body?.password||'');
+    if((await sha256hex(code))!==ADMIN_SETUP_CODE_HASH)
+      return json({error:'invalid setup code'},401);
+    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
+    await storeAdminPassword(env,password);
+    return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/admin/login'&&req.method==='POST'){
-    if(!env.ADMIN_PASSWORD)return json({error:'admin setup pending: set ADMIN_PASSWORD secret (wrangler secret put ADMIN_PASSWORD)',setupPending:true},503);
-    const given=String(body?.password||'');
-    const a=await sha256hex(given),b=await sha256hex(env.ADMIN_PASSWORD);
-    if(!given||a!==b)return json({error:'invalid admin password'},401);
+    if(!(await adminPwRecord(env))&&!env.ADMIN_PASSWORD)
+      return json({error:'admin setup pending — set your password on this page',setupPending:true},503);
+    if(!(await verifyAdminPassword(env,String(body?.password||''))))
+      return json({error:'invalid admin password'},401);
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/payments/status'&&req.method==='GET'){
     const creds=await paystationCreds(env);
@@ -702,6 +738,13 @@ async function handleAdmin(req,env,u){
   // Everything below needs admin.
   if(!u.pathname.startsWith('/admin/'))return null;
   if(!(await isAdminReq(req,env)))return json({error:'admin login required'},401);
+  if(u.pathname==='/admin/change-password'&&req.method==='POST'){
+    if(!(await verifyAdminPassword(env,String(body?.current||''))))
+      return json({error:'current password is wrong'},401);
+    const password=String(body?.password||'');
+    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
+    await storeAdminPassword(env,password);
+    return json({ok:true,note:'Admin password updated.'}); }
   if(u.pathname==='/admin/overview'&&req.method==='GET'){
     const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
       ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
@@ -791,7 +834,7 @@ async function handleAdmin(req,env,u){
         oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),
                github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},
         accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||'').trim(),
-        adminPasswordSet:!!env.ADMIN_PASSWORD}});}
+        adminPasswordSet:!!(await adminPwRecord(env))||!!env.ADMIN_PASSWORD}});}
   if(u.pathname==='/admin/settings/general'&&req.method==='POST'){
     const settings={adsEnabled:body?.adsEnabled!==false,
       announcement:String(body?.announcement||'').slice(0,200),
