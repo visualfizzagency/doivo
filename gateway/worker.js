@@ -984,7 +984,7 @@ export default { async fetch(req,env){
     const file=form?.get("file");
     if(!file||typeof file==="string") return json({error:"audio file required"},400);
     if(file.size>8*1024*1024) return json({error:"audio too large (max 8MB, ~1 minute)"},413);
-    const bytes=new Uint8Array(await file.arrayBuffer());
+    const bytes=new Uint8Array(await file.arrayBuffer()); const dbg=[];
     const mime=(file.type||"audio/webm").split(";")[0];
     const picked=pickKey(env,"GROQ_API_KEY");
     if(picked){
@@ -997,7 +997,7 @@ export default { async fetch(req,env){
       const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
         {method:"POST",headers:{Authorization:"Bearer "+picked.k},body:out}).catch(()=>null);
       const j=r?await r.json().catch(()=>({})): {};
-      if(r&&r.ok&&(j.text||"").trim()) return json({text:j.text.trim()});
+      dbg.push("groq:"+(r?r.status:"net")+":"+(j.error?.message||"").slice(0,80)); if(r&&r.ok&&(j.text||"").trim()) return json({text:j.text.trim()});
     }
     // Fallback: Gemini audio understanding (Groq lane may be quota-dead).
     const gk=pickKey(env,"GEMINI_API_KEY");
@@ -1012,7 +1012,7 @@ export default { async fetch(req,env){
              {inlineData:{mimeType:mime,data:btoa(bin)}}]}]})}).catch(()=>null);
         const gj=gr?await gr.json().catch(()=>({})): {};
         const text=(gj.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
-        if(gr&&gr.ok&&text) return json({text});
+        dbg.push(model+":"+(gr?gr.status:"net")+":"+(gj.error?.message||"").slice(0,80)); if(gr&&gr.ok&&text) return json({text});
         if(gr&&(gr.status===401||gr.status===403)) break;
       }
     }
@@ -1024,9 +1024,9 @@ export default { async fetch(req,env){
       const sr=await fetch("https://api.siliconflow.com/v1/audio/transcriptions",
         {method:"POST",headers:{Authorization:"Bearer "+sk.k},body:out2}).catch(()=>null);
       const sj=sr?await sr.json().catch(()=>({})): {};
-      if(sr&&sr.ok&&(sj.text||"").trim()) return json({text:sj.text.trim()});
+      dbg.push("siliconflow:"+(sr?sr.status:"net")+":"+(sj.message||sj.error?.message||"").slice(0,80)); if(sr&&sr.ok&&(sj.text||"").trim()) return json({text:sj.text.trim()});
     }
-    return json({error:"voice lane busy, try again in a minute"},502);
+    return json({error:"voice lane busy, try again in a minute",debug:dbg},502);
   }
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
   const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
