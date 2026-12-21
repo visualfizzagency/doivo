@@ -1,3 +1,4 @@
+(function(){var p=location.pathname;if(p.endsWith('/index.html'))p=p.slice(0,-10)||'/';else if(p.endsWith('.html'))p=p.slice(0,-5);if(p!==location.pathname)history.replaceState(null,'',p+location.search+location.hash);})();
 // Doivo retention layer — local-first, no tracking beyond aggregate ad counts.
 (function(){
   // PWA
