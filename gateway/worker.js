@@ -105,14 +105,14 @@ async function pbkdf2(pw,saltHex){const key=await crypto.subtle.importKey('raw',
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},key,256);
   return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const randHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function jwtSign(env,payload){const secret=env.AUTH_JWT_SECRET||'dev-ephemeral-set-AUTH_JWT_SECRET';
+async function jwtSign(env,payload){const secret=env.AUTH_JWT_SECRET;if(!secret)throw new Error('AUTH_JWT_SECRET not configured');
   const head=b64u(enc.encode(JSON.stringify({alg:'HS256',typ:'JWT'})));
   const body=b64u(enc.encode(JSON.stringify({...payload,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+7*86400})));
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=await crypto.subtle.sign('HMAC',key,enc.encode(head+'.'+body));
   return head+'.'+body+'.'+b64u(sig);}
 async function jwtVerify(env,token){try{const[h,b,s]=token.split('.');if(!h||!b||!s)return null;
-  const secret=env.AUTH_JWT_SECRET||'dev-ephemeral-set-AUTH_JWT_SECRET';
+  const secret=env.AUTH_JWT_SECRET;if(!secret)return null;
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
   const ok=await crypto.subtle.verify('HMAC',key,unb64u(s),enc.encode(h+'.'+b));if(!ok)return null;
   const payload=JSON.parse(new TextDecoder().decode(unb64u(b)));
@@ -921,7 +921,7 @@ export default { async fetch(req,env){
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
-      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
       keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0])});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){
