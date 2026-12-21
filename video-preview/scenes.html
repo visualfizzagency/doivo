@@ -1,0 +1,197 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box;font-family:'Hind Siliguri',sans-serif}
+body{width:1080px;height:1920px;overflow:hidden;background:#F7F5F0;color:#111827;position:relative}
+#bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 85% 8%,rgba(109,40,217,.16),transparent 60%),radial-gradient(800px 800px at 8% 92%,rgba(109,40,217,.10),transparent 60%),#F7F5F0}
+.arc{position:absolute;border:3px solid rgba(109,40,217,.18);border-radius:50%}
+#grain{position:absolute;inset:0;opacity:.05;background-image:repeating-conic-gradient(#000 0 .0001turn,transparent .0002turn);background-size:7px 7px;mix-blend-mode:multiply;pointer-events:none}
+.scene{position:absolute;inset:0;opacity:0}
+.center{position:absolute;left:0;right:0;text-align:center}
+h1{font-size:150px;line-height:1.08;font-weight:700;letter-spacing:-2px}
+.v{color:#6D28D9}.pill{display:inline-flex;align-items:center;gap:22px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px);border:2px solid rgba(17,24,39,.08);border-radius:999px;padding:34px 44px;box-shadow:0 40px 90px rgba(17,24,39,.16);font-size:46px}
+.arrow{width:78px;height:78px;border-radius:50%;background:#6D28D9;color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;flex:none;box-shadow:0 18px 40px rgba(109,40,217,.45)}
+.caret{display:inline-block;width:5px;height:52px;background:#6D28D9;vertical-align:-8px;margin-left:4px}
+.panel{position:absolute;left:70px;right:70px;top:430px;background:#fff;border-radius:44px;box-shadow:0 70px 160px rgba(17,24,39,.22);overflow:hidden;border:2px solid rgba(17,24,39,.06)}
+.phead{display:flex;align-items:center;gap:20px;padding:34px 44px;border-bottom:2px solid #eee9df}
+.phead img{height:56px}.dot{width:18px;height:18px;border-radius:50%;background:#22c55e;margin-left:auto}
+.chat{padding:44px;display:flex;flex-direction:column;gap:30px;min-height:640px}
+.bub{max-width:78%;padding:30px 38px;border-radius:36px;font-size:44px;line-height:1.35}
+.me{align-self:flex-end;background:#6D28D9;color:#fff;border-bottom-right-radius:10px}
+.ai{align-self:flex-start;background:#F1EDE3;border-bottom-left-radius:10px}
+.chips{display:flex;gap:16px;flex-wrap:wrap}.chip{font-size:34px;padding:14px 28px;border-radius:999px;background:#EDE9FE;color:#6D28D9;font-weight:600}
+.card{position:absolute;width:400px;background:#fff;border-radius:36px;padding:38px;box-shadow:0 50px 110px rgba(17,24,39,.18);border:2px solid rgba(17,24,39,.06)}
+.card h3{font-size:52px}.card p{font-size:36px;color:#5b6472;margin-top:8px}
+.badge{display:inline-block;background:#EDE9FE;color:#6D28D9;font-weight:700;font-size:30px;padding:8px 22px;border-radius:999px;margin-bottom:18px}
+#cursor{position:absolute;width:64px;height:64px;z-index:50;filter:drop-shadow(0 14px 24px rgba(0,0,0,.35))}
+.node{position:absolute;background:#fff;border-radius:28px;padding:26px 36px;font-size:40px;font-weight:600;box-shadow:0 34px 80px rgba(17,24,39,.16);border:2px solid rgba(17,24,39,.06)}
+.big{font-size:190px;font-weight:700;letter-spacing:-4px}
+.lbl{font-size:44px;color:#5b6472}
+.orb{position:absolute;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#c4b5fd,#6D28D9 62%,#4c1d95);box-shadow:0 50px 110px rgba(109,40,217,.5),inset 0 -18px 40px rgba(0,0,0,.25)}
+.win{position:absolute;background:#fff;border-radius:32px;box-shadow:0 60px 140px rgba(17,24,39,.2);overflow:hidden;border:2px solid rgba(17,24,39,.06)}
+.wbar{display:flex;gap:14px;padding:26px 34px;background:#F1EDE3}.wbar i{width:22px;height:22px;border-radius:50%;display:block}
+.row{display:flex;align-items:center;gap:24px;padding:30px 40px;font-size:42px;border-bottom:2px solid #f0ebdf}
+.ic{width:74px;height:74px;border-radius:20px;background:#EDE9FE;color:#6D28D9;display:flex;align-items:center;justify-content:center;font-size:38px;flex:none}
+.uc{position:absolute;left:90px;right:90px;background:#111827;color:#fff;border-radius:44px;padding:64px;box-shadow:0 70px 150px rgba(17,24,39,.35)}
+.uc h2{font-size:96px}.uc p{font-size:44px;color:#c9cedb;margin-top:14px;line-height:1.4}
+.phone{position:absolute;width:430px;height:880px;background:#111827;border-radius:64px;padding:20px;box-shadow:0 80px 170px rgba(17,24,39,.4)}
+.phone .scr{background:#F7F5F0;height:100%;border-radius:48px;padding:44px 36px;overflow:hidden}
+.desk{position:absolute;width:760px;background:#fff;border-radius:36px;box-shadow:0 80px 170px rgba(17,24,39,.28);overflow:hidden;border:2px solid rgba(17,24,39,.06)}
+</style></head><body>
+<div id="bg"></div>
+<div class="arc" style="width:900px;height:900px;right:-380px;top:-320px"></div>
+<div class="arc" style="width:620px;height:620px;right:-240px;top:-180px"></div>
+<div class="arc" style="width:760px;height:760px;left:-420px;bottom:-300px"></div>
+
+<!-- S1 hook -->
+<div class="scene" id="s1"><div class="center" style="top:560px" id="hook">
+<h1>একটা <span class="v">AI</span> দিয়ে</h1><h1>সব কাজ</h1><h1>হয় না।</h1>
+<div class="lbl" style="margin-top:44px;font-size:48px">লেখা · কোড · ছবি · পড়াশোনা</div></div></div>
+
+<!-- S2 prompt pill -->
+<div class="scene" id="s2">
+<img src="logo.png" style="position:absolute;top:330px;left:50%;transform:translateX(-50%);height:110px" id="s2logo">
+<div class="center" style="top:820px"><div class="pill" id="prompt"><span id="typed"></span><span class="caret" id="caret"></span><div class="arrow" id="parrow">↑</div></div></div>
+<div class="center lbl" style="top:1120px;font-size:48px" id="s2lbl">আপনি শুধু প্রশ্ন লিখবেন</div></div>
+
+<!-- S3 chat panel -->
+<div class="scene" id="s3"><div class="panel" id="chatpanel">
+<div class="phead"><img src="logo.png"><div class="dot"></div></div>
+<div class="chat">
+<div class="bub me" id="b1">আমার ব্যবসার জন্য একটা পোস্ট লিখে দিন</div>
+<div class="bub ai" id="b2">অবশ্যই। আপনার পণ্যের জন্য তিনটি পোস্টের খসড়া তৈরি করছি…</div>
+<div class="chips" id="chips"><span class="chip">লেখা</span><span class="chip">কোড</span><span class="chip">ছবি</span><span class="chip">অনুবাদ</span></div>
+</div></div></div>
+
+<!-- S4 models + connectors -->
+<div class="scene" id="s4">
+<svg style="position:absolute;inset:0" width="1080" height="1920" id="wires"></svg>
+<div class="center" style="top:300px" id="s4head"><h1 style="font-size:104px">ঠিক মডেলটা<br><span class="v">নিজে থেকেই</span></h1></div>
+<div class="node" data-n="0" style="left:80px;top:760px">Chat</div>
+<div class="node" data-n="1" style="right:80px;top:760px">Code</div>
+<div class="node" data-n="2" style="left:80px;top:1010px">Image</div>
+<div class="node" data-n="3" style="right:80px;top:1010px">Voice</div>
+<div class="card" id="mcard" style="left:340px;top:820px;width:400px;text-align:center">
+<div class="badge">AUTO</div><h3>সেরা মডেল</h3><p>কাজ অনুযায়ী বেছে নেওয়া হয়</p></div>
+<div class="center" style="top:1420px" id="counters">
+<span class="big v" id="c1">0</span><span class="lbl"> providers&nbsp;&nbsp;</span>
+<span class="big v" id="c2">0</span><span class="lbl"> models</span></div></div>
+
+<!-- S5 desktop -->
+<div class="scene" id="s5">
+<div class="center" style="top:280px"><h1 style="font-size:104px">কম্পিউটারেও<br><span class="v">কাজ করে</span></h1></div>
+<div class="win" id="dwin" style="left:90px;right:90px;top:700px">
+<div class="wbar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i></div>
+<div class="row"><div class="ic">▦</div>রিপোর্ট তৈরি করুন</div>
+<div class="row"><div class="ic">✎</div>ইমেইলের খসড়া লিখুন</div>
+<div class="row" style="border:none"><div class="ic">✓</div>ফাইল সাজিয়ে রাখুন</div></div>
+<div class="orb" id="orb" style="left:435px;top:1250px"></div>
+<div class="center" style="top:1560px"><div class="pill" id="perm" style="font-size:42px">আপনার অনুমতি নিয়েই <span class="chip">অনুমতি দিন</span></div></div></div>
+
+<!-- S6 use cases whip -->
+<div class="scene" id="s6"><div id="uctrack"></div></div>
+
+<!-- S7 devices -->
+<div class="scene" id="s7">
+<div class="desk" id="desk" style="left:160px;top:520px">
+<div class="wbar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i></div>
+<div style="padding:44px"><img src="logo.png" style="height:64px">
+<div class="bub ai" style="margin-top:36px;font-size:40px">আজ কী নিয়ে কাজ করবেন?</div>
+<div class="chips" style="margin-top:30px"><span class="chip">লেখা</span><span class="chip">কোড</span><span class="chip">ডিজাইন</span></div></div></div>
+<div class="phone" id="phone" style="left:80px;top:900px"><div class="scr">
+<img src="icon.png" style="height:96px">
+<div class="bub me" style="font-size:36px;margin-top:40px;max-width:92%">একটা আইডিয়া দিন</div>
+<div class="bub ai" style="font-size:36px;margin-top:26px;max-width:92%">নিশ্চয়ই, শুরু করা যাক…</div>
+</div></div></div>
+
+<!-- S8 end -->
+<div class="scene" id="s8"><div class="center" style="top:640px" id="endc">
+<img src="logo.png" style="height:170px">
+<div style="font-size:64px;margin-top:56px;font-weight:600">ফ্রি AI এজেন্ট, সবার জন্য</div>
+<div class="pill" style="margin-top:64px;background:#6D28D9;color:#fff;font-weight:700">doivoai.com</div>
+</div></div>
+
+<svg id="cursor" viewBox="0 0 64 64"><path d="M14 6 L50 34 L32 38 L42 56 L32 61 L22 43 L12 54 Z" fill="#111827" stroke="#fff" stroke-width="3"/></svg>
+<div id="grain"></div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,4);                       // ease-out-expo-ish
+const spring=x=>{x=clamp(x);return 1-Math.pow(1-x,3)+Math.sin(x*Math.PI)*0.06*(1-x)};
+const lerp=(a,b,x)=>a+(b-a)*x;
+// use-case cards
+const UCS=[['লেখা','পোস্ট, ইমেইল, গল্প — মুহূর্তেই খসড়া'],['কোড','বাগ খুঁজুন, ফিচার বানান, ব্যাখ্যা নিন'],['ডিজাইন','আইডিয়া থেকে ভিজ্যুয়াল পর্যন্ত'],['পড়াশোনা','কঠিন বিষয় সহজ ভাষায় বুঝুন']];
+UCS.forEach((u,i)=>{const d=document.createElement('div');d.className='uc';d.id='uc'+i;d.style.top='640px';
+d.innerHTML=`<div class="badge">0${i+1}</div><h2>${u[0]}</h2><p>${u[1]}</p>`;$('uctrack').appendChild(d)});
+// wires
+const wires=$('wires');const paths=[];
+[[540,1010,220,810],[540,1010,860,810],[540,1010,220,1060],[540,1010,860,1060]].forEach(p=>{
+const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+path.setAttribute('d',`M${p[0]} ${p[1]} C ${p[0]} ${p[3]}, ${p[2]} ${p[1]}, ${p[2]} ${p[3]}`);
+path.setAttribute('fill','none');path.setAttribute('stroke','#6D28D9');path.setAttribute('stroke-width','6');
+path.setAttribute('stroke-linecap','round');wires.appendChild(path);paths.push(path)});
+const PROMPT='আমার ব্যবসার জন্য একটা পোস্ট লিখে দিন';
+function show(id,t,a,b){const e=$(id);const i=eo(seg(t,a,a+.45)),o=1-eo(seg(t,b-.35,b));
+e.style.opacity=Math.min(i,o);return Math.min(i,o)}
+window.__seek=function(ms){const t=ms/1000;
+ // S1 0-4.2
+ let v=show('s1',t,0,4.2);const hk=spring(seg(t,.15,1.1));
+ $('hook').style.transform=`translateY(${lerp(90,0,hk)}px) scale(${lerp(.92,1,hk)})`;
+ // S2 4.2-9
+ v=show('s2',t,4.2,9.2);const pk=spring(seg(t,4.4,5.2));
+ $('prompt').style.transform=`scale(${lerp(.7,1,pk)}) translateY(${lerp(60,0,pk)}px)`;
+ const chars=Math.floor(seg(t,5.0,7.4)*PROMPT.length);
+ $('typed').textContent=PROMPT.slice(0,chars);
+ $('caret').style.opacity=(t%0.9<0.5)?1:0;
+ const ak=eo(seg(t,7.6,8.6));
+ $('parrow').style.transform=`translate(${lerp(0,120,ak)}px,${lerp(0,-260,ak)}px) scale(${lerp(1,1.25,ak)})`;
+ $('s2lbl').style.opacity=eo(seg(t,5.4,6.1));
+ // S3 9.2-16
+ v=show('s3',t,9.2,16.2);const ck=eo(seg(t,9.3,10.6));
+ $('chatpanel').style.transform=`perspective(1400px) rotateX(${lerp(38,0,ck)}deg) translateY(${lerp(520,0,ck)}px) scale(${lerp(.9,1,ck)})`;
+ [['b1',10.8],['b2',12.0],['chips',13.4]].forEach(([id,a])=>{const k=spring(seg(t,a,a+.7));
+ $(id).style.opacity=k;$(id).style.transform=`translateY(${lerp(50,0,k)}px) scale(${lerp(.94,1,k)})`});
+ // S4 16.2-23.5
+ v=show('s4',t,16.2,23.5);
+ $('s4head').style.transform=`translateY(${lerp(70,0,spring(seg(t,16.4,17.2)))}px)`;
+ document.querySelectorAll('.node').forEach((n,i)=>{const k=spring(seg(t,17.6+i*.18,18.3+i*.18));
+ n.style.opacity=k;n.style.transform=`scale(${lerp(.6,1,k)}) translateY(${lerp(40,0,k)}px)`});
+ const mk=spring(seg(t,17.2,18.1));
+ $('mcard').style.opacity=mk;
+ $('mcard').style.transform=`translateY(${lerp(120,0,mk)+Math.sin(t*2)*6}px) rotate(${Math.sin(t*1.4)*1.2}deg)`;
+ paths.forEach((p,i)=>{const L=p.getTotalLength();const k=eo(seg(t,18.4+i*.22,19.6+i*.22));
+ p.style.strokeDasharray=L;p.style.strokeDashoffset=L*(1-k)});
+ $('c1').textContent=Math.round(38*eo(seg(t,19.8,21.4)));
+ $('c2').textContent=Math.round(388*eo(seg(t,19.8,21.4)));
+ $('counters').style.opacity=eo(seg(t,19.6,20.2));
+ // cursor drag across model card 17.8-19.4, then desktop click 26-28
+ const cur=$('cursor');let cx=-200,cy=-200;
+ if(t>17.6&&t<20){const k=eo(seg(t,17.6,19.2));cx=lerp(300,760,k);cy=lerp(1150,900,k)+Math.sin(k*Math.PI)*-60}
+ if(t>25.6&&t<29){const k=eo(seg(t,25.6,27.4));cx=lerp(850,420,k);cy=lerp(1500,1080,k)}
+ cur.style.transform=`translate(${cx}px,${cy}px)`;
+ // S5 23.5-29.5
+ v=show('s5',t,23.5,29.5);
+ const dk=spring(seg(t,23.8,24.8));
+ $('dwin').style.transform=`perspective(1400px) rotateX(${lerp(24,0,dk)}deg) translateY(${lerp(240,0,dk)}px)`;
+ $('dwin').style.opacity=dk;
+ const ok=spring(seg(t,24.6,25.6));
+ $('orb').style.opacity=ok;
+ $('orb').style.transform=`scale(${lerp(.4,1,ok)}) translateY(${Math.sin(t*2.2)*12}px)`;
+ const pm=spring(seg(t,27.6,28.4));
+ $('perm').style.opacity=pm;$('perm').style.transform=`scale(${lerp(.8,1,pm)})`;
+ // S6 29.5-35.5 whip pan
+ v=show('s6',t,29.5,35.5);
+ UCS.forEach((u,i)=>{const a=29.7+i*1.45;const inn=eo(seg(t,a,a+.5)),out=eo(seg(t,a+1.15,a+1.6));
+ const e=$('uc'+i);e.style.opacity=Math.min(inn,1-out);
+ e.style.transform=`translateX(${lerp(700,0,inn)+lerp(0,-700,out)}px) rotate(${lerp(3,0,inn)+lerp(0,-3,out)}deg)`});
+ // S7 35.5-39.5
+ v=show('s7',t,35.5,39.6);
+ const dsk=spring(seg(t,35.7,36.7)),ph=spring(seg(t,36.1,37.1));
+ $('desk').style.opacity=dsk;$('desk').style.transform=`translateY(${lerp(200,0,dsk)}px) rotate(-2deg)`;
+ $('phone').style.opacity=ph;$('phone').style.transform=`translateY(${lerp(320,0,ph)}px) rotate(3deg)`;
+ // S8 39.6-43
+ v=show('s8',t,39.6,99);
+ const ek=spring(seg(t,39.8,40.8));
+ $('endc').style.transform=`translateY(${lerp(80,0,ek)}px) scale(${lerp(.94,1,ek)})`;
+};
+window.__seek(0);window.__engineReady=true;
+</script></body></html>
