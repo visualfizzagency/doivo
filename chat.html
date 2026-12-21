@@ -153,20 +153,56 @@ function systemFor(text){const parts=[CORE_PROMPT];
  for(const cs of((typeof SETTINGS!=='undefined'&&SETTINGS.customSkills)||[]))parts.push('User skill "'+cs.name+'": '+cs.text);
  return parts.join('\n');}
 function requestMessages(){const last=[...chatHistory].reverse().find(m=>m.role==='user');
- return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system')];}
+ return[{role:'system',content:systemFor(last?last.content:'')},...chatHistory.filter(m=>m.role!=='system').slice(-12)];}
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent;form.requestSubmit()});
 function add(t,cls,meta){const d=document.createElement('div');d.className='msg '+cls;const b=document.createElement('div');b.className='md';if(cls==='ai')b.innerHTML=renderMD(t);else b.textContent=t;d.appendChild(b);if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
-async function openAICompat(url,model,headers,onToken,msgsOverride){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:1500,stream:!!onToken})});
+async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
+  const ctl=new AbortController();
+  const onAbort=()=>ctl.abort();
+  if(opts.signal){if(opts.signal.aborted)ctl.abort();
+    else opts.signal.addEventListener('abort',onAbort,{once:true});}
+  let gotToken=false;
+  const firstTimer=setTimeout(()=>{if(!gotToken)ctl.abort();},opts.firstTokenMs||15000);
+  const totalTimer=setTimeout(()=>ctl.abort(),opts.totalMs||75000);
+  try{
+  const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:1200,stream:!!onToken})});
   if(!r.ok) throw new Error(url+' '+r.status);
   if(onToken&&r.body){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',used=model;
     while(true){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
-      for(const line of buf.split('\n')){if(!line.startsWith('data: '))continue;const d=line.slice(6);if(d==='[DONE]')continue;
-        try{const j=JSON.parse(d);used=j.model||used;const c=j.choices?.[0]?.delta?.content;if(c){text+=c;onToken(text)}}catch(e){}}
-      buf=buf.slice(buf.lastIndexOf('\n')+1);}
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const line of lines){if(!line.startsWith('data: '))continue;const d=line.slice(6);if(d==='[DONE]')continue;
+        try{const j=JSON.parse(d);used=j.model||used;const c=j.choices?.[0]?.delta?.content;
+          if(c){if(!gotToken){gotToken=true;clearTimeout(firstTimer);}text+=c;onToken(text)}}catch(e){}}}
     if(text) return{text,model:used}; throw new Error('empty stream');}
   const j=await r.json();const text=j.choices?.[0]?.message?.content;
-  if(!text) throw new Error('empty'); return{text,model:j.model||model};}
+  if(!text) throw new Error('empty'); return{text,model:j.model||model};
+  }finally{clearTimeout(firstTimer);clearTimeout(totalTimer);
+    if(opts.signal)opts.signal.removeEventListener('abort',onAbort);}}
+/* Hedged lanes: fast lane starts now, next lane joins after a short delay
+   only if no token yet; first token wins, losers are aborted. This kills
+   the "one slow provider hangs the whole chat" problem. */
+async function askFast(onText){
+  const k=key.value.trim();
+  const lanes=[
+   {delay:0,run:(sig,cb)=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},cb,null,{signal:sig,firstTokenMs:12000})},
+   {delay:5000,run:(sig,cb)=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},cb,null,{signal:sig,firstTokenMs:15000})},
+  ];
+  if(k)lanes.push({delay:9000,run:(sig,cb)=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},cb,null,{signal:sig,firstTokenMs:15000})});
+  return await new Promise((resolve,reject)=>{
+    let winner=null,settled=0,failed=0;const ctls=lanes.map(()=>new AbortController());
+    lanes.forEach((lane,i)=>{
+      setTimeout(()=>{
+        if(winner)return;
+        lane.run(ctls[i].signal,txt=>{
+          if(!winner){winner=i;ctls.forEach((c,j)=>{if(j!==i)c.abort();});}
+          if(winner===i)onText(txt);
+        }).then(res=>{settled++;
+          if(winner===i||winner===null){winner=i;resolve(res);}
+        }).catch(()=>{settled++;failed++;
+          if(failed===lanes.length)reject(new Error('all lanes busy'));});
+      },lane.delay);
+    });
+  });}
 async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, slow last resort
   const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{method:'POST',headers:{'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'doivo:1.0:https://visualfizzagency.github.io/doivo/'},body:JSON.stringify({prompt:prompt+'\n### Response:\n',params:{max_length:300,max_context_length:2048},models:[]})});
   if(!r.ok) throw new Error('horde '+r.status);const{id}=await r.json();
@@ -205,12 +241,12 @@ async function writeMotionScript(topic,site){
  const k=(key.value||'').trim();
  const tries=[];
  if(k)tries.push(()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},null,prompt));
- tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt));
- tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt));
- for(const fn of tries){try{const{text}=await fn();
-   const m=text.match(/\{[\s\S]*\}/);if(!m)continue;
-   const j=JSON.parse(m[0]);if(j&&j.title)return window.__doivoMotion.normScript(j,topic);
-  }catch(e){}}
+ tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt,{firstTokenMs:20000,totalMs:30000}));
+ tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt,{firstTokenMs:20000,totalMs:30000}));
+ const results=await Promise.allSettled(tries.map(fn=>fn()));
+ for(const r of results){if(r.status!=='fulfilled')continue;
+   const m=r.value.text.match(/\{[\s\S]*\}/);if(!m)continue;
+   try{const j=JSON.parse(m[0]);if(j&&j.title)return window.__doivoMotion.normScript(j,topic);}catch(e){}}
  throw new Error('script lanes busy');}
 form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__saveData)__saveData();
 const wait=add('','ai');const body=wait.querySelector('.md');const skillName=(()=>{const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];for(const id of en){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(t))return (OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id;}return null;})();
@@ -265,16 +301,23 @@ if(isMotion){const siteUrl=siteUrlFrom(t);
  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
  if(window.__doivoAnswerDone)__doivoAnswerDone(wait);
  msgs.scrollTop=msgs.scrollHeight;return;}
-const lanes=[];
-if(k)lanes.push(['OpenRouter (your key)',()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k})]);
-lanes.push(['Kilo Gateway · no key',()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},txt=>{clearInterval(stepTimer);body.innerHTML=renderMD(txt);msgs.scrollTop=msgs.scrollHeight;})]);
-lanes.push(['Pollinations · no key',()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{})]);
-lanes.push(['AI Horde · no key',()=>aiHorde(t)]);
-let lastErr='';
-for(const[name,fn]of lanes){try{showThinking();const{text,model}=await fn();
-  clearInterval(stepTimer);body.innerHTML=renderMD(text);chatHistory.push({role:'assistant',content:text});if(window.__saveData)__saveData();
-  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
-catch(err){lastErr='busy'}}
+let lastRender=0,pendingText='';
+const paint=txt=>{pendingText=txt;const now=performance.now();
+ if(now-lastRender<80)return;lastRender=now;
+ body.innerHTML=renderMD(pendingText);msgs.scrollTop=msgs.scrollHeight;};
+try{const{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
+  clearInterval(stepTimer);body.innerHTML=renderMD(text);
+  chatHistory.push({role:'assistant',content:text});if(window.__saveData)__saveData();
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+  if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
+catch(err){/* all fast lanes busy: slow last resort, honestly labelled */
+  body.innerHTML='<span class="thinking" role="status"><img src="assets/doivo-icon.svg" alt=""><span>Free providers are busy — trying the slow lane…</span></span>';
+  try{const{text}=await aiHorde(t);
+    body.innerHTML=renderMD(text);chatHistory.push({role:'assistant',content:text});
+    if(window.__saveData)__saveData();
+    const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+    if(window.__doivoAnswerDone)__doivoAnswerDone(wait);return;}
+  catch(e2){}}
 clearInterval(stepTimer);body.textContent='All free providers are busy right now — try again in a minute.';};
 
 
