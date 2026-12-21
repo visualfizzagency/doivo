@@ -140,6 +140,12 @@ body.textContent='All free providers are busy right now — try again in a minut
 // Chat requires login once the auth gateway is configured in ads.json;
 // until then the site is an honest open preview and says so.
 let GW='',AUTH_USER=null;
+fetch('ads.json').then(r=>r.json()).then(c=>{GW=(c.settings.gatewayUrl||'').replace(/\/$/,'');if(GW)loadData();}).catch(()=>{});
+// OAuth callback lands here with #token=...&email=...&name=... — persist, then scrub hash.
+try{const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('token')&&h.get('email')){localStorage.setItem('doivo_session',h.get('token'));
+  localStorage.setItem('doivo_user',JSON.stringify({email:h.get('email'),name:h.get('name')||'',verified:true}));
+  history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 try{AUTH_USER=JSON.parse(localStorage.getItem('doivo_user')||'null')}catch(e){}
 function renderAuth(){const a=document.getElementById('authArea');if(!a)return;
  if(AUTH_USER){a.innerHTML='<b></b> <button class="btn g" id="logoutBtn" type="button">Log out</button>';
