@@ -48,7 +48,7 @@ function corsFor(req){ const o=req.headers.get("Origin")||"";
   "Access-Control-Allow-Headers":"Content-Type,Authorization,X-Doivo-Token,X-Admin-Token","Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Vary":"Origin"}; }
 let CORS={};
 const json = (o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,"Content-Type":"application/json"}});
-function hasValidToken(req,env){ const toks=(env.DOIVO_ACCESS_TOKENS||"").split(",").map(s=>s.trim()).filter(Boolean);
+function hasValidToken(req,env){ const toks=(env.DOIVO_ACCESS_TOKENS||"").split(",").map(s=>s.trim().replace(/^[\"\']|[\"\']$/g,"")).filter(Boolean);
   if(!toks.length) return false; // safe default: keyed pool OFF until owner sets tokens
   const given=(req.headers.get("X-Doivo-Token")||(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")).trim();
   return given.length>0 && toks.includes(given); }
@@ -68,7 +68,7 @@ async function adStats(env,campaign,from,to){ const days=[]; let d=new Date(from
     totals:{impressions:ti,clicks:tc,ctr:ti?+(100*tc/ti).toFixed(2):0},days}; }
 const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"],CLOUDFLARE_API_TOKEN:["CLOUDFLARE_WORKERS_AI_TOKEN","CF_API_TOKEN"]};
 function keys(env,name){if(!name)return[];const names=[name,...(ENV_ALIASES[name]||[])];
- return names.flatMap(n=>env[n]?env[n].split(",").map(s=>s.trim()).filter(Boolean):[])}
+ return names.flatMap(n=>env[n]?env[n].split(",").map(s=>s.trim().replace(/^[\"\']|[\"\']$/g,"")).filter(Boolean):[])}
 function providerReady(env,p){return !p[3]||(keys(env,p[3]).length>0&&(p[0]!=="cloudflare-workers-ai"||!!(env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID)))}
 // Voyage is embeddings/rerank only (no chat lane) — reported separately, never called for chat.
 const AUX_PROVIDERS=[["voyage-embeddings","VOYAGE_API_KEY"]];
