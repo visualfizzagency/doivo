@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tester feedback — Doivo</title><meta name="robots" content="noindex"><link rel="canonical" href="https://doivoai.com/feedback">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="assets/site.css"></head><body>
+<nav><div class="wrap nav"><a class="logo" href="/"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a><div class="links"><a href="/chat">Chat</a><a href="/download">Download</a><a href="/desktop">Desktop</a></div><span><a class="btn v" href="/login?next=/chat">Start free</a></span></div></nav>
+<div class="wrap"><header class="hero page-hero"><span class="pill">Testers</span><h1>Tell us what <em>happened</em></h1>
+<p class="sub">Bug, idea or praise — your feedback decides the next Doivo update. No account needed.</p></header>
+<section class="rv"><div class="card" style="max-width:720px;margin:auto">
+<form id="fb">
+<label>Type<select class="field" name="kind"><option value="bug">Bug / problem</option><option value="desktop">Desktop tester</option><option value="idea">Idea</option><option value="praise">Praise</option><option value="other">Other</option></select></label>
+<label>Your system<select class="field" name="os"><option>Windows</option><option>macOS Apple Silicon</option><option>macOS Intel</option><option>Linux</option><option>Android</option><option>iPhone/iPad</option><option>Web only</option></select></label>
+<label>Rating (1–5, optional)<input class="field" name="rating" type="number" min="1" max="5" placeholder="5"></label>
+<label>What happened?<textarea class="field" name="message" required rows="6" maxlength="2000" placeholder="What did you try, what did you expect, what happened instead?"></textarea></label>
+<label>Contact (optional)<input class="field" name="contact" maxlength="120" placeholder="Email or phone if we may reply"></label>
+<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<button class="btn v" type="submit">Send feedback →</button><p class="meta" id="msg"></p></form></div></section></div>
+<script>
+document.getElementById('fb').addEventListener('submit',async e=>{e.preventDefault();
+ const f=new FormData(e.target),msg=document.getElementById('msg');msg.textContent='Sending…';
+ try{const r=await fetch('https://doivo-gateway.loomreply.workers.dev/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(f),page:location.href})});
+ const j=await r.json();if(!r.ok)throw new Error(j.error||'failed');
+ msg.textContent='Thank you — feedback received.';e.target.reset();}
+ catch(err){msg.textContent='Could not send: '+err.message;}});
+</script><script src="assets/site.js"></script></body></html>

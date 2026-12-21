@@ -2,7 +2,7 @@
    Flow: user gives a topic in chat -> AI writes the scene script (JSON) ->
    canvas preview renders INSIDE the chat reply (no dummy/logo template) ->
    Render downloads a WebM made in the user's browser (nothing on our server).
-   Silent for now; free voice/music models come in a later update. */
+   Render includes a free generated music bed (WebAudio, in-browser); voice preview uses device speech. */
 (function(){
 const css=`
 #motionPanel{position:fixed;inset:0;z-index:90;background:rgba(17,24,39,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -140,6 +140,29 @@ function drawScene(ctx,cfg,t){
  return p;
 }
 
+/* Free generated music bed: soft chord pad + pulse, made in-browser, no model/server. */
+function musicStream(dur){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  const ac=new AC(),dest=ac.createMediaStreamDestination(),master=ac.createGain();
+  master.gain.value=.16;master.connect(dest);
+  const chords=[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]];
+  const step=Math.max(1.6,dur/4);
+  chords.forEach((ch,i)=>{ch.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();
+   o.type='sine';o.frequency.value=f;const t=ac.currentTime+i*step;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.33,t+.25);
+   g.gain.setValueAtTime(.33,t+step-.3);g.gain.linearRampToValueAtTime(0,t+step);
+   o.connect(g);g.connect(master);o.start(t);o.stop(t+step+.05);});});
+  for(let t=0;t<dur;t+=.5){const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+t;
+   o.type='triangle';o.frequency.value=t%2?440:329.63;
+   g.gain.setValueAtTime(.10,at);g.gain.exponentialRampToValueAtTime(.001,at+.18);
+   o.connect(g);g.connect(master);o.start(at);o.stop(at+.2);}
+  return {stream:dest.stream,close:()=>setTimeout(()=>ac.close().catch(()=>{}),300)};}
+ catch(e){return null;}}
+function speakScript(cfg){
+ if(!('speechSynthesis' in window))return false;
+ speechSynthesis.cancel();
+ const text=[cfg.title,cfg.sub,...cfg.points,cfg.cta].filter(Boolean).join('. ');
+ const u=new SpeechSynthesisUtterance(text);u.rate=.96;speechSynthesis.speak(u);return true;}
 /* ---- one player instance (chat inline or editor) ---- */
 function makePlayer(canvas,getCfg,onTick){
  const ctx=canvas.getContext('2d');
@@ -161,10 +184,12 @@ function makePlayer(canvas,getCfg,onTick){
   const cfg=getCfg();stop();offset=0;draw(0);
   if(!canvas.captureStream||typeof MediaRecorder==='undefined')
    throw new Error('This browser cannot record canvas video — try Chrome or Edge.');
-  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
    .find(m=>MediaRecorder.isTypeSupported(m));
   if(!mime)throw new Error('WebM recording is not supported in this browser.');
-  const stream=canvas.captureStream(30),chunks=[];
+  const vStream=canvas.captureStream(30),music=musicStream(cfg.dur);
+  const stream=new MediaStream([...vStream.getVideoTracks(),...(music?music.stream.getAudioTracks():[])]);
+  const chunks=[];
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6_000_000});
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   const done=new Promise(r=>rec.onstop=r);
@@ -173,7 +198,7 @@ function makePlayer(canvas,getCfg,onTick){
     if(onStatus)onStatus(Math.min(100,Math.round(t/cfg.dur*100)));
     if(t>=cfg.dur){draw(cfg.dur);res();return;}draw(t);requestAnimationFrame(tick);};
    requestAnimationFrame(tick);});
-  rec.stop();await done;offset=0;draw(0);
+  rec.stop();await done;if(music)music.close();offset=0;draw(0);
   return new Blob(chunks,{type:'video/webm'});}
  const player={draw,size,stop,play,render,
   seek(p){stop();offset=p*getCfg().dur;draw(offset);},
@@ -195,8 +220,9 @@ function mountPreview(container,script){
    <button class="btn ghost m-play" type="button">▶ Preview</button>
    <button class="btn v m-render" type="button">Render &amp; download</button>
    <button class="btn ghost m-edit" type="button">Edit scenes</button>
+   <button class="btn ghost m-voice" type="button">Voice preview</button>
   </div>
-  <p class="motion-note m-status" style="text-align:left">Preview is the exact video. Render happens in your browser — the file downloads to your device, nothing is stored on our server. Silent for now; free voice &amp; music come in a later update.</p>
+  <p class="motion-note m-status" style="text-align:left">Preview is the exact video. Render happens in your browser — the file downloads to your device, nothing is stored on our server. Render includes a free generated music bed. Voice preview uses your device voice.</p>
   <div class="motion-out"></div>
  </div>`;
  const canvas=container.querySelector('.motion-canvas');
@@ -212,6 +238,7 @@ function mountPreview(container,script){
  playBtn.onclick=()=>{playBtn.textContent=player.play()?'⏸ Pause':'▶ Preview';};
  scrub.addEventListener('input',e=>{player.seek(e.target.value/1000);playBtn.textContent='▶ Preview';});
  container.querySelector('.m-edit').onclick=()=>openEditor(cfg);
+ container.querySelector('.m-voice').onclick=e=>{e.target.textContent=speakScript(cfg)?'Speaking…':'No voice here';};
  const renderBtn=container.querySelector('.m-render');
  renderBtn.onclick=async()=>{renderBtn.disabled=true;playBtn.textContent='▶ Preview';
   try{const blob=await player.render(pc=>status.textContent='Rendering… '+pc+'%');

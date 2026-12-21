@@ -70,7 +70,7 @@ tr:last-child td{border-bottom:0}
   <div class="tabs" id="tabs">
    <button data-t="overview" class="on">Overview</button><button data-t="users">Users</button>
    <button data-t="providers">Providers</button><button data-t="usage">Usage</button>
-   <button data-t="ads">Ads</button><button data-t="settings">Settings</button>
+   <button data-t="feedback">Feedback</button><button data-t="ads">Ads</button><button data-t="settings">Settings</button>
   </div>
 
   <section data-s="overview">
@@ -111,6 +111,7 @@ tr:last-child td{border-bottom:0}
    <div class="panel"><h3>By provider · today</h3><div class="tblwrap" id="uProv">—</div></div>
   </section>
 
+  <section data-s="feedback" class="hidden"><div class="panel"><h3>Tester feedback <span class="muted" id="fbCount"></span></h3><div id="fbList">—</div></div></section>
   <section data-s="ads" class="hidden">
    <div class="panel"><h3>Pending top-ups</h3><div class="tblwrap" id="topupTable">—</div>
     <p class="msg" id="adsMsg"></p></div>
@@ -203,6 +204,8 @@ document.addEventListener('click',async e=>{
   await api('/admin/users/update',{method:'POST',body:JSON.stringify(body)});
   $('userMsg').textContent='Updated '+body.email;$('userMsg').className='msg ok';
   await loadUsers();
+ try{const fb=await api('/admin/feedback');$('fbCount').textContent='('+fb.total+')';
+  $('fbList').innerHTML=fb.items.length?fb.items.map(x=>'<p><b>'+esc(x.kind)+'</b> · '+esc(x.os||'')+' · '+esc(String(x.at).slice(0,16).replace('T',' '))+(x.rating?' · ★'+x.rating:'')+'<br>'+esc(x.message)+(x.contact?'<br><span class="muted">'+esc(x.contact)+'</span>':'')+'</p>').join('<hr>'):'No feedback yet.';}catch(e){$('fbList').textContent=e.message;}
  }catch(err){const m=b.dataset.act==='approve'?$('adsMsg'):$('userMsg');
   m.textContent=err.message;m.className='msg err';b.disabled=false;}});
 async function enter(){

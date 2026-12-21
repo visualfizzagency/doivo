@@ -761,6 +761,11 @@ async function handleAdmin(req,env,u){
     return json({ok:true,days,totals14d:tot,
       quality:{samples:qn,avgScore:qn?+(qs/qn).toFixed(2):null},
       note:'Aggregate counters from today onward; no prompt/answer text stored.'});}
+  if(u.pathname==='/admin/feedback'&&req.method==='GET'){
+    const keys=await kvList(env,'feedback:');const items=[];
+    for(const k of keys.slice(-200)){const raw=await kvGet(env,k);if(raw)items.push(JSON.parse(raw));}
+    items.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    return json({ok:true,total:keys.length,items:items.slice(0,100)});}
   if(u.pathname==='/admin/users'&&req.method==='GET'){
     const q=(u.searchParams.get('q')||'').toLowerCase();
     const userKeys=await kvList(env,'user:');const users=[];
@@ -865,6 +870,21 @@ async function handleFetch(req,env,u){
   const text=stripTags(raw).slice(0,6000);
   return json({ok:true,url:finalUrl.href,title,description,headings,text});}
 
+async function handleFeedback(req,env){
+  const body=await req.json().catch(()=>null);
+  if(body?.website)return json({ok:true}); // honeypot
+  const message=String(body?.message||'').trim().slice(0,2000);
+  if(message.length<3)return json({error:'message required'},400);
+  const ip=req.headers.get('CF-Connecting-IP')||'unknown';
+  const rlKey='feedbackrl:'+ip+':'+new Date().toISOString().slice(0,13);
+  const n=+(await kvGet(env,rlKey)||0); if(n>=10)return json({error:'too many, try later'},429);
+  await kvPut(env,rlKey,String(n+1));
+  const id=Date.now().toString(36)+randHex(4);
+  const item={id,at:new Date().toISOString(),kind:['bug','idea','praise','desktop','other'].includes(body.kind)?body.kind:'other',
+    rating:Math.max(0,Math.min(5,+body.rating||0)),os:String(body.os||'').slice(0,40),
+    contact:String(body.contact||'').slice(0,120),message,page:String(body.page||'').slice(0,200)};
+  await kvPut(env,'feedback:'+id,JSON.stringify(item));
+  return json({ok:true,id});}
 export default { async fetch(req,env){
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
@@ -873,6 +893,7 @@ export default { async fetch(req,env){
     const out=await handleAdmin(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return handleAuth(req,env,u);
   if(u.pathname==="/fetch"&&req.method==="GET") return handleFetch(req,env,u);
+  if(u.pathname==="/feedback"&&req.method==="POST") return handleFeedback(req,env);
   if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
