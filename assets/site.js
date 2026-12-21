@@ -9,7 +9,7 @@
   try{const today=new Date().toISOString().slice(0,10);let s=JSON.parse(localStorage.getItem('doivo-streak')||'{}');
     if(s.last!==today){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
       s={days:(s.last===y?(s.days||0)+1:1),last:today};localStorage.setItem('doivo-streak',JSON.stringify(s));}
-    document.querySelectorAll('[data-streak]').forEach(el=>el.textContent=s.days>1?('🔥 '+s.days+'-day streak — free, no credits to lose'):'Free · $0 · no credits, no daily cap to fear');
+    document.querySelectorAll('[data-streak]').forEach(el=>el.textContent=s.days>1?(''+s.days+'-day streak — free, no credits to lose'):'Free · $0 · no credits, no daily cap to fear');
   }catch(e){}
   // Sponsored note dismiss (first-party, labelled)
   document.querySelectorAll('.partner-note button').forEach(b=>b.onclick=()=>b.closest('.partner-note').remove());
@@ -19,7 +19,7 @@
     if(e.key==='?'){const h=document.querySelector('#shortcuts');if(h)h.scrollIntoView({behavior:'smooth'});}});
   // Template / prompt copy buttons
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);
-    const old=b.textContent;b.textContent='Copied ✓';setTimeout(()=>b.textContent=old,1400);});
+    const old=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=old,1400);});
   // Export / share conversation
   const ex=document.querySelector('#exportChat');
   if(ex)ex.onclick=async()=>{const text=[...document.querySelectorAll('#msgs .msg')].map(m=>m.innerText).join('\n\n');

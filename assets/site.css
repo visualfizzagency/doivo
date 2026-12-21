@@ -469,3 +469,8 @@ body{overflow-x:hidden}
 .hero h1,.page-hero h1{text-align:center;margin-left:auto;margin-right:auto}
 .hero h1 em,.page-hero h1 em{display:inline}
 .hero .sub,.page-hero .sub{text-align:center;margin-left:auto;margin-right:auto}
+.ic{width:18px;height:18px;vertical-align:-3px;flex:none;color:var(--vio)}
+.tabbar a i .ic{width:20px;height:20px;vertical-align:0}
+.card h3 .ic{width:20px;height:20px}
+.iconbtn .ic{width:17px;height:17px;color:inherit}
+.actbar .ic,.chip .ic,.skillrow .ic{width:15px;height:15px}
