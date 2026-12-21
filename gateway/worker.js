@@ -1004,14 +1004,17 @@ export default { async fetch(req,env){
     if(gk){
       let bin=""; for(let i=0;i<bytes.length;i+=8192)
         bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
-      const gr=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gk.k},
-         body:JSON.stringify({contents:[{parts:[
-           {text:"Transcribe this audio exactly in its original language (Bangla/Banglish/English). Reply with ONLY the transcript."},
-           {inlineData:{mimeType:mime,data:btoa(bin)}}]}]})}).catch(()=>null);
-      const gj=gr?await gr.json().catch(()=>({})): {};
-      const text=(gj.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
-      if(gr&&gr.ok&&text) return json({text});
+      for(const model of ["gemini-2.5-flash","gemini-2.0-flash","gemini-flash-latest"]){
+        const gr=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
+          {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gk.k},
+           body:JSON.stringify({contents:[{parts:[
+             {text:"Transcribe this audio exactly in its original language (Bangla/Banglish/English). Reply with ONLY the transcript."},
+             {inlineData:{mimeType:mime,data:btoa(bin)}}]}]})}).catch(()=>null);
+        const gj=gr?await gr.json().catch(()=>({})): {};
+        const text=(gj.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+        if(gr&&gr.ok&&text) return json({text});
+        if(gr&&(gr.status===401||gr.status===403)) break;
+      }
     }
     return json({error:"voice lane busy, try again in a minute"},502);
   }
