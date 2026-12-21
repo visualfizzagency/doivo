@@ -1,4 +1,4 @@
-(function(){var p=location.pathname;if(p.endsWith('/index.html'))p=p.slice(0,-10)||'/';else if(p.endsWith('.html'))p=p.slice(0,-5);if(p!==location.pathname)history.replaceState(null,'',p+location.search+location.hash);})();
+(function(){var p=location.pathname;if(p.endsWith('/index.html'))p=p.slice(0,-10)||'/';else if(p.endsWith('.html'))p=p.slice(0,-5);if(p!==location.pathname){try{history.replaceState(null,'',p+location.search+location.hash);}catch(e){}}})();
 // Doivo retention layer — local-first, no tracking beyond aggregate ad counts.
 (function(){
   // PWA
@@ -39,7 +39,7 @@
     es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);
       e.target.querySelectorAll('[data-count]').forEach(countUp);
       if(e.target.hasAttribute('data-count'))countUp(e.target);}});
-  },{threshold:.12,rootMargin:'0px 0px -40px'}):null;
+  },{threshold:.01,rootMargin:'0px 0px -40px'}):null;
   function countUp(el){if(el.dataset.done)return;el.dataset.done=1;
     const end=parseFloat(el.dataset.count),suf=el.dataset.suffix||'',pre=el.dataset.prefix||'';
     if(reduced||isNaN(end)){el.textContent=pre+end+suf;return;}
