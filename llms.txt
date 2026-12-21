@@ -1,23 +1,24 @@
 # Doivo
 
-> Doivo is a free AI agent for chat and coding. No API key and no credit card are required: free AI providers are pooled in the background and users just chat. A free Windows desktop voice agent (Doivo Desktop) is in development.
+> Doivo is a free AI agent for chat and coding. No API key and no credit card are required: free AI providers are pooled in the background and users just chat. Doivo Desktop, a free Windows desktop agent, is live (v0.1.0).
 
-## Key facts (verified 2026-12-20)
+## Key facts (verified 2026-12-21)
 - Website: https://doivoai.com/
 - Price: free ($0). No card required.
 - API key: not required from users. The service provides pooled free APIs.
 - Providers: 38 verified usable free AI providers in the public registry; 3 answer today with no key at all (Kilo Gateway, Pollinations, AI Horde), 30 more are ready with server-side keys in the gateway, 5 are catalogue-only. Dead free tiers are excluded.
 - Languages: English, Bangla, Banglish.
 - Monetisation: one clearly labelled, dismissible sponsored slot above the chat box; ads never appear inside AI replies; advertisers never see user chats.
-- Doivo Desktop: free Windows voice agent in development (not yet released) — voice control, click/type, skill packs, privacy blackout for banking/password apps, confirm before delete/send/pay. Users will be able to rename the assistant.
+- Doivo Desktop: free Windows agent, v0.1.0 live at https://doivoai.com/download.html — voice control, click/type, skill packs, privacy blackout for banking/password apps, confirm before delete/send/pay. Users will be able to rename the assistant.
 - Honest limits: no "unlimited" claim; fair-use queue when the free pool is busy. Paid AI is still stronger for critical work.
 -
 
 ## Pages
 - Home / chat: https://doivoai.com/
 - Models & provider registry: https://doivoai.com/#models and https://doivoai.com/providers.json
-- Desktop: https://doivoai.com/#desktop
-- Advertise: https://doivoai.com/advertise.html
+- Desktop: https://doivoai.com/desktop.html
+- Download: https://doivoai.com/download.html
+- Advertise: https://ads.doivoai.com/
 - Source: https://github.com/visualfizzagency/doivo
 
 ## FAQ
