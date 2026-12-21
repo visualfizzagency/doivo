@@ -963,7 +963,7 @@ export default { async fetch(req,env){
     return json(await adStats(env,campaign,from,to)); }
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
-    return json({ok:true,service:"doivo-gateway",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
+    return json({ok:true,service:"doivo-gateway",stt:"groq+gemini+siliconflow-v3",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
       accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
       keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0])});
   }
@@ -1015,6 +1015,16 @@ export default { async fetch(req,env){
         if(gr&&gr.ok&&text) return json({text});
         if(gr&&(gr.status===401||gr.status===403)) break;
       }
+    }
+    const sk=pickKey(env,"SILICONFLOW_API_KEY");
+    if(sk){
+      const out2=new FormData();
+      out2.append("file",new Blob([bytes],{type:mime}),file.name||"voice.webm");
+      out2.append("model","FunAudioLLM/SenseVoiceSmall");
+      const sr=await fetch("https://api.siliconflow.com/v1/audio/transcriptions",
+        {method:"POST",headers:{Authorization:"Bearer "+sk.k},body:out2}).catch(()=>null);
+      const sj=sr?await sr.json().catch(()=>({})): {};
+      if(sr&&sr.ok&&(sj.text||"").trim()) return json({text:sj.text.trim()});
     }
     return json({error:"voice lane busy, try again in a minute"},502);
   }
