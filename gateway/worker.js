@@ -1000,7 +1000,7 @@ export default { async fetch(req,env){
       for(const k of ks.slice(0,2)){
         try{
           const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...(k?{Authorization:"Bearer "+k}:{})},
-            body:JSON.stringify({model,messages:msgs,max_tokens:200,temperature:0})});
+            body:JSON.stringify({model,messages:msgs,max_tokens:1500,temperature:0,...(id==="groq"?{reasoning_effort:"low"}:{})})});
           if(!r.ok){dbg.push(id+":"+r.status+":"+(await r.text().catch(()=>"")).slice(0,140));continue;}
           const j=await r.json().catch(()=>null);
           const text=String(j?.choices?.[0]?.message?.content||"");
