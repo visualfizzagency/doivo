@@ -470,13 +470,19 @@ function classifyTask(messages,enabledSkills){
  for(const s of cleanEnabledSkills(enabledSkills))
    if(OPTIONAL_TRIGGERS[s]?.test(text)&&SKILL_BLOCKS[s]&&!skills.includes(s))skills.push(s);
  return {task,complexity,skills:skills.slice(0,3),userText:text};}
-const LANES={website:["groq","z-ai-glm","openrouter","kilo-gateway","pollinations"],coding:["groq","nvidia-nim","z-ai-glm","openrouter","kilo-gateway"],
- reasoning:["openrouter","groq","nvidia-nim","kilo-gateway"],
- math:["openrouter","groq","nvidia-nim","kilo-gateway"],
- writing:["gemini","cohere","z-ai-glm","kilo-gateway","pollinations"],
- translation:["gemini","z-ai-glm","kilo-gateway","pollinations"],
- research:["gemini","openrouter","kilo-gateway"],
- "long-doc":["gemini","dashscope-qwen","openrouter","kilo-gateway"],
+// 22 Dec fix: only kilo-gateway answered all day (128/128) while dead/slow
+// keyed lanes ate the call budget before fallback reached it. Kilo +
+// pollinations (both verified live, no-key) now sit early in every lane;
+// strong keyed lanes still get first shot on hard tasks but with a hard
+// per-provider timeout + failure cooldown (below), so a dead lane costs
+// seconds, not the whole request.
+const LANES={website:["groq","kilo-gateway","pollinations","z-ai-glm","openrouter"],coding:["groq","kilo-gateway","pollinations","nvidia-nim","z-ai-glm","openrouter"],
+ reasoning:["groq","kilo-gateway","pollinations","openrouter","nvidia-nim"],
+ math:["groq","kilo-gateway","pollinations","openrouter","nvidia-nim"],
+ writing:["gemini","kilo-gateway","pollinations","cohere","z-ai-glm"],
+ translation:["gemini","kilo-gateway","pollinations","z-ai-glm"],
+ research:["gemini","kilo-gateway","pollinations","openrouter"],
+ "long-doc":["gemini","kilo-gateway","pollinations","dashscope-qwen","openrouter"],
  "fast-chat":["kilo-gateway","pollinations","groq","gemini"]};
 function laneOrder(providers,task){
  const pref=LANES[task]||[];
@@ -553,8 +559,12 @@ async function logUsage(env,rec){
   cur.requests++; if(rec.ok)cur.ok++; else cur.failed++;
   cur.calls+=rec.calls||0; cur.tokensIn+=rec.tokensIn||0; cur.tokensOut+=rec.tokensOut||0;
   if(rec.provider)cur.byProvider[rec.provider]=(cur.byProvider[rec.provider]||0)+1;
+  if(rec.fails?.length){cur.failReasons=cur.failReasons||{};
+    for(const f of rec.fails.slice(-12))cur.failReasons[f]=(cur.failReasons[f]||0)+1;}
   if(rec.task)cur.byTask[rec.task]=(cur.byTask[rec.task]||0)+1;
   await kv.put(k,JSON.stringify(cur));}catch(e){}}
+const provCooldown={}; // provider id -> until (isolate-local, 22 Dec fix)
+const failLog=[]; // last failure reasons this isolate (admin/debug, no secrets)
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
   const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
@@ -564,18 +574,29 @@ async function tryProvider(env,p,body){
       auth={Authorization:"Bearer "+pk.k}; var keyIdx=pk.idx; }
     const realBase=base.replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID||""); if(realBase.includes("{"))return null;
     const url = id==="pollinations" ? realBase+"/openai" : realBase+"/chat/completions";
-    const payload={...body,model:body.model&&body.model!=="auto"&&body.model!=="auto:free"?body.model:model,stream:false};
+    // Client-pinned model names only make sense on their own provider;
+    // sending e.g. a kilo model id to groq guaranteed failure. Always use
+    // the lane's own default model unless body pins this provider.
+    const payload={...body,model:(body.doivo?.pinProvider===id&&body.model)?body.model:model,stream:false};
+    delete payload.doivo;
     if(!payload.max_tokens||payload.max_tokens<500) payload.max_tokens=1500;
-    let r; try{ r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)}); }
-    catch(e){ continue; }
+    let r; const ctl=new AbortController();
+    const timer=setTimeout(()=>ctl.abort(),20000); // dead lane = 20s max, not a hang
+    try{ r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)}); }
+    catch(e){ clearTimeout(timer); failLog.push(id+":"+(e.name==="AbortError"?"timeout":"net")); provCooldown[id]=Date.now()+3*60*1000; continue; }
+    clearTimeout(timer);
     if(r.status===429||r.status===402||r.status===403){
       if(envVar) cooldown[envVar+":"+keyIdx]=Date.now()+10*60*1000; // 10-min per-key cooldown
+      failLog.push(id+":"+r.status); provCooldown[id]=Date.now()+5*60*1000;
       continue; // next key, then next provider
     }
-    if(!r.ok) continue;
+    if(!r.ok){ failLog.push(id+":"+r.status); provCooldown[id]=Date.now()+3*60*1000; continue; }
     const j=await r.json().catch(()=>null);
-    const content=j?.choices?.[0]?.message?.content;
-    if(content){ j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
+    const msg=j?.choices?.[0]?.message;
+    const content=msg?.content;
+    if(content){ delete msg.reasoning; delete msg.reasoning_details;
+      j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
+    failLog.push(id+":empty"); provCooldown[id]=Date.now()+2*60*1000;
   }
   return null;
 }
@@ -1097,13 +1118,24 @@ export default { async fetch(req,env){
   if(body.doivo?.critic===true)budget=3; // draft + critic + revise
   if(Number.isFinite(+body.doivo?.maxCalls))budget=Math.max(1,Math.min(3,+body.doivo.maxCalls));
   let callsUsed=0,escalations=0,criticRan=false;
+  // 22 Dec fix (root cause of 73% failures): budget counts SUCCESSFUL model
+  // calls only. Before, each FAILED provider attempt ate budget, so two
+  // dead lanes exhausted budget=2 and returned 503 while 10 ready
+  // providers (incl. kilo, the only one answering) were never tried.
+  // Failed attempts are capped separately to bound latency/quota burn.
   const callLane=async(payload,excludeId)=>{
-    const lanes=excludeId?[...order.filter(p=>p[0]!==excludeId),...order.filter(p=>p[0]===excludeId)]:order;
-    for(const p of lanes){ if(callsUsed>=budget)return null;
-      callsUsed++; const r=await tryProvider(env,p,payload); if(r)return r; }
+    if(callsUsed>=budget)return null;
+    let lanes=excludeId?[...order.filter(p=>p[0]!==excludeId),...order.filter(p=>p[0]===excludeId)]:order;
+    const nowMs=Date.now();
+    const warm=lanes.filter(p=>(provCooldown[p[0]]||0)<nowMs);
+    if(warm.length)lanes=warm; // skip cooling providers unless all cooling
+    let attempts=0;
+    for(const p of lanes){ if(attempts>=12)break;
+      attempts++; const r=await tryProvider(env,p,payload);
+      if(r){ callsUsed++; return r; } }
     return null;};
   let out=await callLane(callBody);
-  if(!out){ await logUsage(env,{ok:false,task:meta.task,calls:callsUsed});
+  if(!out){ await logUsage(env,{ok:false,task:meta.task,calls:callsUsed,fails:failLog.splice(0)});
     return json({error:"all free providers busy — try again shortly"},503); }
   let q=scoreAnswer(out.choices?.[0]?.message?.content||"",meta);
   const wantCritic=body.doivo?.critic===true||(meta.complexity>=3&&authed&&body.doivo?.critic!==false);
@@ -1153,7 +1185,7 @@ export default { async fetch(req,env){
   }
   await logQuality(env,meta,q,escalations,out.provider);
   await logUsage(env,{ok:true,task:meta.task,provider:out.provider,calls:callsUsed,
-    tokensIn:out.usage?.prompt_tokens||0,tokensOut:out.usage?.completion_tokens||0});
+    tokensIn:out.usage?.prompt_tokens||0,tokensOut:out.usage?.completion_tokens||0,fails:failLog.splice(0)});
   out.doivo={task:meta.task,complexity:meta.complexity,skills:meta.skills,
     coreSkills:CORE_SKILLS,critic:criticRan,callsUsed,budget,
     quality:{score:q.score,max:20,threshold:q.threshold,passed:q.passed,
