@@ -33,7 +33,7 @@ const Q=/\b(what can you do|ki ki paro|can you|parbe ki|how to|kivabe)\b|কি 
 const IMAGE=/\b(image|picture|photo|poster|logo|illustration|drawing|wallpaper|thumbnail|banner)\b[^.\n]{0,50}\b(banao|baniye|make|create|generate|draw|design)\b|\b(banao|baniye dao|make|create|generate|draw|design)\b[^.\n]{0,50}\b(image|picture|photo|poster|logo|illustration|drawing|wallpaper|thumbnail|banner)\b|ছবি (বানাও|বানিয়ে|আঁকো)|পোস্টার (বানাও|বানিয়ে)/i;
 const CHART=/\b(chart|graph|diagram)\b[^.\n]{0,50}\b(banao|baniye|make|create|draw|show|dao)\b|\b(banao|make|create|draw)\b[^.\n]{0,50}\b(chart|graph)\b|চার্ট (বানাও|দাও)/i;
 const QR=/\bqr\s?code\b[^.\n]{0,40}\b(banao|make|create|generate|dao)\b|\b(banao|make|create|generate)\b[^.\n]{0,40}\bqr\s?code\b/i;
-const FILE=/\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report|letter|resume|cv)\b[^.\n]{0,60}\b(banao|baniye|make|create|generate|download|dao|likho)\b|\b(banao|make|create|generate|download)\b[^.\n]{0,60}\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report)\b|ফাইল (বানাও|দাও)/i;
+const FILE=/\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report|letter|resume|cv)\b[^.\n]{0,60}\b(banao|baniye|make|create|generate|download|dao|likho|give|send)\b|\b(banao|make|create|generate|download|write|give|send)\b[^.\n]{0,60}\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report)\b|ফাইল (বানাও|দাও)/i;
 const isImage=t=>!Q.test(t)&&IMAGE.test(t)&&!/motion|video|website/i.test(t);
 const isChart=t=>!Q.test(t)&&CHART.test(t);
 const isQR=t=>!Q.test(t)&&QR.test(t);

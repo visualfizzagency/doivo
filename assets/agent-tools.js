@@ -364,7 +364,10 @@ function parseReminder(t){
  const numOf=x=>{const n=parseInt(x,10);if(Number.isFinite(n))return n;
    for(const k in bnNum)if(s.includes(k))return bnNum[k];return null;};
  let at=null,text='';
- let m=s.match(/(?:remind me(?: to)?|mone koriye (?:dio|dao|de)|মনে করিয়ে (?:দিও|দাও|দে))\s+(.+?)(?:\s+in\s+(\d+)\s*(min|minute|hour|hr|day)|\s+(\d+)\s*(min|minute|hour|hr|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)|\s+tomorrow|\s+kalke|\s+আগামীকাল|$)/i);
+ /* "remind me in 5 minutes to drink water" (time before text) */
+ let m0=s.match(/remind me\s+in\s+(\d+)\s*(min|minute|hour|hr|day)s?\s+(?:to\s+)?(.+)/i);
+ if(m0){const n=+m0[1];at=now+n*(/hour|hr/.test(m0[2])?3600000:/day/.test(m0[2])?86400000:60000);text=m0[3].trim();}
+ let m=at?null:s.match(/(?:remind me(?: to)?|mone koriye (?:dio|dao|de)|মনে করিয়ে (?:দিও|দাও|দে))\s+(.+?)(?:\s+in\s+(\d+)\s*(min|minute|hour|hr|day)|\s+(\d+)\s*(min|minute|hour|hr|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)|\s+tomorrow|\s+kalke|\s+আগামীকাল|$)/i);
  if(m){text=m[1].trim();
    const n=numOf(m[2]||m[4]);const unit=(m[3]||m[5]||'').toLowerCase();
    if(n)at=now+n*(/hour|hr|ঘণ্টা/.test(unit)?3600000:/day/.test(unit)?86400000:60000);

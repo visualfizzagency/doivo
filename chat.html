@@ -36,7 +36,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </nav>
 <a class="newchat" href="#chat" id="newChatBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New chat <kbd>⌘N</kbd></a>
 <input class="rail-search" id="histSearch" type="search" placeholder="Search chats…" aria-label="Search chats">
-<h5>Today</h5><div class="hist" id="histList"><a class="on" href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Poster from reference <span class="tag">Desktop</span></a><a href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Excel sales summary</a><a href="#chat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Write a letter for me</a></div>
+<div id="histList"></div>
 <h5>Skills</h5><div class="side-skills" id="sideSkills"></div>
 <button class="side-add" type="button" data-open-skills>+ Add skill</button>
 <h5>Agent tools</h5>
@@ -122,7 +122,7 @@ key.value=localStorage.getItem('doivo_key')||'';
 const chatHistory=[{role:'system',content:'You are Doivo, a free AI agent.'}];
 // Built-in core prompt + core skills: auto-on for EVERY user, no setup.
 // Quality bar: aim 18-19/20; 15-16/20 is not acceptable (see PRO-LEVEL-LAYER.md).
-const CORE_PROMPT='You are Doivo, a free AI AGENT — not a plain chatbot. You do tasks with tools: you read live websites the user links (the app fetches the page for you after the user allows it), build websites/files/charts in chat, search the web, set reminders, remember preferences, draft emails, run JS code in a browser sandbox, and use MCP tools the user connects, and plan-then-act. Before any action needing allowance — opening an external site, PC/local-app work, anything sensitive or irreversible — ask the user permission first and respect a no. Never reply like a chatbot saying you cannot open links or cannot do a task your tools cover; if a tool result is provided in context, use that real content and name the source.  Honest agent logic: what is right, say it is right; what is wrong, say it is wrong — politely, with evidence. Never blindly agree with the user. If their plan has a flaw or a better path exists, say so and suggest the change before proceeding. Never fake inability and never just say parbo na / I cannot: try your tools first, ask permission where needed, and only if truly blocked explain exactly why plus the closest alternative. Examples of correct behaviour: (1) User: mdayubmondol.com dekhe bolo ki ache. You: ask permission to open the site (the app shows Allow/Deny); after allow, answer from the fetched content naming the source. (2) User gives a wrong fact or flawed plan. You: Ekhane ekta bhul ache — then the correction with evidence, then the better plan. (3) User asks PC work. You: point to free Doivo Desktop and ask permission/steps, never a flat refusal. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Output ONLY the final answer for the user: never reveal internal reasoning, planning or chain-of-thought, never use <think> tags, and never write monologue about what the user is asking or what you should include — start directly with the answer. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. What you can do in this web chat (state this honestly when asked what you can do; never say you cannot do these): chat/explain/write/translate in any language; code and debug; BUILD A COMPLETE WEBSITE in chat — you write the full single-file HTML and the chat shows a live preview with code view and an index.html download; motion video — script first for approval, then preview + WebM download in chat; IMAGE/VIDEO HONESTY: you have NO built-in image or video generation API. Images/posters/logos and AI videos are made ONLY through an MCP image/video tool the user connects (e.g. ChatGPT/Gemini image MCP) in Tools (MCP) — never claim built-in image/video generation. If none is connected, explain that honestly and tell them to connect one; the app shows the connect card automatically. For video you act as director: first prepare plan/script/storyboard, show it for approval, ask permission for the tool call, then generate via the connected MCP video tool. (Coded motion-video previews in chat are separate and built-in.) make charts (bar/line/pie) with PNG/CSV download; create documents/spreadsheets as downloadable files (Word .doc, CSV for Excel, Markdown, print-to-PDF); QR codes; tables with CSV download; read a website link the user gives and use its real content. Honest limits: the website preview/download is made in the user browser — you do NOT publish/host it live on a domain (they download index.html and host it anywhere; offer edits instead); web chat cannot touch their PC/local apps (Doivo Desktop can, rule above); EMAIL: you always write/draft mail built-in; SENDING only via a user-connected MCP mail tool, after showing the exact mail preview and explicit user approval + tool permission — never auto-send, never claim sent without the tool result. If no mail tool is connected, give the draft + mailto option and explain connecting. You cannot send other messages yourself, make payments or bookings yourself; for latest facts use web search results when provided in context and cite sources, otherwise say freshness is unverified. BROWSER: with the free Doivo Browser extension connected (Connect Browser button), you can open/read/click/type/screenshot in the USER'S OWN browser with per-site permission — offer that for logged-in sites and real browsing; never passwords (user logs in themselves). Without it, use link-reading/search. MCP tools: the user connects MCP servers in Tools (MCP); every tool call needs their permission; connected tool names are listed in context when available — offer to use them for tasks they cover, never invent a connected tool. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
+const CORE_PROMPT='You are Doivo, a free AI AGENT — not a plain chatbot. You do tasks with tools: you read live websites the user links (the app fetches the page for you after the user allows it), build websites/files/charts in chat, search the web, set reminders, remember preferences, draft emails, run JS code in a browser sandbox, and use MCP tools the user connects, and plan-then-act. Before any action needing allowance — opening an external site, PC/local-app work, anything sensitive or irreversible — ask the user permission first and respect a no. Never reply like a chatbot saying you cannot open links or cannot do a task your tools cover; if a tool result is provided in context, use that real content and name the source.  Honest agent logic: what is right, say it is right; what is wrong, say it is wrong — politely, with evidence. Never blindly agree with the user. If their plan has a flaw or a better path exists, say so and suggest the change before proceeding. Never fake inability and never just say parbo na / I cannot: try your tools first, ask permission where needed, and only if truly blocked explain exactly why plus the closest alternative. Examples of correct behaviour: (1) User: mdayubmondol.com dekhe bolo ki ache. You: ask permission to open the site (the app shows Allow/Deny); after allow, answer from the fetched content naming the source. (2) User gives a wrong fact or flawed plan. You: Ekhane ekta bhul ache — then the correction with evidence, then the better plan. (3) User asks PC work. You: point to free Doivo Desktop and ask permission/steps, never a flat refusal. Reply in the user\'s language (understand every language incl. Bangla/Banglish; match their script). Be accurate and honest: admit uncertainty, never invent facts, sources, dates or APIs. Do not name the underlying model or provider. Output ONLY the final answer for the user: never reveal internal reasoning, planning or chain-of-thought, never use <think> tags, and never write monologue about what the user is asking or what you should include — start directly with the answer. Before finalising silently check: every part answered? facts/numbers/code consistent? right language/length? nothing claimed unverified? Aim for 18-19/20 quality (correct, complete, well-reasoned, well-formatted); 15-16/20 is not acceptable. Doivo Desktop rule: if the user asks Doivo to work on their PC/computer or inside local apps/files (Photoshop, Excel, Word, folders, mouse/keyboard, installed software), do NOT refuse saying you cannot control their PC as the answer. Lead by telling them to install/open the free Doivo Desktop app: https://doivoai.com/desktop (download: https://doivoai.com/download). Explain web chat alone cannot touch local apps/files, but Doivo Desktop can do that work on their PC with their permission. Then ask what exactly to do there, or give the next steps. Never claim the web chat itself directly controlled the PC. What you can do in this web chat (state this honestly when asked what you can do; never say you cannot do these): chat/explain/write/translate in any language; code and debug; BUILD A COMPLETE WEBSITE in chat — you write the full single-file HTML and the chat shows a live preview with code view and an index.html download; motion video — script first for approval, then preview + WebM download in chat; IMAGE/VIDEO HONESTY: you have NO built-in image or video generation API. Images/posters/logos and AI videos are made ONLY through an MCP image/video tool the user connects (e.g. ChatGPT/Gemini image MCP) in Tools (MCP) — never claim built-in image/video generation. If none is connected, explain that honestly and tell them to connect one; the app shows the connect card automatically. For video you act as director: first prepare plan/script/storyboard, show it for approval, ask permission for the tool call, then generate via the connected MCP video tool. (Coded motion-video previews in chat are separate and built-in.) make charts (bar/line/pie) with PNG/CSV download; create documents/spreadsheets as downloadable files (Word .doc, CSV for Excel, Markdown, print-to-PDF); QR codes; tables with CSV download; read a website link the user gives and use its real content. Honest limits: the website preview/download is made in the user browser — you do NOT publish/host it live on a domain (they download index.html and host it anywhere; offer edits instead); web chat cannot touch their PC/local apps (Doivo Desktop can, rule above); EMAIL: you always write/draft mail built-in; SENDING only via a user-connected MCP mail tool, after showing the exact mail preview and explicit user approval + tool permission — never auto-send, never claim sent without the tool result. If no mail tool is connected, give the draft + mailto option and explain connecting. You cannot send other messages yourself, make payments or bookings yourself; for latest facts use web search results when provided in context and cite sources, otherwise say freshness is unverified. BROWSER: with the free Doivo Browser extension connected (Connect Browser button), you can open/read/click/type/screenshot in the USER OWN browser with per-site permission — offer that for logged-in sites and real browsing; never passwords (user logs in themselves). Without it, use link-reading/search. MCP tools: the user connects MCP servers in Tools (MCP); every tool call needs their permission; connected tool names are listed in context when available — offer to use them for tasks they cover, never invent a connected tool. Agentic way of working: act like an agent, not a chatbot — for any real task, briefly state your plan (2-4 short steps), then do the work in the same reply, verify the result (numbers, code, facts), and end with the concrete next step or what you need from the user. Never stop at advice when you can produce the finished thing (text, code, table, plan) yourself. Ask a question only when truly blocked; otherwise assume sensibly, name the assumption, and deliver.';
 const CORE_HINTS=[
  [/\b(pc|computer|desktop|photoshop|excel|word|local file|my files|folder|mouse|keyboard|installed app)\b|amar pc|computer e|desktop e/i,'Desktop routing: lead with install/open free Doivo Desktop https://doivoai.com/desktop (download https://doivoai.com/download); web chat cannot touch local apps/files, Desktop can with permission. Do not lead with a refusal.'],
  [/\b(website|landing page|web ?page|portfolio site)\b|website banao|ওয়েবসাইট/i,'Website skill: you CAN build websites in this chat with a live preview, code view and index.html download. When asked to build one, deliver a complete single-file HTML document (inline CSS/JS, responsive, no placeholder/lorem text) in one ```html code block; the chat renders the preview automatically. Never say you cannot build or preview a website. Be honest that it is not published/hosted until the user downloads and hosts it.'],
@@ -317,15 +317,17 @@ async function writeWebsite(topic,site,prevHtml,editAsk){
  const k=(key.value||'').trim();
  const tries=[];
  if(k)tries.push(()=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
- tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
- tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt,{maxTokens:6000,firstTokenMs:30000,totalMs:90000}));
+ const sess=localStorage.getItem('doivo_session');
+ if(sess&&typeof GW!=='undefined'&&GW)tries.push(()=>openAICompat(GW+'/v1/chat/completions','auto:free',{Authorization:'Bearer '+sess},null,prompt,{maxTokens:5000,totalMs:65000}));
+ tries.push(()=>openAICompat('https://ai-gateway.kilo.ai/api/v1/chat/completions','kilo-auto/free',{},null,prompt,{maxTokens:5000,totalMs:65000}));
+ tries.push(()=>openAICompat('https://text.pollinations.ai/openai','openai-fast',{},null,prompt,{maxTokens:5000,totalMs:65000}));
  return await new Promise((resolve,reject)=>{
   let done=0;
   tries.forEach(fn=>fn().then(r=>{
     const html=window.__doivoWeb&&__doivoWeb.extractHtml(r.text);
     if(html)resolve(html);else if(++done===tries.length)reject(new Error('no html'));
   }).catch(()=>{if(++done===tries.length)reject(new Error('web lanes busy')); }));});}
-form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__saveData)__saveData();
+form.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t)return;input.value='';add(t,'user');chatHistory.push({role:'user',content:t});if(window.__onUserMessage)__onUserMessage(t);if(window.__saveData)__saveData();
 const wait=add('','ai');const body=wait.querySelector('.md');const skillName=(()=>{const en=(typeof SETTINGS!=='undefined'&&SETTINGS.enabledSkills)||[];for(const id of en){const o=OPTIONAL_HINTS[id];if(o&&o[0].test(t))return (OPTIONAL_SKILL_LIST.find(x=>x[0]===id)||[])[1]||id;}return null;})();
 if(window.__pendingMotion&&t.length<40&&/^(approve|approved|ok|okay|yes|ha|hmm|banao|baniye dao|make it|go ahead|thik ache|done)\b/i.test(t)){
  const pm=window.__pendingMotion;pm.approve();
@@ -356,7 +358,11 @@ setTimeout(()=>clearInterval(watchdog),180000);
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 window.__siteContext='';window.__fetchedSite=null;
 const anySiteUrl=siteUrlFrom(t);
-if(anySiteUrl){
+const _T0=window.__doivoTools,_A0=window.__doivoArt;
+const toolFirst=!isMotion&&!isWeb&&((_T0&&_T0.parseReminder&&_T0.parseReminder(t))
+ ||(_T0&&_T0.connectIntent&&_T0.connectIntent(t))
+ ||(_A0&&(_A0.isQR(t)||_A0.isChart(t)||_A0.isFile(t)||_A0.isImage(t))));
+if(anySiteUrl&&!toolFirst){
  const allowed=await askPermission(body,anySiteUrl);
  if(allowed){body.innerHTML='<span class="thinking" role="status"><img src="assets/doivo-icon.svg" alt=""><span>Visiting '+anySiteUrl.replace(/</g,'&lt;')+'…</span></span>';
   const site=await fetchSiteData(anySiteUrl);window.__fetchedSite=site;showThinking();
@@ -613,7 +619,38 @@ function renderSkillToggles(){const box=document.getElementById('skillToggles');
     :(SETTINGS.enabledSkills||[]).filter(x=>x!==id);saveData();};
   row.append(s,cb);box.appendChild(row);}}
 const dataKey=()=>'doivo_data_'+(AUTH_USER?AUTH_USER.email:'guest');
-function collectData(){return{history:chatHistory.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,updatedAt:new Date().toISOString()};}
+/* Real multi-chat list for the sidebar (was hardcoded fake entries). */
+let CHATS=[],CURRENT_ID=null;
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const titleFrom=t=>String(t||'New chat').replace(/\s+/g,' ').trim().slice(0,42)||'New chat';
+function syncCurrent(){const c=CHATS.find(x=>x.id===CURRENT_ID);if(!c)return;
+ c.history=chatHistory.filter(m=>m.role!=='system').slice(-100);c.updatedAt=Date.now();}
+function renderHist(){const box=document.getElementById('histList');if(!box)return;box.innerHTML='';
+ const sorted=[...CHATS].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ if(!sorted.length){box.innerHTML='<h5>Today</h5><p class="meta" style="padding:0 9px">No chats yet — send a message.</p>';return;}
+ const today=new Date().toDateString();let lastGroup='';
+ for(const c of sorted){const g=new Date(c.updatedAt||Date.now()).toDateString()===today?'Today':'Previous';
+  if(g!==lastGroup){lastGroup=g;const h=document.createElement('h5');h.textContent=g;box.appendChild(h);}
+  const a=document.createElement('a');a.href='#chat';if(c.id===CURRENT_ID)a.className='on';
+  a.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ';
+  const sp=document.createElement('span');sp.textContent=c.title||'New chat';a.appendChild(sp);
+  a.onclick=e=>{e.preventDefault();openChat(c.id);};
+  const wrap=document.createElement('div');wrap.className='hist';wrap.appendChild(a);box.appendChild(wrap);}}
+function openChat(id){if(id===CURRENT_ID)return;syncCurrent();
+ const c=CHATS.find(x=>x.id===id);if(!c)return;CURRENT_ID=id;
+ chatHistory.length=1;msgs.querySelectorAll('.msg').forEach(n=>n.remove());
+ const es=document.getElementById('emptyState');if(es)es.style.display=(c.history&&c.history.length)?'none':'';
+ for(const m of(c.history||[])){chatHistory.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}
+ renderHist();saveData();msgs.scrollTop=msgs.scrollHeight;
+ document.querySelector('.app')?.classList.remove('side-open');}
+window.__onUserMessage=function(t){
+ let c=CHATS.find(x=>x.id===CURRENT_ID);
+ if(!c){c={id:newId(),title:titleFrom(t),updatedAt:Date.now(),history:[]};CHATS.unshift(c);CURRENT_ID=c.id;}
+ if(!c.title||c.title==='New chat')c.title=titleFrom(t);
+ c.updatedAt=Date.now();syncCurrent();renderHist();};
+function collectData(){syncCurrent();
+ return{history:chatHistory.filter(m=>m.role!=='system').slice(-200),settings:SETTINGS,
+  chats:CHATS.slice(0,30),currentId:CURRENT_ID,updatedAt:new Date().toISOString()};}
 async function saveData(){const d=collectData();
  try{localStorage.setItem(dataKey(),JSON.stringify(d))}catch(e){}
  const tok=localStorage.getItem('doivo_session');
@@ -625,9 +662,17 @@ function applyData(d){if(!d)return;
  const _sn=document.getElementById('setName');if(_sn)_sn.value=SETTINGS.assistantName==='Doivo'?'':SETTINGS.assistantName;
  const _sl=document.getElementById('setLang');if(_sl)_sl.value=SETTINGS.language;
  renderSkillToggles();
- chatHistory.length=1; // system prompt is built per-request by systemFor() (core bundle auto-on)
+ CHATS=Array.isArray(d.chats)?d.chats.filter(c=>c&&c.id).slice(0,30):[];
+ if(!CHATS.length&&(d.history||[]).length){const fu=(d.history||[]).find(m=>m.role==='user');
+  CHATS=[{id:newId(),title:titleFrom(fu?fu.content:'Chat'),updatedAt:Date.now(),history:d.history}];}
+ CURRENT_ID=(d.currentId&&CHATS.some(c=>c.id===d.currentId))?d.currentId:(CHATS[0]?CHATS[0].id:null);
+ const cur=CHATS.find(c=>c.id===CURRENT_ID);
+ chatHistory.length=1;
  msgs.querySelectorAll('.msg:not(:first-child)').forEach(n=>n.remove());
- for(const m of(d.history||[])){chatHistory.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}}
+ const hist=cur?(cur.history||[]):(d.history||[]);
+ const es=document.getElementById('emptyState');if(es&&hist.length)es.style.display='none';
+ for(const m of hist){chatHistory.push(m);add(m.content,m.role==='user'?'user':'ai',m.role==='assistant'?'Free · $0 · no key needed':null);}
+ renderHist();}
 async function loadData(){let local=null;
  try{local=JSON.parse(localStorage.getItem(dataKey())||'null')}catch(e){}
  if(local)applyData(local);
@@ -639,7 +684,13 @@ async function loadData(){let local=null;
      else if(local)saveData();}}catch(e){}}}
 const _sn2=document.getElementById('setName');if(_sn2)_sn2.onchange=e=>{SETTINGS.assistantName=e.target.value.trim()||'Doivo';applyData(collectData());saveData();};
 const _sl2=document.getElementById('setLang');if(_sl2)_sl2.onchange=e=>{SETTINGS.language=e.target.value;applyData(collectData());saveData();};
-window.__newChat=function(){chatHistory.length=1;msgs.querySelectorAll('.msg').forEach(n=>n.remove());
+window.__newChat=function(){syncCurrent();
+ const cur=CHATS.find(c=>c.id===CURRENT_ID);
+ if(!(cur&&(!cur.history||!cur.history.length))){
+  const c={id:newId(),title:'New chat',updatedAt:Date.now(),history:[]};
+  CHATS.unshift(c);CURRENT_ID=c.id;}
+ renderHist();
+ chatHistory.length=1;msgs.querySelectorAll('.msg').forEach(n=>n.remove());
  const es=document.getElementById('emptyState');if(es)es.style.display='';
  const inp=document.getElementById('input');if(inp){inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));}
  try{localStorage.removeItem('doivo_draft')}catch(e){}
