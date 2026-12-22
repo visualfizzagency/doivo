@@ -337,7 +337,8 @@ if(window.__pendingMotion&&t.length<40&&/^(approve|approved|ok|okay|yes|ha|hmm|b
  if(window.__saveData)__saveData();return;}
 const isMotion=!!(window.__doivoMotion&&__doivoMotion.isIntent(t));
 const prevWebHtml=(()=>{if(!window.__doivoWeb)return null;for(let i=chatHistory.length-2;i>=0;i--){if(chatHistory[i].role==='assistant'){const h=__doivoWeb.extractHtml(chatHistory[i].content);if(h)return h;}}return null;})();
-const isWeb=!!(window.__doivoWeb&&!isMotion&&(__doivoWeb.isIntent(t)||__doivoWeb.isEditIntent(t,prevWebHtml)));
+const _toolIntent=(()=>{const T=window.__doivoTools,A=window.__doivoArt;return !!((T&&((T.parseReminder&&T.parseReminder(t))||(T.connectIntent&&T.connectIntent(t))))||(A&&(A.isQR(t)||A.isChart(t)||A.isFile(t)||A.isImage(t)))||/\b(search|email|mail|remind|reminder)\b/i.test(t));})();
+const isWeb=!!(window.__doivoWeb&&!isMotion&&(__doivoWeb.isIntent(t)||(!_toolIntent&&__doivoWeb.isEditIntent(t,prevWebHtml))));
 const steps=isWeb?['Understanding your website','Planning the sections','Writing the code','Rendering the preview']:isMotion?['Understanding your topic','Writing the video script','Designing the scenes','Rendering the preview']:['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
 let stepI=0;const thinkStart=Date.now();
 const showThinking=()=>{const el=Math.round((Date.now()-thinkStart)/1000);
@@ -520,12 +521,13 @@ if(A&&(A.isImage(t)||A.isChart(t)||A.isQR(t)||A.isFile(t))){
   const rs=await Promise.allSettled(tries.map(f=>f()));
   for(const r of rs)if(r.status==='fulfilled'&&r.value.text)return r.value.text;
   throw new Error('lanes busy');};
- if(A.isChart(t)){let data=null;
+ if(A.isChart(t)){let data=A.parseChartData?A.parseChartData(t):null;
+  if(!data){
   try{const txt=await askJson('Reply ONLY JSON: {"type":"bar|line|pie","title":"...","labels":["..."],"values":[numbers]}. Use the user data exactly if given; if no data given, use clearly labelled example data and say Example in the title. Max 10 points. Same language as user.','Chart request: '+t);
    const m=txt.match(/\{[\s\S]*\}/);data=JSON.parse(m[0]);
    if(!Array.isArray(data.labels)||!Array.isArray(data.values))throw 0;
    data.labels=data.labels.slice(0,10);data.values=data.values.slice(0,10).map(Number);
-  }catch(e){data=null;}
+  }catch(e){data=null;}}
   if(data){body.innerHTML='<p>Here is your chart:</p><div class="art-slot"></div>';
    A.mountChart(body.querySelector('.art-slot'),data);
    finish('Chart made in chat: '+data.title+' | '+data.labels.map((l,i)=>l+'='+data.values[i]).join(', '));return;}

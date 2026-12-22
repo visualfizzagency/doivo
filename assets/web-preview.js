@@ -109,7 +109,8 @@ function mount(container,html,opts){
   +'<div class="web-code"><div class="codeblock" style="position:relative"><button type="button" class="code-copy" aria-label="Copy code">Copy</button><pre><code></code></pre></div></div>'
   +'<div class="web-note">Preview runs in your browser — the file is not stored on our server and the site is not published yet. Download <b>index.html</b> and host it anywhere, or tell me what to change.</div>';
  const frame=card.querySelector('.web-frame');
- frame.srcdoc=html;
+ const shim='<script>(function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}try{localStorage.getItem("__t")}catch(e){try{Object.defineProperty(window,"localStorage",{value:mem()});Object.defineProperty(window,"sessionStorage",{value:mem()})}catch(_){}}})();<\/script>';
+ frame.srcdoc=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+shim):shim+html;
  card.querySelector('.web-code code').textContent=html;
  const btns={};card.querySelectorAll('[data-w]').forEach(b=>btns[b.dataset.w]=b);
  btns.preview.onclick=()=>{card.classList.remove('show-code');btns.preview.classList.add('on');btns.code.classList.remove('on');};

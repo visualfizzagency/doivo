@@ -35,7 +35,7 @@ const CHART=/\b(chart|graph|diagram)\b[^.\n]{0,50}\b(banao|baniye|make|create|dr
 const QR=/\bqr\s?code\b[^.\n]{0,40}\b(banao|make|create|generate|dao)\b|\b(banao|make|create|generate)\b[^.\n]{0,40}\bqr\s?code\b/i;
 const FILE=/\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report|letter|resume|cv)\b[^.\n]{0,60}\b(banao|baniye|make|create|generate|download|dao|likho|give|send)\b|\b(banao|make|create|generate|download|write|give|send)\b[^.\n]{0,60}\b(csv|excel|spreadsheet|word|docx?|pdf|document|file|report)\b|ফাইল (বানাও|দাও)/i;
 const isImage=t=>!Q.test(t)&&IMAGE.test(t)&&!/motion|video|website/i.test(t);
-const isChart=t=>!Q.test(t)&&CHART.test(t);
+const isChart=t=>!Q.test(t)&&(CHART.test(t)||(/\b(bar|line|pie)?\s*(chart|graph)\b/i.test(t)&&/[A-Za-z\u0980-\u09FF]+\s*[:=]?\s*-?\d/.test(t)));
 const isQR=t=>!Q.test(t)&&QR.test(t);
 const isFile=t=>!Q.test(t)&&FILE.test(t)&&!/website|video|image|poster/i.test(t);
 function topicFrom(t,kind){
@@ -183,5 +183,11 @@ function enhance(bodyEl){
    download('doivo-table.csv',new Blob([csv],{type:'text/csv'}));});
   tb.after(tools);});}
 
-window.__doivoArt={isImage,isChart,isQR,isFile,topicFrom,mountImage,mountQR,mountChart,mountDoc,enhance,download};
+function parseChartData(t){const pairs=[];const re=/([A-Za-z][A-Za-z ]{0,24}?)\s*[:=]\s*(-?\d+(?:\.\d+)?)|([A-Za-z][A-Za-z ]{0,24}?)\s+(-?\d+(?:\.\d+)?)(?=\s*(?:,|;|$|\band\b))/g;let m;
+ while((m=re.exec(String(t||'')))&&pairs.length<10){const label=(m[1]||m[3]||'').trim().replace(/^(chart|graph|sales|data|of|for|bar|line|pie)\s+/i,'').trim();const v=Number(m[2]||m[4]);
+  if(label&&label.length>1&&!/^(chart|graph|bar|line|pie|make|create|show|draw)$/i.test(label)&&isFinite(v))pairs.push([label,v]);}
+ if(pairs.length<2)return null;
+ const type=/\bpie\b/i.test(t)?'pie':/\bline\b/i.test(t)?'line':'bar';
+ return{type,title:(type==='pie'?'Pie':type==='line'?'Line':'Bar')+' chart',labels:pairs.map(x=>x[0]),values:pairs.map(x=>x[1])};}
+window.__doivoArt={isImage,isChart,isQR,isFile,topicFrom,mountImage,mountQR,mountChart,mountDoc,enhance,download,parseChartData};
 })();
