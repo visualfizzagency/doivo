@@ -1164,8 +1164,12 @@ export default { async fetch(req,env){
       if(r){ callsUsed++; return r; } }
     return null;};
   let out=await callLane(callBody);
-  if(!out){ await logUsage(env,{ok:false,task:meta.task,calls:callsUsed,fails:failLog.splice(0)});
-    return json({error:"all free providers busy — try again shortly"},503); }
+  if(!out){ // no-fail rule: second pass over every lane, cooldown ignored
+    for(const p of order){ const r=await tryProvider(env,p,callBody);
+      if(r){callsUsed++;out=r;break;} } }
+  if(!out){ // graceful answer, never a user-visible error
+    await logUsage(env,{ok:false,task:meta.task,calls:callsUsed,fails:failLog.splice(0)});
+    return json({choices:[{message:{role:"assistant",content:"Free providers are all busy this second — your request is not lost. Please send it once more and I will answer it fully. (Tip: shorter requests get through faster during peak.)"}}],doivo:{fallback:true}}); }
   let q=scoreAnswer(out.choices?.[0]?.message?.content||"",meta);
   const wantCritic=body.doivo?.critic===true||(meta.complexity>=3&&authed&&body.doivo?.critic!==false);
   // Escalation ladder while below the 18-19/20 bar and budget remains:

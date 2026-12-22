@@ -448,7 +448,7 @@ const paint=txt=>{pendingText=cleanAIText(txt);
  const now=performance.now();
  if(now-lastRender<80)return;lastRender=now;
  body.innerHTML=renderMD(pendingText);msgs.scrollTop=msgs.scrollHeight;};
-try{let{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);});
+try{let{text}=await askFast(txt=>{clearInterval(stepTimer);paint(txt);}).catch(async()=>{await new Promise(r=>setTimeout(r,3000));return askFast(txt=>{clearInterval(stepTimer);paint(txt);});});
   text=cleanAIText(text);
   if(looksLikeMonologue(text)){ /* leaked monologue: one clean retry */
     showThinking();
