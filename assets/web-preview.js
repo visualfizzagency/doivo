@@ -35,7 +35,12 @@ function isIntent(t){
  t=String(t||'');
  if(/motion video|video banao/i.test(t))return false; /* motion flow wins */
  if(QUESTION.test(t)&&!/\b(banao|baniye dao|build it|make it)\b/i.test(t))return false;
- return INTENT.test(t);}
+ if(INTENT.test(t))return true;
+ /* "mdayubmondol.com aita dekho dekhe banao" = look at this site, build
+    like it -> website build, even without the word website. */
+ const hasDomain=/\b[a-z0-9-]+\.(?:com|org|net|io|ai|app|dev|co|bd|shop|store|site|online|xyz)\b/i.test(t);
+ return hasDomain&&/\b(dekho|dekhe|er moto|same to same|like this|copy)\b/i.test(t)
+   &&/\b(banao|baniye|banai|make|build|create|design)\b/i.test(t);}
 const EDIT=/\b(change|edit|update|redesign|fix|add|remove|colou?r|dark|light|bigger|smaller|sundor|change koro|bodle dao|aro|notun kore)\b|পরিবর্তন|সুন্দর করো/i;
 function isEditIntent(t,hasPrev){return !!hasPrev&&EDIT.test(String(t||''))&&String(t||'').length<300;}
 function topicFrom(text){

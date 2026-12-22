@@ -189,7 +189,7 @@ async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
   if(opts.signal){if(opts.signal.aborted)ctl.abort();
     else opts.signal.addEventListener('abort',onAbort,{once:true});}
   let gotToken=false;
-  const firstTimer=setTimeout(()=>{if(!gotToken)ctl.abort();},opts.firstTokenMs||15000);
+  const firstTimer=onToken?setTimeout(()=>{if(!gotToken)ctl.abort();},opts.firstTokenMs||15000):null;
   const totalTimer=setTimeout(()=>ctl.abort(),opts.totalMs||75000);
   try{
   const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({model,messages:msgsOverride||requestMessages(),max_tokens:opts.maxTokens||1200,stream:!!onToken})});
@@ -199,11 +199,11 @@ async function openAICompat(url,model,headers,onToken,msgsOverride,opts={}){
       const lines=buf.split('\n');buf=lines.pop();
       for(const line of lines){if(!line.startsWith('data: '))continue;const d=line.slice(6);if(d==='[DONE]')continue;
         try{const j=JSON.parse(d);used=j.model||used;const c=j.choices?.[0]?.delta?.content;
-          if(c){if(!gotToken){gotToken=true;clearTimeout(firstTimer);}text+=c;onToken(text)}}catch(e){}}}
+          if(c){if(!gotToken){gotToken=true;if(firstTimer)clearTimeout(firstTimer);}text+=c;onToken(text)}}catch(e){}}}
     if(text) return{text,model:used}; throw new Error('empty stream');}
   const j=await r.json();const text=j.choices?.[0]?.message?.content;
   if(!text) throw new Error('empty'); return{text,model:j.model||model};
-  }finally{clearTimeout(firstTimer);clearTimeout(totalTimer);
+  }finally{if(firstTimer)clearTimeout(firstTimer);clearTimeout(totalTimer);
     if(opts.signal)opts.signal.removeEventListener('abort',onAbort);}}
 /* Hedged lanes: fast lane starts now, next lane joins after a short delay
    only if no token yet; first token wins, losers are aborted. This kills
@@ -223,24 +223,32 @@ async function askFast(onText){
      .then(r=>{cb(r.text);return r;})});
   if(k)lanes.push({delay:9000,run:(sig,cb)=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},cb,null,{signal:sig,firstTokenMs:15000})});
   return await new Promise((resolve,reject)=>{
-    let winner=null,settled=0,failed=0;const ctls=lanes.map(()=>new AbortController());
+    let winner=null,settled=0,done=false;const ctls=lanes.map(()=>new AbortController());
+    const finish=(fn,val)=>{if(done)return;done=true;clearTimeout(deadline);fn(val);};
+    /* Hard deadline: chat must NEVER sit on Thinking forever. */
+    const deadline=setTimeout(()=>{ctls.forEach(c=>c.abort());
+      finish(reject,new Error('all lanes busy (deadline)'));},100000);
     lanes.forEach((lane,i)=>{
       setTimeout(()=>{
-        if(winner)return;
+        if(done)return;
         lane.run(ctls[i].signal,txt=>{
-          if(!winner){winner=i;ctls.forEach((c,j)=>{if(j!==i)c.abort();});}
+          if(done)return;
+          if(winner===null){winner=i;ctls.forEach((c,j)=>{if(j!==i)c.abort();});}
           if(winner===i)onText(txt);
         }).then(res=>{settled++;
-          if(winner===i||winner===null){winner=i;resolve(res);}
-        }).catch(()=>{settled++;failed++;
-          if(failed===lanes.length)reject(new Error('all lanes busy'));});
+          /* First success wins — even if an earlier streaming lane
+             painted tokens then died (old code never settled here). */
+          finish(resolve,res);
+        }).catch(()=>{settled++;
+          if(winner===i)winner=null; /* winner died: let another lane win */
+          if(settled===lanes.length)finish(reject,new Error('all lanes busy'));});
       },lane.delay);
     });
   });}
 async function aiHorde(prompt){ // async crowdsourced, anonymous sentinel key, slow last resort
   const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{method:'POST',headers:{'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'doivo:1.0:https://visualfizzagency.github.io/doivo/'},body:JSON.stringify({prompt:prompt+'\n### Response:\n',params:{max_length:300,max_context_length:2048},models:[]})});
   if(!r.ok) throw new Error('horde '+r.status);const{id}=await r.json();
-  for(let i=0;i<36;i++){await new Promise(s=>setTimeout(s,5000));
+  for(let i=0;i<12;i++){await new Promise(s=>setTimeout(s,5000));
     const s=await(await fetch('https://aihorde.net/api/v2/generate/text/status/'+id)).json();
     if(s.done&&s.generations?.[0]?.text) return{text:s.generations[0].text.trim(),model:s.generations[0].model+' (AI Horde)'};}
   throw new Error('horde timeout');}
@@ -274,10 +282,10 @@ async function fetchSiteData(url){
  const tok=localStorage.getItem('doivo_session');
  if(typeof GW!=='undefined'&&GW){try{
    const r=await fetch(GW+'/fetch?url='+encodeURIComponent(url),
-     {headers:tok?{Authorization:'Bearer '+tok}:{}});
+     {headers:tok?{Authorization:'Bearer '+tok}:{},signal:AbortSignal.timeout(12000)});
    if(r.ok){const j=await r.json();if(j&&(j.title||j.text))return j;}
   }catch(e){}}
- try{const r=await fetch(url);if(!r.ok)return null;
+ try{const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(!r.ok)return null;
   const html=(await r.text()).slice(0,512*1024);
   const doc=new DOMParser().parseFromString(html,'text/html');
   doc.querySelectorAll('script,style,noscript').forEach(n=>n.remove());
@@ -329,8 +337,22 @@ const isMotion=!!(window.__doivoMotion&&__doivoMotion.isIntent(t));
 const prevWebHtml=(()=>{if(!window.__doivoWeb)return null;for(let i=chatHistory.length-2;i>=0;i--){if(chatHistory[i].role==='assistant'){const h=__doivoWeb.extractHtml(chatHistory[i].content);if(h)return h;}}return null;})();
 const isWeb=!!(window.__doivoWeb&&!isMotion&&(__doivoWeb.isIntent(t)||__doivoWeb.isEditIntent(t,prevWebHtml)));
 const steps=isWeb?['Understanding your website','Planning the sections','Writing the code','Rendering the preview']:isMotion?['Understanding your topic','Writing the video script','Designing the scenes','Rendering the preview']:['Understanding your task','Planning the steps',skillName?('Using skill: '+skillName):'Working on it','Checking the result'];
-let stepI=0;const showThinking=()=>{body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>Thinking…</span></span><div class="agent-steps">'+steps.map((x,i)=>'<div class="agent-step'+(i<stepI?' done':i===stepI?' now':'')+'"><i></i>'+x+'</div>').join('')+'</div>'};showThinking();
-const stepTimer=setInterval(()=>{if(stepI<steps.length-1){stepI++;showThinking();}},1400);
+let stepI=0;const thinkStart=Date.now();
+const showThinking=()=>{const el=Math.round((Date.now()-thinkStart)/1000);
+ const note=el>=25?'Still working — free lanes are busy ('+el+'s)…':'Thinking…'+(el>=8?' ('+el+'s)':'');
+ body.innerHTML='<span class="thinking" role="status" aria-label="Thinking"><img src="assets/doivo-icon.svg" alt=""><span>'+note+'</span></span><div class="agent-steps">'+steps.map((x,i)=>'<div class="agent-step'+(i<stepI?' done':i===stepI?' now':'')+'"><i></i>'+x+'</div>').join('')+'</div>'};showThinking();
+const stepTimer=setInterval(()=>{if(!body.querySelector('.agent-steps'))return;
+ if(stepI<steps.length-1)stepI++;showThinking();},1400);
+/* Watchdog: if Thinking is still on screen after 2 minutes, stop and
+   show an honest error + one-tap retry instead of hanging forever. */
+const watchdog=setInterval(()=>{if(Date.now()-thinkStart<120000)return;
+ clearInterval(watchdog);clearInterval(stepTimer);
+ if(!body.querySelector('.thinking'))return;
+ body.innerHTML='<p>Sorry — this took too long and I stopped it instead of leaving you waiting. The free lanes may be busy. Press retry and I will run it again:</p>'
+  +'<button class="btn v" type="button" data-retry="1">Retry</button>';
+ const rb=body.querySelector('[data-retry]');
+ if(rb)rb.onclick=()=>{input.value=t;form.requestSubmit();};},5000);
+setTimeout(()=>clearInterval(watchdog),180000);
 const k=key.value.trim();if(k)localStorage.setItem('doivo_key',k);
 window.__siteContext='';window.__fetchedSite=null;
 const anySiteUrl=siteUrlFrom(t);
