@@ -24,7 +24,8 @@
  ],
  "optional_host_permissions": [
   "https://*/*",
-  "http://*/*"
+  "http://*/*",
+  "<all_urls>"
  ],
  "host_permissions": [
   "https://doivoai.com/*",

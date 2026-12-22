@@ -11,9 +11,9 @@ const store={
 };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function originOf(u){try{return new URL(u).origin;}catch(e){return '';}}
-async function waitApproval(origin,action){
+async function waitApproval(origin,action,force){
   const allowed=await store.get('allowedSites',[]);
-  if(allowed.includes(origin))return true;
+  if(!force&&allowed.includes(origin))return true;
   await store.set('pendingApproval',{origin,action,at:Date.now(),decision:null});
   try{await api.action.setBadgeText({text:'?'});await api.action.setBadgeBackgroundColor({color:'#6D28D9'});}catch(e){}
   for(let i=0;i<120;i++){await sleep(500);
@@ -94,7 +94,14 @@ async function handle(msg,sender){
   if(!tab){const act=await api.tabs.query({active:true,currentWindow:true});tab=act[0];}
   if(!tab)return{ok:false,error:'no tab'};
   const origin=originOf(tab.url||'');
-  if(!(await waitApproval(origin,action)))return{ok:false,error:'user denied this site in the extension'};
+  // captureVisibleTab needs <all_urls> (or an activeTab click); a per-site
+  // host grant is not enough, so screenshots always go through the popup
+  // approval card until that optional permission is granted.
+  let force=false;
+  if(action==='screenshot'){
+    try{force=!(await api.permissions.contains({origins:['<all_urls>']}));}catch(e){force=true;}
+  }
+  if(!(await waitApproval(origin,action,force)))return{ok:false,error:'user denied this site in the extension'};
   if(action==='read')return{ok:true,...(await runInTab(tab.id,pageRead))};
   if(action==='click')return await runInTab(tab.id,pageClick,[args.selector||'',args.text||'']);
   if(action==='type')return await runInTab(tab.id,pageType,[args.selector||'',args.text||'',!!args.submit]);
