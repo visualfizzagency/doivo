@@ -34,12 +34,14 @@ const PROVIDERS = [
  ["byteplus","https://ark.ap-southeast.bytepluses.com/api/v3","seed-2-0-pro-260328","BYTEPLUS_API_KEY"],
  ["baidu-qianfan","https://qianfan.baidubce.com/v2","ERNIE-4.5-Turbo-128K","BAIDU_QIANFAN_API_KEY"],
  ["modelscope","https://api-inference.modelscope.cn/v1","Qwen/Qwen3.5-397B-A17B","MODELSCOPE_API_KEY"],
+ ["tavily-search","https://api.tavily.com","tavily","TAVILY_API_KEY"], // search only, handled in /search; 1000 credits/mo free
  ["cloudflare-workers-ai","https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1","@cf/meta/llama-3.1-8b-instruct-fast","CLOUDFLARE_API_TOKEN"],
  ["xai-grok","https://api.x.ai/v1","grok-4.3","XAI_API_KEY"], // NOT free: prepaid credits only
  // no-key lanes (verified live 20 Dec 2026)
  ["kilo-gateway","https://ai-gateway.kilo.ai/api/v1","kilo-auto/free",null],
  ["pollinations","https://text.pollinations.ai","openai-fast",null], // POST /openai
 ];
+const SEARCH_ONLY=new Set(['tavily-search']); // never a chat lane
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
 const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
 const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","https://ads.doivoai.com","http://localhost:8000","http://127.0.0.1:8000","tauri://localhost","http://tauri.localhost","https://tauri.localhost"];
@@ -91,7 +93,7 @@ const authMem=new Map();
 const CORE_SKILLS=["research","coding","writing","data-math","document"];
 const OPTIONAL_SKILLS=["photoshop","excel-sheets","file-organiser","browser-research",
  "email-writer","social-post","code-helper","presentation","pdf-docs","meeting-notes",
- "translation","data-entry","time-management"];
+ "translation","data-entry","time-management","browser-agent","seo-marketing","business"];
 const cleanEnabledSkills=v=>Array.isArray(v)?[...new Set(v.filter(s=>OPTIONAL_SKILLS.includes(s)))].slice(0,OPTIONAL_SKILLS.length):[];
 async function kvGet(env,k){ return env.AUTH_KV?await env.AUTH_KV.get(k):(authMem.get(k)??null); }
 async function kvPut(env,k,v){ if(env.AUTH_KV)await env.AUTH_KV.put(k,v); else authMem.set(k,v); }
@@ -430,7 +432,10 @@ const SKILL_BLOCKS={
  "file-organiser":"Skill: file organiser. Preview the plan before moving anything; never delete without explicit confirmation; verify after acting.",
  presentation:"Skill: presentation. One idea per slide, headline = takeaway, speaker notes, no wall-of-text slides.",
  "meeting-notes":"Skill: meeting notes. Decisions, action items with owner + date, open questions — only what was actually said.",
- "data-entry":"Skill: data entry. Copy exactly, verify each batch against the source, flag mismatches instead of guessing."};
+ "data-entry":"Skill: data entry. Copy exactly, verify each batch against the source, flag mismatches instead of guessing.",
+ "browser-agent":"Skill: browser agent. Work in the user browser only via the Doivo Browser extension/Desktop with per-site permission; plan clicks before acting, verify each step from page content/screenshot, never passwords/OTP/card, stop on login/checkpoint and hand back to the user.",
+ "seo-marketing":"Skill: SEO/marketing. Keyword-first titles, search intent, honest CTR thinking, no keyword stuffing, measurable next step; never promise rankings.",
+ "business":"Skill: business. Numbers first (cost, margin, break-even), smallest testable next step, risks named; no invented market stats."};
 const TASK_RULES=[
  ["website",/\b(build|make|create|design|generate|redesign)\b[^.\n]{0,60}\b(website|landing page|web ?page|portfolio)\b|website (banao|baniye)|ওয়েবসাইট (বানাও|বানিয়ে)/i],
  ["coding",/```|\b(code|function|bug|debug|error|api|javascript|python|php|css|html|sql|app|website|script)\b|code thik|website banao/i],
@@ -453,7 +458,10 @@ const OPTIONAL_TRIGGERS={
  "meeting-notes":/meeting notes|action items|meeting er note/i,
  translation:/translate|in english|in bangla|mane ki|অনুবাদ/i,
  "data-entry":/data entry|copy to sheet|fill the form|sheet e bosao/i,
- "time-management":/plan my day|remind|schedule|deadline|ajker plan/i};
+ "time-management":/plan my day|remind|schedule|deadline|ajker plan/i,
+ "browser-agent":/my browser|amar browser|browser e|open .* site|website e jao/i,
+ "seo-marketing":/seo|google rank|search console|keyword|click barano|marketing/i,
+ "business":/business|profit|margin|sell|bikri|dam koto|pricing/i};
 function classifyTask(messages,enabledSkills){
  const last=[...messages].reverse().find(m=>m.role==="user");
  const text=typeof last?.content==="string"?last.content:"";
@@ -488,7 +496,9 @@ function laneOrder(providers,task){
  const pref=LANES[task]||[];
  return [...providers].sort((a,b)=>{
   const ia=pref.indexOf(a[0]),ib=pref.indexOf(b[0]);
-  return (ia<0?99:ia)-(ib<0?99:ib);});}
+  const pa=ia<0?99:ia,pb=ib<0?99:ib;
+  if(Math.abs(pa-pb)>2)return pa-pb; // task preference still leads
+  return (pa-healthScore(a[0]))-(pb-healthScore(b[0]));});}
 function assembleSystem(meta,existing){
  const parts=[CORE_PROMPT]; // built-in core prompt system: every user, every request
  for(const s of meta.skills)parts.push(SKILL_BLOCKS[s]);
@@ -564,6 +574,11 @@ async function logUsage(env,rec){
   if(rec.task)cur.byTask[rec.task]=(cur.byTask[rec.task]||0)+1;
   await kv.put(k,JSON.stringify(cur));}catch(e){}}
 const provCooldown={}; // provider id -> until (isolate-local, 22 Dec fix)
+const provHealth={}; // id -> {ok,lat} EWMA, isolate-local; smarter routing free
+function noteHealth(id,ok,ms){const h=provHealth[id]||(provHealth[id]={ok:0.7,lat:8000,n:0});
+  h.ok=h.ok*0.8+(ok?0.2:0); if(ms)h.lat=h.lat*0.8+ms*0.2; h.n++;}
+function healthScore(id){const h=provHealth[id];if(!h||h.n<2)return 0;
+  return h.ok*2-Math.min(1,h.lat/20000);} // -1..2
 const failLog=[]; // last failure reasons this isolate (admin/debug, no secrets)
 async function tryProvider(env,p,body){
   const [id,base,model,envVar]=p;
@@ -580,10 +595,10 @@ async function tryProvider(env,p,body){
     const payload={...body,model:(body.doivo?.pinProvider===id&&body.model)?body.model:model,stream:false};
     delete payload.doivo;
     if(!payload.max_tokens||payload.max_tokens<500) payload.max_tokens=1500;
-    let r; const ctl=new AbortController();
+    let r; const t0=Date.now(); const ctl=new AbortController();
     const timer=setTimeout(()=>ctl.abort(),20000); // dead lane = 20s max, not a hang
     try{ r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)}); }
-    catch(e){ clearTimeout(timer); failLog.push(id+":"+(e.name==="AbortError"?"timeout":"net")); provCooldown[id]=Date.now()+3*60*1000; continue; }
+    catch(e){ clearTimeout(timer); noteHealth(id,false,Date.now()-t0); failLog.push(id+":"+(e.name==="AbortError"?"timeout":"net")); provCooldown[id]=Date.now()+3*60*1000; continue; }
     clearTimeout(timer);
     if(r.status===429||r.status===402||r.status===403){
       if(envVar) cooldown[envVar+":"+keyIdx]=Date.now()+10*60*1000; // 10-min per-key cooldown
@@ -595,7 +610,7 @@ async function tryProvider(env,p,body){
     const msg=j?.choices?.[0]?.message;
     const content=msg?.content;
     if(content){ delete msg.reasoning; delete msg.reasoning_details;
-      j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
+      noteHealth(id,true,Date.now()-t0); j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
     failLog.push(id+":empty"); provCooldown[id]=Date.now()+2*60*1000;
   }
   return null;
@@ -984,8 +999,28 @@ async function handleSearch(req,env,u){
   const q=(u.searchParams.get("q")||"").trim().slice(0,300);
   if(!q)return json({error:"q required"},400);
   const results=[];
+  /* Free keyed search first when owner added a key: Exa (~2,500/mo free,
+     no card) then Tavily (1,000 credits/mo free). Keyless Bing/DDG after. */
+  for(const k of keys(env,'EXA_API_KEY')){try{
+    const r=await fetch('https://api.exa.ai/search',{method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':k},
+      body:JSON.stringify({query:q,numResults:8,type:'lite',contents:{text:{maxCharacters:600}}}),
+      signal:AbortSignal.timeout(10000)});
+    if(r.ok){const j=await r.json();
+      for(const x of (j.results||[]))results.push({title:String(x.title||'').slice(0,160),
+        url:x.url,snippet:String(x.text||'').replace(/\s+/g,' ').slice(0,300)});}
+  }catch(e){} if(results.length)break;}
+  if(!results.length)for(const k of keys(env,'TAVILY_API_KEY')){try{
+    const r=await fetch('https://api.tavily.com/search',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},
+      body:JSON.stringify({query:q,max_results:8,search_depth:'basic'}),
+      signal:AbortSignal.timeout(10000)});
+    if(r.ok){const j=await r.json();
+      for(const x of (j.results||[]))results.push({title:String(x.title||'').slice(0,160),
+        url:x.url,snippet:String(x.content||'').slice(0,300)});}
+  }catch(e){} if(results.length)break;}
   /* Bing HTML primary (DDG bot-blocks datacenter IPs), DDG Lite fallback. */
-  try{
+  if(!results.length)try{
     const r=await fetch("https://www.bing.com/search?q="+encodeURIComponent(q),{
       headers:{"User-Agent":"Mozilla/5.0 (compatible; DoivoBot/1.0; +https://doivoai.com)",
         "Accept-Language":"en-US,en;q=0.9"},
@@ -1103,7 +1138,7 @@ export default { async fetch(req,env){
     const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",stt:"groq+gemini+siliconflow-v3",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
       accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
-      keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0])});
+      keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0]),providerHealth:Object.fromEntries(Object.entries(provHealth).map(([k,v])=>[k,{ok:+v.ok.toFixed(2),latMs:Math.round(v.lat),samples:v.n}]))});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){
     // Core bundle built in + auto-on for every user; optional = user toggles.
@@ -1209,16 +1244,19 @@ export default { async fetch(req,env){
   if(u.pathname!=="/v1/chat/completions"||req.method!=="POST") return json({error:"not found"},404);
   const ip=req.headers.get("cf-connecting-ip")||"unknown", now=Date.now();
   const h=(hits.get(ip)||[]).filter(t=>now-t<60000); 
-  const authed=hasValidToken(req,env), limit=authed?60:15;
+  let authed=hasValidToken(req,env);
+  if(!authed){const p=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(p&&p.sub)authed=true;} // logged-in Doivo user: keyed lanes, fair-use limit
+  const limit=authed?30:15;
   if(h.length>=limit) return json({error:`rate limit: ${limit}/min per IP (fair use)`},429);
   h.push(now); hits.set(ip,h);
   const body=await req.json().catch(()=>null);
   if(!body?.messages?.length) return json({error:"messages required"},400);
   // Keyed providers ONLY with a valid access token (protects owner quota from
   // public burn). Public/no-token traffic uses no-key lanes only, rate-limited.
-  const pool=authed
+  const pool=(authed
     ? [...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)),...PROVIDERS.filter(p=>!p[3])]
-    : PROVIDERS.filter(p=>!p[3]);
+    : PROVIDERS.filter(p=>!p[3])).filter(p=>!SEARCH_ONLY.has(p[0]));
   const meta=classifyTask(body.messages,body.doivo?.enabledSkills);
   const order=laneOrder(pool,meta.task);
   const sysIdx=body.messages.findIndex(m=>m.role==="system");
@@ -1247,10 +1285,35 @@ export default { async fetch(req,env){
     const warm=lanes.filter(p=>(provCooldown[p[0]]||0)<nowMs);
     if(warm.length)lanes=warm; // skip cooling providers unless all cooling
     let attempts=0;
+    const tryOne=async p=>{attempts++;const r=await tryProvider(env,p,payload);
+      if(r)callsUsed++;return r;};
+    if(meta.complexity>=2&&lanes.length>1){
+      // Hedge: lane 2 joins only if lane 1 is slow (>5s). First success
+      // wins; quota cost is bounded (max one extra call, hard tasks only).
+      const first=tryOne(lanes[0]);
+      const hedged=new Promise(res=>setTimeout(()=>res(tryOne(lanes[1])),5000));
+      const winner=await Promise.race([first.then(r=>r||hedged),hedged.then(r=>r||first)]);
+      if(winner)return winner;
+      for(const p of lanes.slice(2)){ if(attempts>=12)break;
+        const r=await tryOne(p); if(r)return r; }
+      return null;}
     for(const p of lanes){ if(attempts>=12)break;
-      attempts++; const r=await tryProvider(env,p,payload);
-      if(r){ callsUsed++; return r; } }
+      const r=await tryOne(p); if(r)return r; }
     return null;};
+  // Free answer cache: identical single-turn public questions answered
+  // instantly from KV (hash key only, no user text stored as key; answer
+  // stored 6h). Skipped for personal/time-sensitive/multi-turn asks.
+  const cacheable=body.messages.filter(m=>m.role==='user').length===1
+    &&meta.complexity<=2&&meta.userText.length>=12&&meta.userText.length<=400
+    &&!/\b(my|amar|today|ajke|latest|news|price|dam|password|email|phone)\b|আমার|আজ/i.test(meta.userText);
+  let cacheKey=null;
+  if(cacheable&&env.AUTH_KV){try{
+    cacheKey='cache:'+await sha256hex(meta.task+'|'+meta.userText.toLowerCase().replace(/\s+/g,' ').trim());
+    const hit=await env.AUTH_KV.get(cacheKey);
+    if(hit){const c=JSON.parse(hit);
+      return json({choices:[{message:{role:'assistant',content:c.text}}],
+        provider:c.provider,model:c.model,cost:0,doivo:{cached:true,task:meta.task}});}
+  }catch(e){cacheKey=null;}}
   let out=await callLane(callBody);
   if(!out){ // no-fail rule: second pass over every lane, cooldown ignored
     for(const p of order){ const r=await tryProvider(env,p,callBody);
@@ -1304,6 +1367,10 @@ export default { async fetch(req,env){
     const fq=scoreAnswer(fixed.choices?.[0]?.message?.content||"",meta);
     if(fq.score>=q.score){out=fixed;q=fq;} else break;
   }
+  if(cacheKey&&q.passed&&env.AUTH_KV){try{
+    await env.AUTH_KV.put(cacheKey,JSON.stringify(
+      {text:out.choices[0].message.content,provider:out.provider,model:out.model}),
+      {expirationTtl:21600});}catch(e){}}
   await logQuality(env,meta,q,escalations,out.provider);
   await logUsage(env,{ok:true,task:meta.task,provider:out.provider,calls:callsUsed,
     tokensIn:out.usage?.prompt_tokens||0,tokensOut:out.usage?.completion_tokens||0,fails:failLog.splice(0)});

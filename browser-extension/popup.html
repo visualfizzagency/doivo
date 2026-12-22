@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,sans-serif;width:320px;margin:0;padding:16px;color:#2b2822;background:#F7F5F0}
+h1{font-size:16px;margin:0 0 4px} p{font-size:12.5px;color:#5b554b;line-height:1.45}
+input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:9px;font-size:15px;letter-spacing:2px;text-align:center}
+button{border:0;border-radius:9px;padding:9px 13px;cursor:pointer;font-size:13px}
+.v{background:#6D28D9;color:#fff}.g{background:#fff;border:1px solid #ddd}.r{background:#b91c1c;color:#fff}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.card{background:#fff;border:1px solid #e7e2d8;border-radius:12px;padding:12px;margin-top:12px}
+#pending{display:none;border-color:#6D28D9} .site{font-weight:600;word-break:break-all}
+li{font-size:12px;word-break:break-all}</style></head><body>
+<h1>Doivo Browser</h1>
+<p>Doivo works in <b>your</b> browser only with your permission, site by site. It never reads or types passwords, OTPs or card numbers.</p>
+<div class="card"><b>Pair with Doivo chat</b>
+<p>Open doivoai.com/chat, press <b>Connect Browser</b>, type the code here:</p>
+<input id="code" maxlength="8" placeholder="CODE"><div class="row">
+<button class="v" id="pair">Pair</button><button class="g" id="unpair">Unpair</button></div>
+<p id="status"></p></div>
+<div class="card" id="pending"><b>Permission request</b>
+<p>Doivo wants to <span id="pAction"></span> on<br><span class="site" id="pOrigin"></span></p>
+<div class="row"><button class="v" id="allowOnce">Allow once</button>
+<button class="g" id="allowAlways">Always this site</button>
+<button class="g" id="deny">Deny</button></div></div>
+<div class="card"><b>Control</b><div class="row">
+<button class="r" id="stop">Stop Doivo</button><button class="g" id="resume">Resume</button></div>
+<p id="stopState"></p><b>Allowed sites</b><ul id="sites"></ul></div>
+<script src="popup.js"></script></body></html>
