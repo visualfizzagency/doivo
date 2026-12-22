@@ -359,30 +359,50 @@ if(document.readyState==='loading')
 
 /* ---------- auto reminders: detect intent, create, confirm card ---------- */
 function parseReminder(t){
- const s=String(t||'');const now=Date.now();
- const bnNum={'এক':1,'দুই':2,'তিন':3,'চার':4,'পাঁচ':5,'দশ':10,'পনেরো':15,'বিশ':20,'ত্রিশ':30};
- const numOf=x=>{const n=parseInt(x,10);if(Number.isFinite(n))return n;
-   for(const k in bnNum)if(s.includes(k))return bnNum[k];return null;};
- let at=null,text='';
- /* "remind me in 5 minutes to drink water" (time before text) */
- let m0=s.match(/remind me\s+in\s+(\d+)\s*(min|minute|hour|hr|day)s?\s+(?:to\s+)?(.+)/i);
- if(m0){const n=+m0[1];at=now+n*(/hour|hr/.test(m0[2])?3600000:/day/.test(m0[2])?86400000:60000);text=m0[3].trim();}
- let m=at?null:s.match(/(?:remind me(?: to)?|mone koriye (?:dio|dao|de)|মনে করিয়ে (?:দিও|দাও|দে))\s+(.+?)(?:\s+in\s+(\d+)\s*(min|minute|hour|hr|day)|\s+(\d+)\s*(min|minute|hour|hr|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)|\s+tomorrow|\s+kalke|\s+আগামীকাল|$)/i);
- if(m){text=m[1].trim();
-   const n=numOf(m[2]||m[4]);const unit=(m[3]||m[5]||'').toLowerCase();
-   if(n)at=now+n*(/hour|hr|ঘণ্টা/.test(unit)?3600000:/day/.test(unit)?86400000:60000);
-   else if(/tomorrow|kalke|আগামীকাল/i.test(s)){const d=new Date(now+86400000);d.setHours(9,0,0,0);at=d.getTime();}}
- if(!at){m=s.match(/(\d+)\s*(min|minute|hour|hr|ghonta|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)?\s+(.+?)(?:\s+mone koriye|\s+remind|মনে করিয়ে|$)/i);
-   if(m&&/remind|mone koriye|মনে করিয়ে/i.test(s)){const n=numOf(m[1]);
-     at=now+n*(/hour|hr|ghonta|ঘণ্টা/.test(m[2])?3600000:60000);text=m[3].trim();}}
- if(!at){m=s.match(/(?:at|baje|বাজে)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
-   if(m&&/remind|mone koriye|মনে করিয়ে/i.test(s)){
-     let h=+m[1];if(/pm/i.test(m[3]||'')&&h<12)h+=12;if(/am/i.test(m[3]||'')&&h===12)h=0;
-     const d=new Date();d.setHours(h,+(m[2]||0),0,0);
-     if(d.getTime()<=now)d.setDate(d.getDate()+1);at=d.getTime();
-     text=s.replace(/remind me( to)?|mone koriye (dio|dao|de)|মনে করিয়ে (দিও|দাও|দে)|at \d{1,2}(:\d{2})?\s*(am|pm)?/gi,'').trim();}}
- if(!at||!text)return null;
- return{text:text.replace(/\s+/g,' ').slice(0,200),at};}
+ const s=String(t||'').trim();const now=Date.now();
+ if(!/remind|mone koriye|মনে করিয়ে/i.test(s))return null;
+ const tomorrow=/\b(tomorrow|kalke|kalk)\b|আগামীকাল/i.test(s);
+ /* explicit clock time wins over the tomorrow 9am default */
+ const cm1=s.match(/(?:\bat\s+|\b(sokal|bikel|rat|সকাল|বিকেল|রাত)\s+)(\d{1,2})(?::(\d{2}))?\s*(am|pm|tay|tai|baje|বাজে|টায়|টা)?/i);
+ const cm2=cm1?null:s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|tay|tai|baje|বাজে|টায়)\b/i);
+ const clock=cm1||cm2;
+ let at=null;
+ if(clock){
+   const period=cm1?(cm1[1]||''):'';
+   let h=+(cm1?cm1[2]:cm2[1]),min=+((cm1?cm1[3]:cm2[2])||0);
+   const ap=((cm1?cm1[4]:cm2[3])||'').toLowerCase();
+   if(ap==='pm'&&h<12)h+=12; if(ap==='am'&&h===12)h=0;
+   if(/bikel|বিকেল|rat|রাত/i.test(period)&&h<12)h+=12;
+   if(/sokal|সকাল/i.test(period)&&h===12)h=0;
+   const d=new Date();if(tomorrow)d.setDate(d.getDate()+1);
+   d.setHours(h,min,0,0);
+   if(!tomorrow&&d.getTime()<=now)d.setDate(d.getDate()+1);
+   at=d.getTime();
+ }
+ if(!at){
+   const rel=s.match(/(?:\bin\s+)?(\d+)\s*(min|minute|hour|hr|day|ghonta|মিনিট|ঘণ্টা)s?\b/i);
+   if(rel&&(/\bin\s+\d/i.test(s)||/pore|por|পরে/i.test(s)||/remind me\s+in/i.test(s))){
+     const n=+rel[1],u=rel[2].toLowerCase();
+     at=now+n*(/hour|hr|ghonta|ঘণ্টা/.test(u)?3600000:/day/.test(u)?86400000:60000);
+   }else if(tomorrow){const d=new Date(now+86400000);d.setHours(9,0,0,0);at=d.getTime();}
+ }
+ if(!at)return null;
+ /* title = the task only, never the full prompt */
+ let text=s
+  .replace(/remind me\b(\s+to\b)?/gi,' ')
+  .replace(/mone koriye (dio|dao|de)|মনে করিয়ে (দিও|দাও|দে)/gi,' ')
+  .replace(/\b(tomorrow|kalke|kalk|ajke|today)\b|আগামীকাল|আজকে/gi,' ')
+  .replace(/(?:\bat\s+)?\d{1,2}(?::\d{2})?\s*(am|pm|tay|tai|baje|বাজে|টায়)\b/gi,' ')
+  .replace(/\bat\s+\d{1,2}(?::\d{2})?\b/gi,' ')
+  .replace(/\b(sokal|bikel|rat)\b|সকাল|বিকেল|রাত/gi,' ')
+  .replace(/\bin\s+\d+\s*(min|minute|hour|hr|day)s?\b/gi,' ')
+  .replace(/\d+\s*(min|minute|hour|hr|ghonta|মিনিট|ঘণ্টা)\s*(pore|por|পরে)?/gi,' ')
+  .replace(/\s+/g,' ').trim()
+  .replace(/^(to|please|ektu)\s+/i,'').replace(/\s+(please|ektu)$/i,'')
+  .replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').trim();
+ if(!text)text='Reminder';
+ text=text.charAt(0).toUpperCase()+text.slice(1);
+ return{text:text.slice(0,200),at};}
 function reminderCard(container,r){
  const card=document.createElement('div');card.className='tool-card';
  const when=new Date(r.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit',day:'numeric',month:'short'});

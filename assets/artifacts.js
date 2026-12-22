@@ -68,7 +68,11 @@ function mountChart(container,data){
  const{bar,body}=card(container,data.title||'Chart');
  const cv=document.createElement('canvas');cv.width=880;cv.height=520;body.appendChild(cv);
  const ctx=cv.getContext('2d'),labels=data.labels||[],vals=(data.values||[]).map(Number);
- const max=Math.max(...vals,1),min=Math.min(0,...vals);
+ let max=Math.max(...vals,1),min=Math.min(0,...vals);
+ /* axis headroom: nice ceiling above the top value so its label never clips */
+ const nice=v=>{const m=Math.pow(10,Math.floor(Math.log10(Math.abs(v)||1)));const n=Math.abs(v)/m;
+  return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*m;};
+ if(max>0)max=nice(max*1.15); if(min<0)min=-nice(Math.abs(min)*1.15);
  const cols=['#6D28D9','#0ea5e9','#16a34a','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#f97316'];
  ctx.fillStyle='#fff';ctx.fillRect(0,0,880,520);
  ctx.fillStyle='#111827';ctx.font='700 24px system-ui';ctx.textAlign='center';
@@ -183,9 +187,16 @@ function enhance(bodyEl){
    download('doivo-table.csv',new Blob([csv],{type:'text/csv'}));});
   tb.after(tools);});}
 
-function parseChartData(t){const pairs=[];const re=/([A-Za-z][A-Za-z ]{0,24}?)\s*[:=]\s*(-?\d+(?:\.\d+)?)|([A-Za-z][A-Za-z ]{0,24}?)\s+(-?\d+(?:\.\d+)?)(?=\s*(?:,|;|$|\band\b))/g;let m;
- while((m=re.exec(String(t||'')))&&pairs.length<10){const label=(m[1]||m[3]||'').trim().replace(/^(chart|graph|sales|data|of|for|bar|line|pie)\s+/i,'').trim();const v=Number(m[2]||m[4]);
-  if(label&&label.length>1&&!/^(chart|graph|bar|line|pie|make|create|show|draw)$/i.test(label)&&isFinite(v))pairs.push([label,v]);}
+function parseChartData(t){const pairs=[];
+ const stop=/^(make|create|draw|show|banao|baniye|dao|please|a|an|the|bar|line|pie|chart|graph|diagram|sales|data|of|for|with|and)$/i;
+ const re=/([A-Za-z][A-Za-z'-]*(?: [A-Za-z][A-Za-z'-]*){0,2}?)\s*[:=]?\s*(-?\d+(?:\.\d+)?)(?=\s*(?:,|;|\.|$|\band\b|\b(?:chart|graph|please|banao|dao)\b|\s+[A-Za-z][A-Za-z'-]*\s*[:=]?\s*-?\d))/g;
+ let m;const src=String(t||'');
+ while((m=re.exec(src))&&pairs.length<12){
+  let words=m[1].trim().split(/\s+/);
+  while(words.length>1&&stop.test(words[0]))words.shift();
+  const label=words.join(' '),v=Number(m[2]);
+  if(label.length>1&&!stop.test(label)&&isFinite(v)&&!pairs.some(x=>x[0].toLowerCase()===label.toLowerCase()))
+   pairs.push([label,v]);}
  if(pairs.length<2)return null;
  const type=/\bpie\b/i.test(t)?'pie':/\bline\b/i.test(t)?'line':'bar';
  return{type,title:(type==='pie'?'Pie':type==='line'?'Line':'Bar')+' chart',labels:pairs.map(x=>x[0]),values:pairs.map(x=>x[1])};}

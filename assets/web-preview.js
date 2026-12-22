@@ -93,10 +93,26 @@ header b{font-size:20px;letter-spacing:-.02em}nav a{color:#374151;text-decoratio
 <footer id="contact">© ${title} · Built with Doivo</footer>
 </body></html>`;}
 
+
+/* Contrast guard: AI-written pages sometimes put e.g. orange text on an
+   orange hero. Inject a small runtime check into the generated page itself
+   (so preview AND downloaded file are fixed): any text under 4.5:1 contrast
+   against its effective background is recoloured black or white, whichever
+   contrasts more. */
+const CONTRAST_GUARD='<script>(function(){function lum(c){var m=String(c).match(/[\\d.]+/g);if(!m)return null;var a=m.slice(0,3).map(function(v){v=+v/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]}'
++'function ratio(a,b){var x=lum(a),y=lum(b);if(x==null||y==null)return 21;return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}'
++'function bg(el){var n=el;while(n&&n!==document.documentElement){var cs=getComputedStyle(n);if(cs.backgroundImage&&cs.backgroundImage!=="none")return null;var c=cs.backgroundColor;var m=String(c).match(/[\\d.]+/g);if(m&&(m.length<4||+m[3]>0))return c;n=n.parentElement}return "rgb(255,255,255)"}'
++'function fix(){document.querySelectorAll("h1,h2,h3,h4,p,a,span,button,li,td,th,label,strong,em,small,div").forEach(function(el){if(!el.textContent.trim()||el.children.length>3)return;var cs=getComputedStyle(el);var b=bg(el);if(!b)return;if(ratio(cs.color,b)<4.5){el.style.color=ratio("rgb(17,24,39)",b)>=ratio("rgb(255,255,255)",b)?"#111827":"#ffffff"}})}'
++'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix);else fix();setTimeout(fix,600);})();<\/script>';
+function withContrastGuard(html){
+ if(html.includes('__doivoContrast')||html.length<50)return html;
+ const g=CONTRAST_GUARD.replace('<script>','<script>/*__doivoContrast*/');
+ return /<\/body>/i.test(html)?html.replace(/<\/body>/i,g+'</body>'):html+g;}
+
 /* Mount preview card: sandboxed iframe (scripts run, cannot touch chat),
    Preview/Code toggle, desktop/mobile width, open full, download. */
 function mount(container,html,opts){
- opts=opts||{};
+ opts=opts||{};html=withContrastGuard(html);
  const card=document.createElement('div');card.className='web-card';
  card.innerHTML='<div class="web-bar"><b><i></i>Website preview</b>'
   +'<button class="web-btn on" type="button" data-w="preview">Preview</button>'
