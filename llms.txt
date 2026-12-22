@@ -2,12 +2,12 @@
 
 > Doivo is a free AI agent for chat and coding. No API key and no credit card are required: free AI providers are pooled in the background and users just chat. Doivo Desktop, a free Windows desktop agent, is live (v0.3.2).
 
-## Key facts (verified 2026-12-21)
+## Key facts (verified 2026-12-22)
 - Website: https://doivoai.com/
 - Price: free ($0). No card required.
 - API key: not required from users. The service provides pooled free APIs.
 - Providers: 38 verified usable free AI providers in the public registry; 3 answer today with no key at all (Kilo Gateway, Pollinations, AI Horde), 30 more are ready with server-side keys in the gateway, 5 are catalogue-only. Dead free tiers are excluded.
-- Languages: English, Bangla, Banglish.
+- Languages: replies in the user language, including English, Bangla and Banglish.
 - Monetisation: one clearly labelled, dismissible sponsored slot above the chat box; ads never appear inside AI replies; advertisers never see user chats.
 - Doivo Desktop: free Windows agent, v0.3.2 live at https://doivoai.com/download — voice control, click/type, skill packs, privacy blackout for banking/password apps, confirm before delete/send/pay. Users will be able to rename the assistant.
 - Honest limits: no "unlimited" claim; fair-use queue when the free pool is busy. Paid AI is still stronger for critical work.
@@ -15,11 +15,16 @@
 
 ## Pages
 - Home / chat: https://doivoai.com/
-- Models & provider registry: https://doivoai.com/#models and https://doivoai.com/providers.json
+- Models & provider registry: https://doivoai.com/models and https://doivoai.com/providers.json
 - Desktop: https://doivoai.com/desktop
 - Download: https://doivoai.com/download
+- Skills: https://doivoai.com/skills
+- Docs: https://doivoai.com/docs
+- Chat (login required, noindex): https://doivoai.com/chat
 - Advertise: https://ads.doivoai.com/
 - Source: https://github.com/visualfizzagency/doivo
+- Product Hunt: https://www.producthunt.com/products/doivo
+- Capabilities: web search with sources, MCP tool connection with per-call permission, reminders, memory, files/charts/documents, website builder with preview, browser extension agent with per-site permission. Image/video generation runs through a user-connected MCP tool; Doivo prepares the plan and asks permission first.
 
 ## FAQ
 Q: What is a free AI agent?
@@ -30,3 +35,9 @@ A: No. Doivo provides the APIs; users give no key and no card.
 
 Q: Is it really free?
 A: Yes — requests run on free tiers. One sponsor slot helps cover costs.
+
+Q: Can Doivo use my browser or other tools?
+A: Yes, with permission. Connect MCP tools in chat, or pair the Doivo Browser extension; every site and action asks first, and password fields are refused.
+
+Q: Which languages does Doivo support?
+A: Doivo replies in the language you write in, including Bangla and Banglish.
