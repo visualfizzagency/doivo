@@ -115,7 +115,7 @@ function imageConnectCard(container,prompt){
   +'Everything else — websites, files, charts, search, code — I do built-in.</p>'
   +'<div style="margin-top:10px"><button class="btn v" type="button" data-open-tools>Connect MCP image tool</button></div>';
  container.appendChild(card);
- card.querySelector('[data-open-tools]').onclick=()=>openPanel();}
+ card.querySelector('[data-open-tools]').onclick=()=>{card.remove();connectCard(container,'image');};}
 
 
 /* ---------- video director: plan/script first, approve, then MCP ---------- */
@@ -356,6 +356,99 @@ function mountButtons(){
 if(document.readyState==='loading')
  document.addEventListener('DOMContentLoaded',mountButtons);else mountButtons();
 
-window.__doivoTools={openPanel,servers:()=>servers,allTools,imageTool,videoTool,makeVideo,generateImage,
+
+/* ---------- auto reminders: detect intent, create, confirm card ---------- */
+function parseReminder(t){
+ const s=String(t||'');const now=Date.now();
+ const bnNum={'এক':1,'দুই':2,'তিন':3,'চার':4,'পাঁচ':5,'দশ':10,'পনেরো':15,'বিশ':20,'ত্রিশ':30};
+ const numOf=x=>{const n=parseInt(x,10);if(Number.isFinite(n))return n;
+   for(const k in bnNum)if(s.includes(k))return bnNum[k];return null;};
+ let at=null,text='';
+ let m=s.match(/(?:remind me(?: to)?|mone koriye (?:dio|dao|de)|মনে করিয়ে (?:দিও|দাও|দে))\s+(.+?)(?:\s+in\s+(\d+)\s*(min|minute|hour|hr|day)|\s+(\d+)\s*(min|minute|hour|hr|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)|\s+tomorrow|\s+kalke|\s+আগামীকাল|$)/i);
+ if(m){text=m[1].trim();
+   const n=numOf(m[2]||m[4]);const unit=(m[3]||m[5]||'').toLowerCase();
+   if(n)at=now+n*(/hour|hr|ঘণ্টা/.test(unit)?3600000:/day/.test(unit)?86400000:60000);
+   else if(/tomorrow|kalke|আগামীকাল/i.test(s)){const d=new Date(now+86400000);d.setHours(9,0,0,0);at=d.getTime();}}
+ if(!at){m=s.match(/(\d+)\s*(min|minute|hour|hr|ghonta|মিনিট|ঘণ্টা)\s*(?:pore|por|পরে)?\s+(.+?)(?:\s+mone koriye|\s+remind|মনে করিয়ে|$)/i);
+   if(m&&/remind|mone koriye|মনে করিয়ে/i.test(s)){const n=numOf(m[1]);
+     at=now+n*(/hour|hr|ghonta|ঘণ্টা/.test(m[2])?3600000:60000);text=m[3].trim();}}
+ if(!at){m=s.match(/(?:at|baje|বাজে)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+   if(m&&/remind|mone koriye|মনে করিয়ে/i.test(s)){
+     let h=+m[1];if(/pm/i.test(m[3]||'')&&h<12)h+=12;if(/am/i.test(m[3]||'')&&h===12)h=0;
+     const d=new Date();d.setHours(h,+(m[2]||0),0,0);
+     if(d.getTime()<=now)d.setDate(d.getDate()+1);at=d.getTime();
+     text=s.replace(/remind me( to)?|mone koriye (dio|dao|de)|মনে করিয়ে (দিও|দাও|দে)|at \d{1,2}(:\d{2})?\s*(am|pm)?/gi,'').trim();}}
+ if(!at||!text)return null;
+ return{text:text.replace(/\s+/g,' ').slice(0,200),at};}
+function reminderCard(container,r){
+ const card=document.createElement('div');card.className='tool-card';
+ const when=new Date(r.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit',day:'numeric',month:'short'});
+ card.innerHTML='<h4>Reminder set</h4><p><b>'+esc(r.text)+'</b><br>'+esc(when)+
+  ' — I will pop it up here and as a browser notification while Doivo is open.</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
+  '<button class="btn ghost" type="button" data-r="snooze">+10 minutes</button>'+
+  '<button class="btn ghost" type="button" data-r="cancel">Cancel reminder</button></div>';
+ container.appendChild(card);
+ card.querySelector('[data-r="cancel"]').onclick=()=>{
+   saveRem(loadRem().filter(x=>x.id!==r.id));
+   card.innerHTML='<h4>Reminder cancelled</h4><p>'+esc(r.text)+'</p>';};
+ card.querySelector('[data-r="snooze"]').onclick=()=>{
+   saveRem(loadRem().filter(x=>x.id!==r.id));
+   const r2=addReminder(r.text,r.at+600000);card.remove();reminderCard(container,r2);};}
+function autoReminder(container,t){
+ const p=parseReminder(t);if(!p)return null;
+ const r=addReminder(p.text,p.at);reminderCard(container,r);return r;}
+
+/* ---------- in-chat connect cards (MCP / image / video / mail / browser) ---------- */
+const CONNECT_KINDS={
+ mcp:{title:'Connect an MCP tool',hint:'Paste any MCP server URL. Tools appear here after connecting; every call asks your permission.'},
+ image:{title:'Connect an image tool (MCP)',hint:'Doivo has no built-in image API. Connect a ChatGPT/Gemini image MCP server and I will generate images with it, permission per call.'},
+ video:{title:'Connect a video tool (MCP)',hint:'I direct first (plan/script/storyboard, your approval), then generate through your connected MCP video tool.'},
+ mail:{title:'Connect a mail tool (MCP)',hint:'Drafts are built-in. Sending happens only through your connected MCP mail tool, after exact preview + your permission. Never auto-send.'},
+ search:{title:'Connect a search tool (MCP)',hint:'Optional: an MCP search server for grounded research. Built-in web search already works.'}};
+function connectStatusHtml(){
+ if(!servers.length)return '<p class="meta">No MCP server connected yet.</p>';
+ return servers.map(s=>'<p class="meta"><b>'+esc(s.name)+'</b> — '+(s.enabled?'connected':'disabled')+
+   ', '+(s.tools||[]).length+' tool(s): '+esc((s.tools||[]).map(t=>t.name).join(', ')||'—')+'</p>').join('');}
+function connectCard(container,kind){
+ kind=CONNECT_KINDS[kind]?kind:'mcp';
+ if(kind==='browser'&&window.__doivoBrowser){window.__doivoBrowser.connectCard(container);return;}
+ const k=CONNECT_KINDS[kind];
+ const card=document.createElement('div');card.className='tool-card';
+ card.innerHTML='<h4>'+esc(k.title)+'</h4><p>'+esc(k.hint)+'</p>'+
+  '<div data-status>'+connectStatusHtml()+'</div>'+
+  '<input data-f="name" placeholder="Name (e.g. Gemini image)" style="width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border:1px solid #e5e0d5;border-radius:10px">'+
+  '<input data-f="url" placeholder="MCP server URL (https://…)" style="width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border:1px solid #e5e0d5;border-radius:10px">'+
+  '<input data-f="token" type="password" placeholder="Token / API key (optional, stays in this browser)" style="width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border:1px solid #e5e0d5;border-radius:10px">'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
+  '<button class="btn v" type="button" data-c="connect">Connect</button>'+
+  '<button class="btn ghost" type="button" data-c="exa">Use Exa search MCP (free)</button></div>'+
+  '<p class="meta" data-msg></p>';
+ container.appendChild(card);
+ const msg=card.querySelector('[data-msg]');
+ const doConnect=async(name,url,token)=>{
+   if(!/^https?:\/\//i.test(url)){msg.textContent='Enter a valid MCP server URL.';return;}
+   const server={id:Date.now().toString(36),name:name||'MCP server',url,token:token||'',enabled:false,tools:[]};
+   msg.textContent='Connecting…';
+   try{const tools=await connect(server);servers.push(server);save(servers);
+     msg.textContent='Connected — '+tools.length+' tool(s): '+tools.map(t=>t.name).join(', ');
+     card.querySelector('[data-status]').innerHTML=connectStatusHtml();}
+   catch(e){msg.textContent='Connect failed: '+e.message+' — check the URL/token and that you are logged in.';}};
+ card.querySelector('[data-c="connect"]').onclick=()=>doConnect(
+   card.querySelector('[data-f="name"]').value.trim(),
+   card.querySelector('[data-f="url"]').value.trim(),
+   card.querySelector('[data-f="token"]').value.trim());
+ card.querySelector('[data-c="exa"]').onclick=()=>doConnect('Exa search','https://mcp.exa.ai/mcp','');}
+function connectIntent(t){
+ if(!/\b(connect|jog koro|যুক্ত করো|setup|set up)\b/i.test(t))return null;
+ if(/browser/i.test(t))return 'browser';
+ if(/image|poster|logo|chobi/i.test(t))return 'image';
+ if(/video/i.test(t))return 'video';
+ if(/mail|email/i.test(t))return 'mail';
+ if(/search/i.test(t))return 'search';
+ if(/mcp|tool/i.test(t))return 'mcp';
+ return null;}
+
+window.__doivoTools={openPanel,parseReminder,autoReminder,reminderCard,connectCard,connectIntent,servers:()=>servers,allTools,imageTool,videoTool,makeVideo,generateImage,
  imageConnectCard,search,addReminder,loadRem,getMemory,setMemory,callTool,mailTool,sendEmail};
 })();

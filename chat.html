@@ -412,19 +412,24 @@ if(isWeb){const siteUrl=siteUrlFrom(t);
 
 /* Built-in agent tools: reminder intent, web search, video director. */
 const T=window.__doivoTools;
-const remM=t.match(/remind me(?: to)? (.+?) in (\d+)\s*(min|minute|hour|hr)/i)
- ||t.match(/(\d+)\s*(min|minute|hour|hr)(?: pore| por)? (.+?) (?:mone koriye|remind)/i);
-if(T&&remM&&/remind|mone koriye/i.test(t)){
- const mins=/hour|hr/i.test(remM[2]||remM[3]||'')?0:0;
- const n=+(remM[2]&&/^\d+$/.test(remM[2])?remM[2]:remM[1]);
- const unit=(remM[3]&&/min|hour|hr/i.test(remM[3]))?remM[3]:(remM[2]||'min');
- const text=(remM[1]&&!/^\d+$/.test(remM[1])?remM[1]:remM[3]||'reminder').trim();
- const at=Date.now()+n*(/hour|hr/i.test(unit)?3600000:60000);
- T.addReminder(text,at);clearInterval(stepTimer);
- body.innerHTML='<p>Reminder set: <b>'+text.replace(/</g,'&lt;')+'</b> in '+n+' '+unit+'. It will pop up here (and as a browser notification if allowed) while Doivo is open.</p>';
- chatHistory.push({role:'assistant',content:'Reminder set: '+text+' in '+n+' '+unit});
- const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
- if(window.__saveData)__saveData();return;}
+/* Auto reminder: detect intent, create immediately, confirm with card. */
+if(T&&T.autoReminder){
+ const slot=document.createElement('div');
+ const r=T.autoReminder(slot,t);
+ if(r){clearInterval(stepTimer);body.innerHTML='<p>Done — reminder set automatically:</p>';body.appendChild(slot);
+  chatHistory.push({role:'assistant',content:'Reminder set: '+r.text+' at '+new Date(r.at).toLocaleString()});
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+  if(window.__saveData)__saveData();msgs.scrollTop=msgs.scrollHeight;return;}}
+/* In-chat connect cards: MCP / image / video / mail / browser / search. */
+if(T&&T.connectIntent){
+ const kind=T.connectIntent(t);
+ if(kind){clearInterval(stepTimer);
+  body.innerHTML='<p>Connect it right here:</p><div class="connect-slot"></div>';
+  if(kind==='browser'&&window.__doivoBrowser)__doivoBrowser.connectCard(body.querySelector('.connect-slot'));
+  else T.connectCard(body.querySelector('.connect-slot'),kind);
+  chatHistory.push({role:'assistant',content:'Connect card shown in chat for: '+kind});
+  const m=document.createElement('div');m.className='meta';m.textContent='Free · $0 · no key needed';wait.appendChild(m);
+  if(window.__saveData)__saveData();msgs.scrollTop=msgs.scrollHeight;return;}}
 const isDirectorVideo=T&&/\b(video|reel|short film|ad film)\b/i.test(t)
  &&/\b(banao|baniye|make|create|generate|direct)\b/i.test(t)
  &&!/motion video/i.test(t);
