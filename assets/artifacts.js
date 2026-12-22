@@ -1,6 +1,7 @@
-/* Doivo chat artifacts — everything browser-side, nothing stored on server:
-   image preview+download, chart canvas+PNG, doc/CSV file download, QR code,
-   SVG preview, code-block file download, table CSV download. */
+/* Doivo chat artifacts — browser-side: chart canvas+PNG, doc/CSV file
+   download, QR code, SVG preview, code-block run/download, table CSV.
+   Image generation is NOT built in (no image API): mountImage routes to
+   a user-connected MCP image tool (ChatGPT/Gemini) or explains connecting. */
 (function(){
 const css=`
 .art-card{margin-top:12px;border:1px solid var(--line,#e5e0d5);border-radius:16px;overflow:hidden;background:#fff;max-width:560px}
@@ -44,25 +45,14 @@ function topicFrom(t,kind){
   .replace(/\s*(banao|baniye dao|make|create|generate|draw|dao)\s*$/i,'')
   .trim()||String(t||'').trim();}
 
-/* ---- image ---- */
+/* ---- image: MCP-connected tool only (no built-in image API) ---- */
 function mountImage(container,prompt){
- const{bar,body}=card(container,'Image');
- body.innerHTML='<div class="art-loading">Generating your image… free lane, can take a little while.</div>';
- const seed=Math.floor(Math.random()*1e6);
- const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)
-  +'?width=1024&height=1024&seed='+seed+'&nologo=true';
- const img=new Image();img.alt=prompt;
- img.onload=()=>{body.innerHTML='';body.appendChild(img);
-  const n=document.createElement('div');n.className='art-note';
-  n.textContent='AI-generated image, made for: '+prompt;body.parentElement.appendChild(n);};
- img.onerror=()=>{body.innerHTML='<div class="art-loading">Image lane is busy — press Remake to try again.</div>';};
- img.src=url;
- btn(bar,'Download image',async b=>{b.disabled=true;b.textContent='Downloading…';
-  try{const r=await fetch(url);if(!r.ok)throw 0;download('doivo-image.png',await r.blob());}
-  catch(e){window.open(url,'_blank','noopener');}
-  b.disabled=false;b.textContent='Download image';});
- btn(bar,'Remake',()=>{const p=container;container.innerHTML='';mountImage(p,prompt);});
- return url;}
+ if(window.__doivoTools){
+  if(__doivoTools.imageTool()){__doivoTools.generateImage(container,prompt);return null;}
+  __doivoTools.imageConnectCard(container,prompt);return null;}
+ const{body}=card(container,'Image');
+ body.innerHTML='<div class="art-loading">Image generation needs an MCP image tool (ChatGPT/Gemini) connected in Tools — Doivo has no built-in image API.</div>';
+ return null;}
 
 /* ---- QR ---- */
 function mountQR(container,text){
@@ -162,6 +152,24 @@ function enhance(bodyEl){
     download('doivo-image.svg',new Blob([code],{type:'image/svg+xml'})));
    cb.after(wrap);
   }
+  if(/^(javascript|js)\b/i.test(cb.querySelector('code')?.className||'')||/^\s*(const|let|var|function|console\.)/.test(code)){
+   btn(tools,'Run code',()=>{
+    const out=document.createElement('div');out.className='art-card';
+    out.innerHTML='<div class="art-bar"><b>Run output (browser sandbox)</b></div><div class="art-body"><pre style="white-space:pre-wrap;font-size:13px;margin:0">Running…</pre></div>';
+    cb.after(out);const pre=out.querySelector('pre');
+    const frame=document.createElement('iframe');
+    frame.setAttribute('sandbox','allow-scripts');frame.style.display='none';
+    const logs=[];const onMsg=e=>{if(e.data&&e.data.__doivoRun){logs.push(e.data.line);
+      if(e.data.done){pre.textContent=logs.join('\n')||'(no output)';removeEventListener('message',onMsg);frame.remove();}}};
+    addEventListener('message',onMsg);
+    frame.srcdoc='<script>const send=(line,done)=>parent.postMessage({__doivoRun:1,line,done},"*");'
+     +'console.log=(...a)=>send(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "));'
+     +'console.error=console.log;window.onerror=m=>{send("Error: "+m,1)};'
+     +'try{'+code.replace(/<\/script/gi,'<\\/script')+'}catch(e){send("Error: "+e.message)}'
+     +'send("",1);<\/script>';
+    document.body.appendChild(frame);
+    setTimeout(()=>{if(pre.textContent==='Running…'){pre.textContent=logs.join('\n')||'(timed out — possible infinite loop)';frame.remove();}},5000);});
+   cb.after(tools);}
   const ext=/^\s*[\[{]/.test(code)?'json':/^[^,\n]+,[^,\n]+/.test(code.split('\n')[0]||'')&&code.includes('\n')?'csv':null;
   if(ext&&code.length>40){btn(tools,'Download .'+ext,()=>
    download('doivo-file.'+ext,new Blob([code],{type:'text/plain'})));cb.after(tools);}
