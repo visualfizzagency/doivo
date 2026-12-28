@@ -319,8 +319,7 @@ async function askFast(onText,signal){
   const sess=localStorage.getItem('doivo_session');
   if(sess&&typeof GW!=='undefined'&&GW)lanes.splice(1,0,
    {delay:1500,run:(sig,cb)=>openAICompat(GW+'/v1/chat/completions','auto:free',
-     {Authorization:'Bearer '+sess},null,null,{signal:sig,firstTokenMs:20000,totalMs:60000})
-     .then(r=>{cb(r.text);return r;})});
+     {Authorization:'Bearer '+sess},cb,null,{signal:sig,firstTokenMs:20000,totalMs:60000})});
   if(k)lanes.push({delay:9000,run:(sig,cb)=>openAICompat('https://openrouter.ai/api/v1/chat/completions','openrouter/free',{Authorization:'Bearer '+k},cb,null,{signal:sig,firstTokenMs:15000})});
   return await new Promise((resolve,reject)=>{
     let winner=null,settled=0,done=false;const ctls=lanes.map(()=>new AbortController());
