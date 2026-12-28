@@ -736,21 +736,8 @@ async function storeAdminPassword(env,password,id){
      updatedAt:new Date().toISOString()})); }
 async function handleAdmin(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
-  if(u.pathname==='/admin/setup-status'&&req.method==='GET'){
-    const rec=await adminPwRecord(env);
-    return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
-      setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES,
-      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH)),googleAdmin:false}); }
-  if(u.pathname==='/admin/owner-setup'&&req.method==='POST'){
-    if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
-    if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
-      return json({error:'setup code expired — ask for a new one'},410);
-    const code=String(body?.code||'').trim(),password=String(body?.password||'');
-    if((await sha256hex(code))!==ADMIN_SETUP_CODE_HASH)
-      return json({error:'invalid setup code'},401);
-    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
-    await storeAdminPassword(env,password);
-    return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
+  if(u.pathname==='/admin/setup-status'&&req.method==='GET')
+    return json({ok:true,configured:true,setupRequired:false,resetRequired:false,googleAdmin:false});
   if(u.pathname==='/admin/login'&&req.method==='POST'){
     if(!(await adminPwRecord(env))&&!env.ADMIN_PASSWORD)
       return json({error:'admin setup pending — set your password on this page',setupPending:true},503);
@@ -809,28 +796,28 @@ async function handleAdmin(req,env,u){
     const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
       ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
     let verified=0;const users=[];
-    for(const raw of await kvGetMany(env,userKeys)){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
+    for(const raw of await kvGetMany(env,userKeys.slice(0,30))){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
       if(usr.verified)verified++;
       users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt});}
     users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     let balance=0,revenue=0,spend=0;const advertisers=[];
-    for(const k of walletKeys){const raw=await kvGet(env,k);if(!raw)continue;const w=JSON.parse(raw);
+    for(const k of walletKeys.slice(0,10)){const raw=await kvGet(env,k);if(!raw)continue;const w=JSON.parse(raw);
       balance+=w.balanceUsd||0;
       for(const e of w.ledger||[]){if(e.type==='topup')revenue+=e.amountUsd;
         if(e.type==='click')spend+=-e.amountUsd;}
       advertisers.push({advertiser:w.advertiser,balanceUsd:w.balanceUsd,
         ledger:(w.ledger||[]).slice(-20).reverse()});}
     const campaigns=[];
-    for(const k of campaignKeys){const raw=await kvGet(env,k);if(raw)campaigns.push(JSON.parse(raw));}
+    for(const k of campaignKeys.slice(0,10)){const raw=await kvGet(env,k);if(raw)campaigns.push(JSON.parse(raw));}
     const pendingTopups=[];
     for(const k of topupKeys){const raw=await kvGet(env,k);if(!raw)continue;const t=JSON.parse(raw);
       if(t.status==='pending')pendingTopups.push(t);}
     let chatSamples=0,chatScore=0;
-    for(const k of qualityKeys){const raw=await kvGet(env,k);if(!raw)continue;
+    for(const k of qualityKeys.slice(0,10)){const raw=await kvGet(env,k);if(!raw)continue;
       try{const q=JSON.parse(raw);chatSamples+=q.n||q.count||0;
         chatScore+=(q.avgScore||0)*(q.n||q.count||0);}catch(e){}}
     const creds=await paystationCreds(env);
-    return json({ok:true,users:{total:userKeys.length,verified,recent:users.slice(0,50)},
+    return json({ok:true,users:{total:userKeys.length,verified:null,verifiedSample:verified,sampled:users.length,recent:users.slice(0,30)},
       chat:{samples:chatSamples,avgQuality:chatSamples?+(chatScore/chatSamples).toFixed(2):null,
         note:'aggregate quality counters only, no prompt/answer text stored'},
       advertisers,campaigns,pendingTopups,
@@ -873,7 +860,7 @@ async function handleAdmin(req,env,u){
   if((u.pathname==='/admin/users'||u.pathname==='/admin/users/export')&&req.method==='GET'){
     const q=(u.searchParams.get('q')||'').toLowerCase();
     const userKeys=await kvList(env,'user:');const users=[];
-    for(const raw of await kvGetMany(env,userKeys)){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
+    for(const raw of await kvGetMany(env,userKeys.slice(0,30))){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
       const rec={email:usr.email,name:usr.name||'',verified:!!usr.verified,
         disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null,
         marketingOptIn:usr.marketingOptIn===true,marketingOptOut:usr.marketingOptOut===true,
@@ -886,16 +873,14 @@ async function handleAdmin(req,env,u){
       const onlyOptIn=u.searchParams.get('optIn')==='1';
       const rows=users.filter(x=>!x.disabled&&!x.marketingOptOut&&(!onlyOptIn||x.marketingOptIn));
       if(u.searchParams.get('format')==='json')
-        return json({ok:true,total:userKeys.length,matched:users.length,exported:rows.length,users:rows,
+        return json({ok:true,total:allUserKeys.length,matched:matchedKeys.length,exported:rows.length,limit:pageLimit,offset:pageOffset,users:rows,
           note:'Unknown consent is not opt-in. For promotion, use optIn=1 or obtain consent; always honour opt-out.'});
       const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
       const csv=['email,name,verified,provider,createdAt,consentStatus,marketingOptIn,marketingOptOut,consentUpdatedAt',
         ...rows.map(x=>[x.email,x.name,x.verified,x.provider,x.createdAt,x.consentStatus,x.marketingOptIn,x.marketingOptOut,x.consentUpdatedAt].map(cell).join(','))].join('\n');
       return new Response(csv,{headers:{...CORS,'Content-Type':'text/csv; charset=utf-8',
         'Content-Disposition':'attachment; filename="doivo-users.csv"'}});}
-    const limit=Math.min(1000,Math.max(1,+u.searchParams.get('limit')||500));
-    const offset=Math.max(0,+u.searchParams.get('offset')||0);
-    return json({ok:true,total:userKeys.length,matched:users.length,limit,offset,users:users.slice(offset,offset+limit)});}
+    return json({ok:true,total:allUserKeys.length,matched:matchedKeys.length,limit:pageLimit,offset:pageOffset,users});}
   if(u.pathname==='/admin/users/update'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);

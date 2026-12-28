@@ -250,7 +250,7 @@ async function enter(){
  $('loginCard').classList.add('hidden');$('app').classList.remove('hidden');
  $('logout').classList.remove('hidden');
  $('kUsers').textContent=ov.users.total;
- $('kUsersSub').textContent=ov.users.verified+' verified';
+ $('kUsersSub').textContent=(ov.users.verified??ov.users.verifiedSample)+' verified'+(ov.users.sampled?' in sample of '+ov.users.sampled:'');
  $('kProv').textContent=ov.providers.ready+' / '+ov.providers.total;
  $('kProvSub').textContent=ov.providers.keyed+' keyed · '+ov.providers.noKey+' no-key';
  const t=ov.usageToday||{requests:0,ok:0,failed:0};
