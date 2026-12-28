@@ -1,0 +1,29 @@
+# Listmonk (promotional campaigns only). Postal runs separately via its
+# official installer and provides SMTP. Copy .env.example to .env first.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: listmonk
+      POSTGRES_USER: listmonk
+      POSTGRES_PASSWORD: ${LISTMONK_DB_PASSWORD:?set in .env}
+    volumes:
+      - listmonk-db:/var/lib/postgresql/data
+  app:
+    image: listmonk/listmonk:latest
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: db
+      LISTMONK_db__port: 5432
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: ${LISTMONK_DB_PASSWORD:?set in .env}
+      LISTMONK_db__database: listmonk
+    command: ["sh", "-c", "./listmonk --install --idempotent --yes && ./listmonk"]
+volumes:
+  listmonk-db:

@@ -1030,8 +1030,9 @@ async function handleAdmin(req,env,u){
       note:'Resend sends verification, welcome and opt-in promotion mail. Key is write-only, stored encrypted, never returned.'}});}
   if(u.pathname==='/admin/settings/email'&&req.method==='POST'){
     const apiKey=String(body?.apiKey||'').trim(),fromEmail=String(body?.fromEmail||'').trim();
-    if(!apiKey.startsWith('re_')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fromEmail.replace(/^.*<|>$/g,'')))
-      return json({error:'Resend API key (re_...) + verified from email required'},400);
+    const fromAddr=fromEmail.replace(/^.*<|>$/g,'').trim().toLowerCase();
+    if(!apiKey.startsWith('re_')||fromAddr!=='noreply@doivoai.com')
+      return json({error:'Transactional mail must use Resend key + from noreply@doivoai.com (promotion is a separate system)'},400);
     const encRec=await encryptJson(env,{apiKey,fromEmail,updatedAt:new Date().toISOString()});
     if(!encRec)return json({error:'setup pending: SETTINGS_ENCRYPTION_KEY secret missing',setupPending:true},503);
     await kvPut(env,'settings:email',JSON.stringify(encRec));

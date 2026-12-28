@@ -11,7 +11,7 @@
 
 ## Transactional vs promotion (keep separate)
 - Transactional: verification, welcome, password/security. Resend, from
-  hello@doivoai.com. No marketing consent needed, still needs DKIM/SPF/DMARC.
+  noreply@doivoai.com. No marketing consent needed, still needs DKIM/SPF/DMARC.
 - Promotion: only explicit opt-in users (checkbox at signup, consent timestamp
   stored). Unknown consent is NOT permission. Never mail the full user list.
 
@@ -27,8 +27,9 @@
   account, production access request, and we build/operate bounce, complaint,
   unsubscribe and suppression handling ourselves. Choose SES when opt-in list
   passes roughly 10k-20k or Resend cost matters.
-- Recommendation: Resend now for transactional + first opt-in broadcasts.
-  Revisit SES at scale. No own mail server.
+- Owner decision 29 Dec: systems stay separate. Transactional = Resend
+  noreply@doivoai.com. Promotion = Listmonk + Postal on own VPS/subdomain
+  news.doivoai.com. Setup pack: infra/listmonk-postal/README.md
 
 ## DNS setup (owner, one time)
 1. Use subdomain for bulk: mail.doivoai.com (protects root domain reputation).

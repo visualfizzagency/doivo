@@ -192,19 +192,19 @@ td{padding:9px 10px;border-bottom:1px solid #f0ece1;vertical-align:middle}tr:las
     <div class="kpi"><span>Disposable</span><b id="eDisp">—</b><small>excluded from promotion</small></div>
    </div>
    <div class="grid2">
-    <div class="panel"><h3>Resend setup</h3>
-     <p class="muted">Verification code + link, welcome mail and opt-in updates send through Resend.
+    <div class="panel"><h3>Transactional email (verification only)</h3>
+     <p class="muted">Verification code + link and welcome mail ONLY. This system never sends promotion. From address must be noreply@doivoai.com.
      Create a free Resend account, verify the doivoai.com domain (DKIM, SPF records Resend gives you), then paste the API key here. Stored encrypted, never shown again.</p>
      <div id="emailState" class="muted">—</div>
      <label for="resendKey">Resend API key</label><input id="resendKey" type="password" placeholder="re_…" autocomplete="off">
-     <label for="fromEmail">From email (verified domain)</label><input id="fromEmail" placeholder="Doivo &lt;hello@doivoai.com&gt;">
+     <label for="fromEmail">From email (verified domain)</label><input id="fromEmail" placeholder="Doivo &lt;noreply@doivoai.com&gt;" value="Doivo &lt;noreply@doivoai.com&gt;">
      <button class="btn v" id="emailSave" style="margin-top:16px">Save email settings</button>
      <label for="testEmail">Send test to</label><input id="testEmail" type="email" placeholder="you@example.com">
      <button class="btn" id="emailTest" style="margin-top:12px">Send test email</button>
      <p class="msg" id="emailMsg"></p></div>
-    <div class="panel"><h3>Promotion mail rules</h3>
+    <div class="panel"><h3>Promotional email (separate system)</h3>
      <p class="muted">Promotion goes only to explicit opt-in users, never the full 4,000 list.
-     Use Resend Broadcasts or Amazon SES for sending, with DKIM, SPF and DMARC on a subdomain like mail.doivoai.com,
+     Separate stack: Listmonk + Postal on its own server/subdomain (news.doivoai.com), never mixed with verification mail. DKIM, SPF and DMARC on the promo subdomain,
      one-click unsubscribe, suppression list for bounces and complaints, and slow warm-up batches.</p>
      <div class="tblwrap" id="promoTable">—</div>
      <p class="muted">No bulk send button here on purpose. Export the opt-in CSV from Users when a campaign is approved.</p></div>
