@@ -202,6 +202,12 @@ async function handleAuth(req,env,u){
     const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||''),name=String(body?.name||'').slice(0,80);
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
       return json({error:'valid email + password (8+ chars) required'},400);
+    if(DISPOSABLE.has(email.split('@')[1]))
+      return json({error:'disposable email addresses are not allowed, use a real email or Google login'},400);
+    const rip=req.headers.get('cf-connecting-ip')||'unknown';
+    const rh=(hits.get('reg:'+rip)||[]).filter(t=>Date.now()-t<3600000);
+    if(rh.length>=5)return json({error:'too many signups from this network, try later'},429);
+    rh.push(Date.now());hits.set('reg:'+rip,rh);
     const genRaw=await kvGet(env,'settings:general');
     if(genRaw&&JSON.parse(genRaw).signupsEnabled===false)
       return json({error:'new signups are temporarily closed'},403);
