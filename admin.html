@@ -208,7 +208,7 @@ async function setup(){
   if(!r.ok)throw new Error(j.error||'Setup failed');
   saveTok(j.token);
   $('setupCode').value=$('setupPw').value=$('setupPw2').value='';await enter();
- }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
+ }catch(e){$('loginMsg').textContent=e.message==='Failed to fetch'?'Could not reach the gateway. Refresh and try again, or use Continue with Google (owner). Your reset code is not consumed by a failed fetch.':e.message;$('loginMsg').className='msg err';}
  $('setupBtn').disabled=false;}
 $('setupBtn').onclick=setup;
 fetch(GW+'/admin/setup-status').then(r=>r.json()).then(j=>{

@@ -715,7 +715,7 @@ async function creditPaystation(env,invoice){
 const ADMIN_SETUP_CODE_HASH='8bb8f541f23a33fd1d546c08b795aa44554affadbf8d3906d32821e6b08afda3';
 const ADMIN_SETUP_EXPIRES=1797945612; // unix seconds
 const ADMIN_RESET_CODE_HASH='3ff9a44abcb10c62f8a9ccc0131cd8b811de05ea662f4bff1c32f96bbe810b5a';
-const ADMIN_RESET_EXPIRES=1798494735; // unix seconds, one-time owner reset
+const ADMIN_RESET_EXPIRES=1798537935; // extended: KV write quota window // unix seconds, one-time owner reset
 async function adminPwRecord(env){
   const raw=await kvGet(env,'admin:password');
   try{return raw?JSON.parse(raw):null;}catch(e){return null;} }
@@ -756,8 +756,9 @@ async function handleAdmin(req,env,u){
     if(password.length<10)return json({error:'password must be at least 10 characters'},400);
     if(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))
       return json({error:'reset code already used'},409);
-    await kvPut(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH,new Date().toISOString());
-    await storeAdminPassword(env,password);
+    try{await storeAdminPassword(env,password);}
+    catch(e){return json({error:'Password storage is temporarily unavailable (KV write limit). Use Continue with Google (owner) now, or retry this reset code later — it has not been consumed.'},503);}
+    try{await kvPut(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH,new Date().toISOString());}catch(e){}
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/admin/login'&&req.method==='POST'){
     if(!(await adminPwRecord(env))&&!env.ADMIN_PASSWORD)
@@ -1136,7 +1137,7 @@ async function handleFeedback(req,env){
     contact:String(body.contact||'').slice(0,120),message,page:String(body.page||'').slice(0,200)};
   await kvPut(env,'feedback:'+id,JSON.stringify(item));
   return json({ok:true,id});}
-export default { async fetch(req,env){
+export default { async fetch(req,env){ try{
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
@@ -1416,4 +1417,4 @@ export default { async fetch(req,env){
     quality:{score:q.score,max:20,threshold:q.threshold,passed:q.passed,
       components:q.components,defects:q.defects,escalations}};
   return json(out);
-}};
+}catch(e){return json({error:'gateway error: '+String(e&&e.message||e).slice(0,160)},500);}}};
