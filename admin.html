@@ -59,23 +59,11 @@ tr:last-child td{border-bottom:0}
   <p class="muted">Users, providers, usage, ads and settings — owner only.
   The password is checked on the server; nothing here is public.</p>
   <div id="loginForm">
+  <label for="adminId">Admin ID</label>
+  <input id="adminId" autocomplete="username" placeholder="Admin ID">
   <label for="pw">Admin password</label>
   <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
   <button class="btn v" id="loginBtn" style="width:100%;justify-content:center;margin-top:18px">Log in</button>
-  <button class="btn" id="googleLogin" style="width:100%;justify-content:center;margin-top:10px">Continue with Google (owner)</button>
-  <p class="muted" style="text-align:center;margin:10px 0 0">Full admin access: hellomdayub@gmail.com</p>
-  </div>
-  <div id="setupForm" class="hidden">
-  <p class="muted" style="margin-top:14px" id="setupIntro"><b>First-time setup:</b> set your own admin
-  password. Enter the one-time setup code you were given, then choose a password
-  (at least 10 characters). This works once only.</p>
-  <label for="setupCode">One-time setup code</label>
-  <input id="setupCode" autocomplete="off" placeholder="doivo-setup-…">
-  <label for="setupPw">New admin password</label>
-  <input id="setupPw" type="password" autocomplete="new-password" placeholder="••••••••••">
-  <label for="setupPw2">Repeat password</label>
-  <input id="setupPw2" type="password" autocomplete="new-password" placeholder="••••••••••">
-  <button class="btn v" id="setupBtn" style="width:100%;justify-content:center;margin-top:18px">Set password &amp; log in</button>
   </div>
   <p class="msg" id="loginMsg"></p>
  </div>
@@ -172,7 +160,7 @@ tr:last-child td{border-bottom:0}
  </div>
 </div>
 <script>
-let GW='https://doivo-gateway.loomreply.workers.dev';let RESET=false;
+let GW='https://doivo-gateway.loomreply.workers.dev';
 fetch('ads.json').then(r=>r.json()).then(c=>{if(c.settings?.gatewayUrl)GW=c.settings.gatewayUrl.replace(/\/$/,'')}).catch(()=>{});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -194,36 +182,15 @@ function showLogin(msg){$('app').classList.add('hidden');$('loginCard').classLis
 async function login(){
  $('loginBtn').disabled=true;$('loginMsg').textContent='';
  try{const r=await fetch(GW+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({password:$('pw').value})});
+   body:JSON.stringify({id:$('adminId').value.trim(),password:$('pw').value})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.setupPending?'Admin setup pending — set your password below.':(j.error||'Login failed'));
   saveTok(j.token);$('pw').value='';await enter();
  }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
  $('loginBtn').disabled=false;}
-async function setup(){
- $('setupBtn').disabled=true;$('loginMsg').textContent='';
- try{
-  if($('setupPw').value.length<10)throw new Error('Password must be at least 10 characters.');
-  if($('setupPw').value!==$('setupPw2').value)throw new Error('Passwords do not match.');
-  const r=await fetch(GW+(RESET?'/admin/owner-reset':'/admin/owner-setup'),{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({code:$('setupCode').value.trim(),password:$('setupPw').value})});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||'Setup failed');
-  saveTok(j.token);
-  $('setupCode').value=$('setupPw').value=$('setupPw2').value='';await enter();
- }catch(e){$('loginMsg').textContent=e.message==='Failed to fetch'?'Could not reach the gateway. Refresh and try again, or use Continue with Google (owner). Your reset code is not consumed by a failed fetch.':e.message;$('loginMsg').className='msg err';}
- $('setupBtn').disabled=false;}
-$('setupBtn').onclick=setup;
-fetch(GW+'/admin/setup-status').then(r=>r.json()).then(j=>{
- if(j.setupRequired||j.resetRequired){$('setupForm').classList.remove('hidden');}
- if(j.resetRequired&&!j.setupRequired){RESET=true;
-  $('setupIntro').innerHTML='<b>Password reset:</b> enter the one-time reset code you were given, then choose a new password (at least 10 characters). This works once only.';
-  $('setupBtn').textContent='Reset password & log in';}
-}).catch(()=>{});
 $('loginBtn').onclick=login;
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 $('logout').onclick=()=>{clearTok();showLogin('Logged out.');};
-$('googleLogin').onclick=()=>{location.href=GW+'/auth/google?admin=1&return='+encodeURIComponent(location.origin+'/admin');};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',x.dataset.s!==b.dataset.t));});

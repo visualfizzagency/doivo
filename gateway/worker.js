@@ -211,6 +211,7 @@ async function handleAuth(req,env,u){
       return json({error:provider+' login setup pending (owner must add OAuth secrets)',setupPending:true},503);
     const redirectUri=u.origin+'/auth/'+provider+'/callback';
     if(!oauthMatch[2]){
+      if(u.searchParams.get('admin')==='1')return json({error:'Google admin login is disabled. Use admin ID and password.'},410);
       const ret=u.searchParams.get('return')||site+'chat.html';
       const state=await oauthStateSign(env,{provider,ret,admin:u.searchParams.get('admin')==='1'});
       const q=new URLSearchParams({client_id:cfg.id,redirect_uri:redirectUri,scope:cfg.scope,state,
@@ -251,9 +252,12 @@ async function handleAuth(req,env,u){
     const existing=await kvGet(env,'user:'+email);
     const user=existing?JSON.parse(existing):{email,name,verified:true,provider,createdAt:new Date().toISOString()};
     user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
-    try{await kvPut(env,'user:'+email,JSON.stringify(user));}catch(e){if(!existing)throw e;}
-    if(!existing)await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));
+    try{await kvPut(env,'user:'+email,JSON.stringify(user));}catch(e){/* KV quota: login still succeeds, record retried next login */}
+    if(!existing){try{await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));}catch(e){}}
     if(st.admin){
+      const aret0=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'admin.html';
+      return Response.redirect(aret0+'#admin_error='+encodeURIComponent('Google admin login is disabled. Use admin ID and password.'),302);}
+    if(false){
       const aret=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'admin.html';
       if(provider!=='google'||!isOwnerAdminEmail(env,email))
         return Response.redirect(aret+'#admin_error='+encodeURIComponent('This Google account does not have Doivo admin access.'),302);
@@ -714,8 +718,8 @@ async function creditPaystation(env,invoice){
 // further changes need an admin session (POST /admin/change-password).
 const ADMIN_SETUP_CODE_HASH='8bb8f541f23a33fd1d546c08b795aa44554affadbf8d3906d32821e6b08afda3';
 const ADMIN_SETUP_EXPIRES=1797945612; // unix seconds
-const ADMIN_RESET_CODE_HASH='3ff9a44abcb10c62f8a9ccc0131cd8b811de05ea662f4bff1c32f96bbe810b5a';
-const ADMIN_RESET_EXPIRES=1798537935; // extended: KV write quota window // unix seconds, one-time owner reset
+const ADMIN_RESET_CODE_HASH='c5a1f85d34b8b1201be7af2b71ba3c865b8c28dd7ac109c1e7add270e17af1a8';
+const ADMIN_RESET_EXPIRES=1798495336; // one-time owner reset, removed after use
 async function adminPwRecord(env){
   const raw=await kvGet(env,'admin:password');
   try{return raw?JSON.parse(raw):null;}catch(e){return null;} }
@@ -725,10 +729,10 @@ async function verifyAdminPassword(env,given){
   if(rec?.salt&&rec?.hash)return (await pbkdf2(given,rec.salt))===rec.hash;
   if(env.ADMIN_PASSWORD)return (await sha256hex(given))===(await sha256hex(env.ADMIN_PASSWORD));
   return false; }
-async function storeAdminPassword(env,password){
-  const salt=randHex(16);
+async function storeAdminPassword(env,password,id){
+  const salt=randHex(16);const prev=await adminPwRecord(env);
   await kvPut(env,'admin:password',JSON.stringify(
-    {salt,hash:await pbkdf2(password,salt),algo:'pbkdf2-sha256-100k',
+    {id:id||prev?.id||'admin',salt,hash:await pbkdf2(password,salt),algo:'pbkdf2-sha256-100k',
      updatedAt:new Date().toISOString()})); }
 async function handleAdmin(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
@@ -736,7 +740,7 @@ async function handleAdmin(req,env,u){
     const rec=await adminPwRecord(env);
     return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
       setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES,
-      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH)),googleAdmin:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET)}); }
+      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH)),googleAdmin:false}); }
   if(u.pathname==='/admin/owner-setup'&&req.method==='POST'){
     if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
     if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
@@ -750,21 +754,23 @@ async function handleAdmin(req,env,u){
   if(u.pathname==='/admin/owner-reset'&&req.method==='POST'){
     if(Math.floor(Date.now()/1000)>=ADMIN_RESET_EXPIRES)
       return json({error:'reset code expired — ask for a new one'},410);
-    const code=String(body?.code||'').trim(),password=String(body?.password||'');
+    const code=String(body?.code||'').trim(),password=String(body?.password||''),adminId=String(body?.id||'').trim();
     if((await sha256hex(code))!==ADMIN_RESET_CODE_HASH)
       return json({error:'invalid reset code'},401);
+    if(!/^[A-Za-z0-9._-]{3,64}$/.test(adminId))return json({error:'valid admin ID required'},400);
     if(password.length<10)return json({error:'password must be at least 10 characters'},400);
     if(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))
       return json({error:'reset code already used'},409);
-    try{await storeAdminPassword(env,password);}
-    catch(e){return json({error:'Password storage is temporarily unavailable (KV write limit). Use Continue with Google (owner) now, or retry this reset code later — it has not been consumed.'},503);}
+    try{await storeAdminPassword(env,password,adminId);}
+    catch(e){return json({error:'Password storage is temporarily unavailable (KV write limit). Retry this reset code later — it has not been consumed.'},503);}
     try{await kvPut(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH,new Date().toISOString());}catch(e){}
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/admin/login'&&req.method==='POST'){
     if(!(await adminPwRecord(env))&&!env.ADMIN_PASSWORD)
       return json({error:'admin setup pending — set your password on this page',setupPending:true},503);
-    if(!(await verifyAdminPassword(env,String(body?.password||''))))
-      return json({error:'invalid admin password'},401);
+    const rec=await adminPwRecord(env);
+    if(String(body?.id||'').trim()!==(rec?.id||'admin')||!(await verifyAdminPassword(env,String(body?.password||''))))
+      return json({error:'invalid admin ID or password'},401);
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/payments/status'&&req.method==='GET'){
     const creds=await paystationCreds(env);
@@ -1165,11 +1171,11 @@ export default { async fetch(req,env){ try{
   const u=new URL(req.url);
   if(u.pathname.startsWith("/admin/")||u.pathname.startsWith("/payments/")){
     const out=await handleAdmin(req,env,u); if(out) return out; }
-  if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return handleAuth(req,env,u);
-  if(u.pathname==="/fetch"&&req.method==="GET") return handleFetch(req,env,u);
-  if(u.pathname==="/search"&&req.method==="GET") return handleSearch(req,env,u);
-  if(u.pathname==="/mcp"&&req.method==="POST") return handleMcp(req,env);
-  if(u.pathname==="/feedback"&&req.method==="POST") return handleFeedback(req,env);
+  if(u.pathname.startsWith("/auth/")||u.pathname.startsWith("/me/")) return await handleAuth(req,env,u);
+  if(u.pathname==="/fetch"&&req.method==="GET") return await handleFetch(req,env,u);
+  if(u.pathname==="/search"&&req.method==="GET") return await handleSearch(req,env,u);
+  if(u.pathname==="/mcp"&&req.method==="POST") return await handleMcp(req,env);
+  if(u.pathname==="/feedback"&&req.method==="POST") return await handleFeedback(req,env);
   if(u.pathname==="/ads/topup/invoice"||u.pathname==="/ads/topup/webhook"){
     const out=await handleAutoTopup(req,env,u); if(out) return out; }
   if(u.pathname.startsWith("/admin/ads/")||u.pathname==="/ads/topup-request"||u.pathname==="/ads/wallet"||u.pathname==="/ads/active"){
