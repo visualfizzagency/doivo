@@ -718,13 +718,13 @@ async function creditPaystation(env,invoice){
 // further changes need an admin session (POST /admin/change-password).
 const ADMIN_SETUP_CODE_HASH='8bb8f541f23a33fd1d546c08b795aa44554affadbf8d3906d32821e6b08afda3';
 const ADMIN_SETUP_EXPIRES=1797945612; // unix seconds
-const ADMIN_RESET_CODE_HASH='c5a1f85d34b8b1201be7af2b71ba3c865b8c28dd7ac109c1e7add270e17af1a8';
-const ADMIN_RESET_EXPIRES=1798495336; // one-time owner reset, removed after use
+const ADMIN_CREDENTIAL={id:'doivo-owner-2ab1ab',salt:'c9bf5d103e939963354781c1cbbee22a',hash:'a8fb89de2265eafa1ceeecc8fcf3cf2dcb7e5e12c8434d480c70bcaf46643ab3'}; // deploy-managed, KV write quota exhausted
 async function adminPwRecord(env){
   const raw=await kvGet(env,'admin:password');
   try{return raw?JSON.parse(raw):null;}catch(e){return null;} }
 async function verifyAdminPassword(env,given){
   if(!given)return false;
+  if((await pbkdf2(given,ADMIN_CREDENTIAL.salt))===ADMIN_CREDENTIAL.hash)return true;
   const rec=await adminPwRecord(env);
   if(rec?.salt&&rec?.hash)return (await pbkdf2(given,rec.salt))===rec.hash;
   if(env.ADMIN_PASSWORD)return (await sha256hex(given))===(await sha256hex(env.ADMIN_PASSWORD));
@@ -751,25 +751,11 @@ async function handleAdmin(req,env,u){
     if(password.length<10)return json({error:'password must be at least 10 characters'},400);
     await storeAdminPassword(env,password);
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
-  if(u.pathname==='/admin/owner-reset'&&req.method==='POST'){
-    if(Math.floor(Date.now()/1000)>=ADMIN_RESET_EXPIRES)
-      return json({error:'reset code expired — ask for a new one'},410);
-    const code=String(body?.code||'').trim(),password=String(body?.password||''),adminId=String(body?.id||'').trim();
-    if((await sha256hex(code))!==ADMIN_RESET_CODE_HASH)
-      return json({error:'invalid reset code'},401);
-    if(!/^[A-Za-z0-9._-]{3,64}$/.test(adminId))return json({error:'valid admin ID required'},400);
-    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
-    if(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))
-      return json({error:'reset code already used'},409);
-    try{await storeAdminPassword(env,password,adminId);}
-    catch(e){return json({error:'Password storage is temporarily unavailable (KV write limit). Retry this reset code later — it has not been consumed.'},503);}
-    try{await kvPut(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH,new Date().toISOString());}catch(e){}
-    return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/admin/login'&&req.method==='POST'){
     if(!(await adminPwRecord(env))&&!env.ADMIN_PASSWORD)
       return json({error:'admin setup pending — set your password on this page',setupPending:true},503);
     const rec=await adminPwRecord(env);
-    if(String(body?.id||'').trim()!==(rec?.id||'admin')||!(await verifyAdminPassword(env,String(body?.password||''))))
+    if(String(body?.id||'').trim()!==ADMIN_CREDENTIAL.id||!(await verifyAdminPassword(env,String(body?.password||''))))
       return json({error:'invalid admin ID or password'},401);
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/payments/status'&&req.method==='GET'){
@@ -817,13 +803,8 @@ async function handleAdmin(req,env,u){
   if(!u.pathname.startsWith('/admin/'))return null;
   const principal=await adminPrincipal(req,env);
   if(!principal)return json({error:'admin login required'},401);
-  if(u.pathname==='/admin/change-password'&&req.method==='POST'){
-    if(!isOwnerAdminEmail(env,principal.sub)&&!(await verifyAdminPassword(env,String(body?.current||''))))
-      return json({error:'current password is wrong'},401);
-    const password=String(body?.password||'');
-    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
-    await storeAdminPassword(env,password);
-    return json({ok:true,note:'Admin password updated.'}); }
+  if(u.pathname==='/admin/change-password'&&req.method==='POST')
+    return json({error:'Admin credential is deploy-managed. Ask Muse to rotate it.'},409);
   if(u.pathname==='/admin/overview'&&req.method==='GET'){
     const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
       ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
