@@ -883,23 +883,45 @@ async function handleAdmin(req,env,u){
     for(const k of keys.slice(-200)){const raw=await kvGet(env,k);if(raw)items.push(JSON.parse(raw));}
     items.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     return json({ok:true,total:keys.length,items:items.slice(0,100)});}
-  if(u.pathname==='/admin/users'&&req.method==='GET'){
+  if((u.pathname==='/admin/users'||u.pathname==='/admin/users/export')&&req.method==='GET'){
     const q=(u.searchParams.get('q')||'').toLowerCase();
     const userKeys=await kvList(env,'user:');const users=[];
     for(const raw of await kvGetMany(env,userKeys)){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
-      if(q&&!(usr.email.includes(q)||(usr.name||'').toLowerCase().includes(q)))continue;
-      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,
-        disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null});}
+      const rec={email:usr.email,name:usr.name||'',verified:!!usr.verified,
+        disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null,
+        marketingOptIn:usr.marketingOptIn===true,marketingOptOut:usr.marketingOptOut===true,
+        consentStatus:usr.marketingOptOut?'opted_out':usr.marketingOptIn?'opted_in':'unknown',
+        consentUpdatedAt:usr.consentUpdatedAt||null};
+      if(q&&!(rec.email.includes(q)||rec.name.toLowerCase().includes(q)))continue;
+      users.push(rec);}
     users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-    return json({ok:true,total:userKeys.length,users:users.slice(0,500)});}
+    if(u.pathname.endsWith('/export')){
+      const onlyOptIn=u.searchParams.get('optIn')==='1';
+      const rows=users.filter(x=>!x.disabled&&!x.marketingOptOut&&(!onlyOptIn||x.marketingOptIn));
+      if(u.searchParams.get('format')==='json')
+        return json({ok:true,total:userKeys.length,matched:users.length,exported:rows.length,users:rows,
+          note:'Unknown consent is not opt-in. For promotion, use optIn=1 or obtain consent; always honour opt-out.'});
+      const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+      const csv=['email,name,verified,provider,createdAt,consentStatus,marketingOptIn,marketingOptOut,consentUpdatedAt',
+        ...rows.map(x=>[x.email,x.name,x.verified,x.provider,x.createdAt,x.consentStatus,x.marketingOptIn,x.marketingOptOut,x.consentUpdatedAt].map(cell).join(','))].join('\n');
+      return new Response(csv,{headers:{...CORS,'Content-Type':'text/csv; charset=utf-8',
+        'Content-Disposition':'attachment; filename="doivo-users.csv"'}});}
+    const limit=Math.min(1000,Math.max(1,+u.searchParams.get('limit')||500));
+    const offset=Math.max(0,+u.searchParams.get('offset')||0);
+    return json({ok:true,total:userKeys.length,matched:users.length,limit,offset,users:users.slice(offset,offset+limit)});}
   if(u.pathname==='/admin/users/update'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);
     const usr=JSON.parse(raw);
     if(typeof body.disabled==='boolean')usr.disabled=body.disabled;
     if(body.verified===true){usr.verified=true;delete usr.verifyHash;delete usr.codeHash;delete usr.verifyExp;}
+    if(typeof body.marketingOptIn==='boolean'){usr.marketingOptIn=body.marketingOptIn;
+      if(body.marketingOptIn)usr.marketingOptOut=false;usr.consentUpdatedAt=new Date().toISOString();}
+    if(typeof body.marketingOptOut==='boolean'){usr.marketingOptOut=body.marketingOptOut;
+      if(body.marketingOptOut)usr.marketingOptIn=false;usr.consentUpdatedAt=new Date().toISOString();}
     await kvPut(env,'user:'+email,JSON.stringify(usr));
-    return json({ok:true,email,disabled:!!usr.disabled,verified:!!usr.verified});}
+    return json({ok:true,email,disabled:!!usr.disabled,verified:!!usr.verified,
+      marketingOptIn:!!usr.marketingOptIn,marketingOptOut:!!usr.marketingOptOut});}
   if(u.pathname==='/admin/settings/general'&&req.method==='GET'){
     const raw=await kvGet(env,'settings:general');
     return json({ok:true,settings:raw?JSON.parse(raw):{adsEnabled:true,announcement:''},
