@@ -98,6 +98,9 @@ const cleanEnabledSkills=v=>Array.isArray(v)?[...new Set(v.filter(s=>OPTIONAL_SK
 async function kvGet(env,k){ return env.AUTH_KV?await env.AUTH_KV.get(k):(authMem.get(k)??null); }
 async function kvPut(env,k,v){ if(env.AUTH_KV)await env.AUTH_KV.put(k,v); else authMem.set(k,v); }
 async function kvDel(env,k){ if(env.AUTH_KV)await env.AUTH_KV.delete(k); else authMem.delete(k); }
+const OWNER_ADMIN_EMAILS=new Set(['hellomdayub@gmail.com']);
+const adminEmails=env=>new Set([...OWNER_ADMIN_EMAILS,...String(env.ADMIN_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)]);
+const isOwnerAdminEmail=(env,email)=>adminEmails(env).has(String(email||'').trim().toLowerCase());
 const enc=new TextEncoder(), b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function sha256hex(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));
@@ -202,7 +205,7 @@ async function handleAuth(req,env,u){
     if(!oauthMatch[2]){
       const state=randHex(16);
       const ret=u.searchParams.get('return')||site+'chat.html';
-      await kvPut(env,'oauth:'+state,JSON.stringify({provider,ret,exp:Date.now()+600000}));
+      await kvPut(env,'oauth:'+state,JSON.stringify({provider,ret,admin:u.searchParams.get('admin')==='1',exp:Date.now()+600000}));
       const q=new URLSearchParams({client_id:cfg.id,redirect_uri:redirectUri,scope:cfg.scope,state,
         ...(provider==='google'?{response_type:'code',access_type:'online',prompt:'select_account'}:{})});
       return Response.redirect(cfg.auth+'?'+q,302);}
@@ -243,6 +246,12 @@ async function handleAuth(req,env,u){
     user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
     await kvPut(env,'user:'+email,JSON.stringify(user));
     if(!existing)await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));
+    if(st.admin){
+      const aret=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'admin.html';
+      if(provider!=='google'||!isOwnerAdminEmail(env,email))
+        return Response.redirect(aret+'#admin_error='+encodeURIComponent('This Google account does not have Doivo admin access.'),302);
+      const adminJwt=await jwtSign(env,{sub:email,name:user.name||'',role:'admin',auth:'google'});
+      return Response.redirect(aret+'#admin_token='+adminJwt+'&email='+encodeURIComponent(email),302);}
     const jwt=await jwtSign(env,{sub:email,name:user.name||''});
     const ret=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'chat.html';
     return Response.redirect(ret+'#token='+encodeURIComponent(jwt)+'&email='+encodeURIComponent(email)+
@@ -628,10 +637,14 @@ async function kvList(env,prefix){ if(env.AUTH_KV&&env.AUTH_KV.list){
     const out=[];let cursor;do{const r=await env.AUTH_KV.list({prefix,cursor,limit:1000});
       out.push(...r.keys.map(k=>k.name));cursor=r.list_complete?null:r.cursor;}while(cursor);return out;}
   return [...authMem.keys()].filter(k=>k.startsWith(prefix)); }
-async function isAdminReq(req,env){
-  if(env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN)return true;
+async function adminPrincipal(req,env){
+  if(env.ADMIN_TOKEN&&req.headers.get('X-Admin-Token')===env.ADMIN_TOKEN)return {sub:'admin-token',role:'admin'};
   const p=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
-  return !!(p&&p.role==='admin'); }
+  if(p&&(p.role==='admin'||isOwnerAdminEmail(env,p.sub)))return {...p,role:'admin'};
+  return null;}
+async function isAdminReq(req,env){return !!(await adminPrincipal(req,env));}
+async function kvGetMany(env,keys){const out=[];for(let i=0;i<keys.length;i+=100){
+  out.push(...await Promise.all(keys.slice(i,i+100).map(k=>kvGet(env,k))));}return out;}
 const mask=v=>v?('••••'+String(v).slice(-4)):null;
 async function settingsKey(env){ if(!env.SETTINGS_ENCRYPTION_KEY)return null;
   try{const raw=Uint8Array.from(atob(env.SETTINGS_ENCRYPTION_KEY),c=>c.charCodeAt(0));
@@ -716,7 +729,7 @@ async function handleAdmin(req,env,u){
     const rec=await adminPwRecord(env);
     return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
       setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES,
-      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))}); }
+      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH)),googleAdmin:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET)}); }
   if(u.pathname==='/admin/owner-setup'&&req.method==='POST'){
     if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
     if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
@@ -788,9 +801,10 @@ async function handleAdmin(req,env,u){
     return json(out,out.code||200); }
   // Everything below needs admin.
   if(!u.pathname.startsWith('/admin/'))return null;
-  if(!(await isAdminReq(req,env)))return json({error:'admin login required'},401);
+  const principal=await adminPrincipal(req,env);
+  if(!principal)return json({error:'admin login required'},401);
   if(u.pathname==='/admin/change-password'&&req.method==='POST'){
-    if(!(await verifyAdminPassword(env,String(body?.current||''))))
+    if(!isOwnerAdminEmail(env,principal.sub)&&!(await verifyAdminPassword(env,String(body?.current||''))))
       return json({error:'current password is wrong'},401);
     const password=String(body?.password||'');
     if(password.length<10)return json({error:'password must be at least 10 characters'},400);
@@ -800,9 +814,10 @@ async function handleAdmin(req,env,u){
     const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
       ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
     let verified=0;const users=[];
-    for(const k of userKeys.slice(-200)){const raw=await kvGet(env,k);if(!raw)continue;
-      const usr=JSON.parse(raw);if(usr.verified)verified++;
-      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,createdAt:usr.createdAt});}
+    for(const raw of await kvGetMany(env,userKeys)){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
+      if(usr.verified)verified++;
+      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt});}
+    users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     let balance=0,revenue=0,spend=0;const advertisers=[];
     for(const k of walletKeys){const raw=await kvGet(env,k);if(!raw)continue;const w=JSON.parse(raw);
       balance+=w.balanceUsd||0;
@@ -820,7 +835,7 @@ async function handleAdmin(req,env,u){
       try{const q=JSON.parse(raw);chatSamples+=q.n||q.count||0;
         chatScore+=(q.avgScore||0)*(q.n||q.count||0);}catch(e){}}
     const creds=await paystationCreds(env);
-    return json({ok:true,users:{total:userKeys.length,verified,recent:users.reverse().slice(0,50)},
+    return json({ok:true,users:{total:userKeys.length,verified,recent:users.slice(0,50)},
       chat:{samples:chatSamples,avgQuality:chatSamples?+(chatScore/chatSamples).toFixed(2):null,
         note:'aggregate quality counters only, no prompt/answer text stored'},
       advertisers,campaigns,pendingTopups,
@@ -863,7 +878,7 @@ async function handleAdmin(req,env,u){
   if(u.pathname==='/admin/users'&&req.method==='GET'){
     const q=(u.searchParams.get('q')||'').toLowerCase();
     const userKeys=await kvList(env,'user:');const users=[];
-    for(const k of userKeys){const raw=await kvGet(env,k);if(!raw)continue;const usr=JSON.parse(raw);
+    for(const raw of await kvGetMany(env,userKeys)){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
       if(q&&!(usr.email.includes(q)||(usr.name||'').toLowerCase().includes(q)))continue;
       users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,
         disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null});}
