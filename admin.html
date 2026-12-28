@@ -3,106 +3,145 @@
 <title>Admin | Doivo</title><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
 <style>
-:root{--paper:#F7F5F0;--ink:#111827;--violet:#6D28D9;--mut:#6b7280;--line:#e7e2d6;--card:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--violet);text-decoration:none}.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-nav{border-bottom:1px solid var(--line);background:rgba(247,245,240,.92);position:sticky;top:0;z-index:5}
-.nav{display:flex;align-items:center;gap:14px;height:62px}.nav img{height:30px}
-.tag{background:var(--ink);color:#fff;font-size:11px;font-weight:700;letter-spacing:.12em;padding:4px 9px;border-radius:999px}
-.nav .sp{flex:1}.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
- color:var(--ink);padding:8px 16px;border-radius:999px;font-weight:600;cursor:pointer;font-size:14px}
-.btn.v{background:var(--violet);border-color:var(--violet);color:#fff}.btn:hover{filter:brightness(.97)}
-.btn.sm{padding:4px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
-h1{font-size:34px;margin:28px 0 4px}h1 em{font-family:Georgia,serif;font-weight:400}
-.sub{color:var(--mut);margin:0 0 22px}.hidden{display:none!important}
-#loginCard{max-width:420px;margin:70px auto;background:var(--card);border:1px solid var(--line);
- border-radius:18px;padding:30px;box-shadow:0 18px 50px rgba(17,24,39,.08)}
-#loginCard h2{margin:0 0 6px}.muted{color:var(--mut);font-size:13.5px}
+:root{--bg:#f4f2ec;--ink:#14101f;--violet:#6D28D9;--violet2:#8b5cf6;--mut:#6f6a7d;--line:#e6e1d5;--card:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--side:#171126;--side2:#221845}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--violet);text-decoration:none}.hidden{display:none!important}.muted{color:var(--mut);font-size:13.5px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;border-radius:999px;font-weight:600;cursor:pointer;font-size:14px;font-family:inherit}
+.btn.v{background:var(--violet);border-color:var(--violet);color:#fff}.btn.danger{color:var(--bad);border-color:#fecaca}
+.btn:hover{filter:brightness(.97)}.btn.sm{padding:4px 11px;font-size:12.5px}.btn:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit}
+input:focus,select:focus{outline:2px solid var(--violet);outline-offset:1px}
 label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
-input,select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit}
-input:focus{outline:2px solid var(--violet);outline-offset:1px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
-.tabs button{border:1px solid var(--line);background:transparent;padding:8px 16px;border-radius:999px;
- font-weight:600;cursor:pointer;font:inherit;font-size:14px;color:var(--mut)}
-.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.kpi span{color:var(--mut);font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.kpi b{display:block;font-size:29px;margin-top:4px}.kpi small{color:var(--mut)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
-.panel h3{margin:0 0 12px;font-size:17px}
+#loginWrap{min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 20% 0%,#ede9fe,transparent),radial-gradient(800px 500px at 90% 100%,#fde68a55,transparent),var(--bg);padding:20px}
+#loginCard{width:min(430px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px;box-shadow:0 24px 60px rgba(23,17,38,.14)}
+#loginCard img{height:34px}#loginCard h2{margin:16px 0 6px;font-size:26px}
+#shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+aside{background:linear-gradient(180deg,var(--side),var(--side2));color:#e9e4ff;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+aside img{height:30px;margin:2px 8px 4px}.sideTag{font-size:10.5px;letter-spacing:.18em;color:#b7a8e8;margin:0 8px 18px;font-weight:700}
+aside button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#cfc6f2;padding:11px 12px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+aside button:hover{background:#ffffff14;color:#fff}aside button.on{background:var(--violet);color:#fff}
+aside .sp{flex:1}.sideFoot{font-size:12px;color:#9d8fd0;padding:10px 8px;border-top:1px solid #ffffff1f}
+main{padding:26px 30px 60px;max-width:1280px;width:100%;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.topbar h1{font-size:30px;margin:0}.topbar .sp{flex:1}
+.liveDot{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;box-shadow:0 0 0 4px #22c55e22}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 20px rgba(23,17,38,.04)}
+.kpi span{color:var(--mut);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.kpi b{display:block;font-size:30px;margin-top:4px;line-height:1.1}.kpi small{color:var(--mut)}
+.kpi.hero{background:linear-gradient(135deg,var(--violet),#4c1d95);color:#fff;border:0}.kpi.hero span,.kpi.hero small{color:#ddd6fe}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 6px 20px rgba(23,17,38,.04)}
+.panel h3{margin:0 0 6px;font-size:17px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em;
- padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:9px 10px;border-bottom:1px solid #f0ece1;vertical-align:top}
-tr:last-child td{border-bottom:0}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+th{text-align:left;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #f0ece1;vertical-align:middle}tr:last-child td{border-bottom:0}
+.tblwrap{overflow-x:auto}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .pill.ok{background:#dcfce7;color:var(--ok)}.pill.warn{background:#fef3c7;color:var(--warn)}
-.pill.bad{background:#fee2e2;color:var(--bad)}.pill.grey{background:#eef0f3;color:var(--mut)}
-.bar{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:10px}
-.bar div{flex:1;background:var(--violet);border-radius:5px 5px 0 0;min-height:3px;opacity:.88}
+.pill.bad{background:#fee2e2;color:var(--bad)}.pill.grey{background:#eef0f3;color:var(--mut)}.pill.vio{background:#ede9fe;color:var(--violet)}
+.bar{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:12px}
+.bar div{flex:1;background:linear-gradient(180deg,var(--violet2),var(--violet));border-radius:5px 5px 0 0;min-height:3px}
 .barlbl{display:flex;gap:5px}.barlbl span{flex:1;text-align:center;font-size:10.5px;color:var(--mut)}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:180px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:170px}.row>.fix{flex:0;min-width:0}
 .msg{margin-top:12px;font-size:14px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
-.switch{display:flex;align-items:center;gap:10px;font-weight:600;margin:14px 0}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600;margin:14px 0;cursor:pointer}
 .switch input{width:auto;transform:scale(1.25);accent-color:var(--violet)}
-@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}table{font-size:13px}
- .tblwrap{overflow-x:auto}h1{font-size:27px}}
+.progress{height:10px;background:#ede9fe;border-radius:999px;overflow:hidden;margin:10px 0}
+.progress div{height:100%;background:var(--violet);border-radius:999px;transition:width .3s}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:13px 18px;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;max-width:360px;z-index:50}
+#toast.show{opacity:1}
+.avatar{width:34px;height:34px;border-radius:50%;background:#ede9fe;color:var(--violet);display:inline-grid;place-items:center;font-weight:800;font-size:13px;margin-right:9px;vertical-align:middle}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}
+@media(max-width:920px){#shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+ aside button{width:auto}.sideFoot{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}main{padding:18px 14px 50px}}
 </style></head><body>
-<nav><div class="wrap nav"><a href="/"><img src="assets/doivo-logo.svg" alt="Doivo AI"></a>
-<span class="tag">ADMIN</span><span class="sp"></span>
-<a href="/chat">Chat</a><a href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">Ads admin</a>
-<button class="btn sm hidden" id="logout">Log out</button></div></nav>
-<div class="wrap">
+
+<div id="loginWrap">
  <div id="loginCard">
-  <h2>Owner <em style="font-family:Georgia,serif;font-weight:400">login</em></h2>
-  <p class="muted">Users, providers, usage, ads and settings — owner only.
-  The password is checked on the server; nothing here is public.</p>
-  <div id="loginForm">
+  <img src="assets/doivo-logo.svg" alt="Doivo AI">
+  <h2>Owner login</h2>
+  <p class="muted">Users, providers, usage, ads, email and settings. Owner only, checked on the server.</p>
   <label for="adminId">Admin ID</label>
   <input id="adminId" autocomplete="username" placeholder="Admin ID">
   <label for="pw">Admin password</label>
   <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
-  <button class="btn v" id="loginBtn" style="width:100%;justify-content:center;margin-top:18px">Log in</button>
-  </div>
+  <button class="btn v" id="loginBtn" style="width:100%;justify-content:center;margin-top:20px;padding:13px">Log in</button>
   <p class="msg" id="loginMsg"></p>
  </div>
+</div>
 
- <div id="app" class="hidden">
-  <h1>Doivo <em>admin</em></h1>
-  <p class="sub">Live from the gateway. Key values are never shown — status and pool size only.</p>
-  <div class="tabs" id="tabs">
-   <button data-t="overview" class="on">Overview</button><button data-t="users">Users</button>
-   <button data-t="providers">Providers</button><button data-t="usage">Usage</button>
-   <button data-t="feedback">Feedback</button><button data-t="ads">Ads</button><button data-t="settings">Settings</button>
+<div id="shell" class="hidden">
+ <aside>
+  <img src="assets/doivo-logo-white.svg" alt="Doivo AI">
+  <p class="sideTag">ADMIN PANEL</p>
+  <div id="tabs">
+   <button data-t="overview" class="on">Overview</button>
+   <button data-t="users">Users</button>
+   <button data-t="providers">Providers</button>
+   <button data-t="usage">Usage</button>
+   <button data-t="feedback">Feedback</button>
+   <button data-t="ads">Ads &amp; money</button>
+   <button data-t="email">Email</button>
+   <button data-t="settings">Settings</button>
+  </div>
+  <div class="sp"></div>
+  <div class="sideFoot"><span class="liveDot"></span> Gateway live<br><span id="sideUsers">—</span></div>
+  <button id="logout">Log out</button>
+ </aside>
+ <main>
+  <div class="topbar"><h1 id="pageTitle">Overview</h1><span class="sp"></span>
+   <a class="btn sm" href="/chat">Chat</a>
+   <a class="btn sm" href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">Ads admin</a>
+   <button class="btn sm v" id="refreshBtn">Refresh</button></div>
+  <div id="indexBanner" class="panel hidden" style="border-color:#fde68a;background:#fffbeb">
+   <h3>Building user index</h3>
+   <p class="muted" id="indexNote">Reading every user record once so the full list, search and counts are exact.</p>
+   <div class="progress"><div id="indexBar" style="width:0%"></div></div>
+   <p class="muted" id="indexCount"></p>
   </div>
 
   <section data-s="overview">
    <div class="kpis">
-    <div class="kpi"><span>Users</span><b id="kUsers">—</b><small id="kUsersSub"></small></div>
+    <div class="kpi hero"><span>Total users</span><b id="kUsers">—</b><small id="kUsersSub"></small></div>
+    <div class="kpi"><span>Verified</span><b id="kVerified">—</b><small id="kVerifiedSub"></small></div>
+    <div class="kpi"><span>Joined 7 days</span><b id="kJoined">—</b><small id="kJoinedSub"></small></div>
     <div class="kpi"><span>Providers live</span><b id="kProv">—</b><small id="kProvSub"></small></div>
     <div class="kpi"><span>Requests today</span><b id="kReq">—</b><small id="kReqSub"></small></div>
     <div class="kpi"><span>Ad revenue</span><b id="kRev">—</b><small id="kRevSub"></small></div>
+    <div class="kpi"><span>Email opt-in</span><b id="kOptIn">—</b><small id="kOptInSub"></small></div>
+    <div class="kpi"><span>Email system</span><b id="kEmail" style="font-size:21px;padding-top:6px">—</b><small id="kEmailSub"></small></div>
+   </div>
+   <div class="grid2">
+    <div class="panel"><h3>Signups, last 14 days</h3><div class="bar" id="signupBar"></div><div class="barlbl" id="signupLbl"></div>
+     <p class="muted" id="signupNote"></p></div>
+    <div class="panel"><h3>Users by signup method</h3><div class="tblwrap" id="byProvider">—</div>
+     <p class="muted">Disposable addresses are flagged in Users. They are excluded from promotion export.</p></div>
    </div>
    <div class="panel"><h3>Recent users</h3><div class="tblwrap" id="recentUsers">—</div></div>
   </section>
 
   <section data-s="users" class="hidden">
-   <div class="panel"><h3>Users <span class="muted" id="userCount"></span></h3>
-    <div class="row"><div><label for="userQ">Search name or email</label>
-    <input id="userQ" placeholder="search…"></div>
-    <div style="flex:0"><button class="btn" id="userSearch">Search</button></div>
-    <div style="flex:0"><button class="btn" id="exportOptIn">Export opt-in CSV</button></div>
-    <div style="flex:0"><button class="btn" id="exportAll">Export all CSV</button></div></div>
-    <p class="muted">Promotion export excludes disabled and opted-out users. Unknown consent is not opt-in; the opt-in export is the safe promotion list.</p>
-    <div class="tblwrap" id="userTable" style="margin-top:14px">—</div>
+   <div class="panel"><h3>All users <span class="muted" id="userCount"></span></h3>
+    <div class="row">
+     <div><label for="userQ">Search name or email</label><input id="userQ" placeholder="search…"></div>
+     <div style="max-width:210px"><label for="userFilter">Filter</label>
+      <select id="userFilter"><option value="all">All users</option><option value="verified">Verified</option>
+      <option value="unverified">Unverified</option><option value="optin">Email opt-in</option>
+      <option value="disposable">Disposable email</option><option value="disabled">Disabled</option></select></div>
+     <div class="fix"><button class="btn v" id="userSearch">Search</button></div>
+     <div class="fix"><button class="btn" id="exportOptIn">Export opt-in CSV</button></div>
+     <div class="fix"><button class="btn" id="exportAll">Export all CSV</button></div>
+    </div>
+    <p class="muted">Full list from the user index, 50 per page. Promotion export excludes disabled, opted-out and disposable addresses. Unknown consent is not opt-in.</p>
+    <div class="tblwrap" id="userTable" style="margin-top:14px">Loading…</div>
+    <div class="pager"><button class="btn sm" id="prevPage">Previous</button>
+     <span class="muted" id="pageInfo"></span><button class="btn sm" id="nextPage">Next</button></div>
     <p class="msg" id="userMsg"></p></div>
   </section>
 
   <section data-s="providers" class="hidden">
    <div class="panel"><h3>Provider pool</h3>
-    <p class="muted">Tried in order; no-key lanes are the public fallback.
-    Add keys as gateway secrets — they never appear here.</p>
+    <p class="muted">Tried in order. Key values never appear here, only pool size and status. Add keys as gateway secrets.</p>
     <div class="tblwrap" id="provTable">—</div></div>
   </section>
 
@@ -113,161 +152,261 @@ tr:last-child td{border-bottom:0}
     <div class="kpi"><span>Tokens out · 14d</span><b id="uOut">—</b><small>reported by providers</small></div>
     <div class="kpi"><span>Quality avg</span><b id="uQ">—</b><small id="uQSub"></small></div>
    </div>
-   <div class="panel"><h3>Requests per day</h3><div class="bar" id="uBar"></div>
-    <div class="barlbl" id="uBarLbl"></div><p class="muted" id="uNote"></p></div>
+   <div class="panel"><h3>Requests per day</h3><div class="bar" id="uBar"></div><div class="barlbl" id="uBarLbl"></div><p class="muted" id="uNote"></p></div>
    <div class="panel"><h3>By provider · today</h3><div class="tblwrap" id="uProv">—</div></div>
   </section>
 
-  <section data-s="feedback" class="hidden"><div class="panel"><h3>Tester feedback <span class="muted" id="fbCount"></span></h3><div id="fbList">—</div></div></section>
+  <section data-s="feedback" class="hidden">
+   <div class="panel"><h3>Tester feedback <span class="muted" id="fbCount"></span></h3><div id="fbList">—</div></div>
+  </section>
+
   <section data-s="ads" class="hidden">
-   <div class="panel"><h3>Pending top-ups</h3><div class="tblwrap" id="topupTable">—</div>
-    <p class="msg" id="adsMsg"></p></div>
-   <div class="panel"><h3>Advertisers</h3><div class="tblwrap" id="advTable">—</div></div>
-   <div class="panel"><h3>Campaigns</h3><div class="tblwrap" id="campTable">—</div>
-    <p class="muted">Full campaign tools live in the
-    <a href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">ads admin</a>.</p></div>
+   <div class="kpis">
+    <div class="kpi"><span>Revenue</span><b id="aRev">—</b><small>approved top-ups</small></div>
+    <div class="kpi"><span>Ad spend</span><b id="aSpend">—</b><small>click deductions</small></div>
+    <div class="kpi"><span>Advertiser balance</span><b id="aBal">—</b><small>outstanding credit</small></div>
+    <div class="kpi"><span>Pending top-ups</span><b id="aPend">—</b><small>need approval</small></div>
+   </div>
+   <div class="panel"><h3>Top-up requests</h3><div class="tblwrap" id="topupTable">—</div><p class="msg" id="adsMsg"></p></div>
+   <div class="grid2">
+    <div class="panel"><h3>Advertisers</h3><div class="tblwrap" id="advTable">—</div></div>
+    <div class="panel"><h3>Campaigns</h3><div class="tblwrap" id="campTable">—</div>
+     <h3 style="margin-top:20px">Map campaign</h3>
+     <div class="row"><div><label>Campaign</label><input id="campName" placeholder="campaign id"></div>
+      <div><label>Advertiser</label><input id="campAdv" placeholder="advertiser"></div>
+      <div style="max-width:130px"><label>CPC USD</label><input id="campCpc" type="number" step="0.01" value="0.10"></div></div>
+     <button class="btn v" id="campSave" style="margin-top:14px">Save campaign</button>
+     <h3 style="margin-top:22px">Refund / adjust balance</h3>
+     <div class="row"><div><label>Advertiser</label><input id="refAdv"></div>
+      <div style="max-width:150px"><label>Amount USD</label><input id="refAmt" type="number" step="0.01"></div></div>
+     <button class="btn" id="refSave" style="margin-top:14px">Apply refund</button>
+     <p class="muted">Full campaign tools also live in the <a href="https://ads.doivoai.com/admin" target="_blank" rel="noopener">ads admin</a>.</p></div>
+   </div>
+  </section>
+
+  <section data-s="email" class="hidden">
+   <div class="kpis">
+    <div class="kpi"><span>Verification email</span><b id="eState" style="font-size:21px;padding-top:6px">—</b><small id="eStateSub"></small></div>
+    <div class="kpi"><span>Opt-in users</span><b id="eOptIn">—</b><small>promotion eligible</small></div>
+    <div class="kpi"><span>Unverified</span><b id="eUnv">—</b><small>need verification mail</small></div>
+    <div class="kpi"><span>Disposable</span><b id="eDisp">—</b><small>excluded from promotion</small></div>
+   </div>
+   <div class="grid2">
+    <div class="panel"><h3>Resend setup</h3>
+     <p class="muted">Verification code + link, welcome mail and opt-in updates send through Resend.
+     Create a free Resend account, verify the doivoai.com domain (DKIM, SPF records Resend gives you), then paste the API key here. Stored encrypted, never shown again.</p>
+     <div id="emailState" class="muted">—</div>
+     <label for="resendKey">Resend API key</label><input id="resendKey" type="password" placeholder="re_…" autocomplete="off">
+     <label for="fromEmail">From email (verified domain)</label><input id="fromEmail" placeholder="Doivo &lt;hello@doivoai.com&gt;">
+     <button class="btn v" id="emailSave" style="margin-top:16px">Save email settings</button>
+     <label for="testEmail">Send test to</label><input id="testEmail" type="email" placeholder="you@example.com">
+     <button class="btn" id="emailTest" style="margin-top:12px">Send test email</button>
+     <p class="msg" id="emailMsg"></p></div>
+    <div class="panel"><h3>Promotion mail rules</h3>
+     <p class="muted">Promotion goes only to explicit opt-in users, never the full 4,000 list.
+     Use Resend Broadcasts or Amazon SES for sending, with DKIM, SPF and DMARC on a subdomain like mail.doivoai.com,
+     one-click unsubscribe, suppression list for bounces and complaints, and slow warm-up batches.</p>
+     <div class="tblwrap" id="promoTable">—</div>
+     <p class="muted">No bulk send button here on purpose. Export the opt-in CSV from Users when a campaign is approved.</p></div>
+   </div>
   </section>
 
   <section data-s="settings" class="hidden">
-   <div class="panel"><h3>General</h3>
-    <label class="switch"><input type="checkbox" id="setAds"> Sponsored cards enabled</label>
-    <label for="setAnn">Announcement (shown to users, optional)</label>
-    <input id="setAnn" maxlength="200" placeholder="e.g. New models added">
-    <button class="btn v" id="setSave" style="margin-top:16px">Save settings</button>
-    <p class="msg" id="setMsg"></p></div>
-   <div class="panel"><h3>Admin password</h3>
-    <div class="row">
-     <div><label for="cpCur">Current password</label><input id="cpCur" type="password" autocomplete="current-password"></div>
-     <div><label for="cpNew">New password (min 10)</label><input id="cpNew" type="password" autocomplete="new-password"></div>
+   <div class="grid2">
+    <div class="panel"><h3>General</h3>
+     <label class="switch"><input type="checkbox" id="setAds"> Sponsored cards enabled</label>
+     <label class="switch"><input type="checkbox" id="setSignups"> New signups enabled</label>
+     <label for="setAnn">Announcement (shown to users, optional)</label>
+     <input id="setAnn" maxlength="200" placeholder="e.g. New models added">
+     <button class="btn v" id="setSave" style="margin-top:16px">Save settings</button>
+     <p class="msg" id="setMsg"></p>
+     <h3 style="margin-top:24px">System</h3><div class="tblwrap" id="sysTable">—</div></div>
+    <div>
+     <div class="panel"><h3>Payments, PayStation</h3>
+      <p class="muted">Credentials are write-only: masked, stored encrypted on the server, never returned in full.</p>
+      <div id="payState" class="muted">—</div>
+      <label for="psId">Merchant ID</label><input id="psId" autocomplete="off">
+      <label for="psPw">Password</label><input id="psPw" type="password" autocomplete="new-password">
+      <label for="psEnv">Environment</label>
+      <select id="psEnv"><option value="live">Live</option><option value="sandbox">Sandbox</option></select>
+      <button class="btn v" id="psSave" style="margin-top:16px">Save PayStation</button>
+      <button class="btn" id="psTest" style="margin-top:16px">Test connection</button>
+      <p class="msg" id="psMsg"></p></div>
+     <div class="panel"><h3>Admin access</h3>
+      <p class="muted">Login is admin ID + password only. The credential is deploy-managed;
+      ask Muse to rotate it and a new doc file will be issued. Sessions stay signed in on this device for 7 days.</p></div>
     </div>
-    <button class="btn v" id="cpSave" style="margin-top:16px">Change password</button>
-    <p class="msg" id="cpMsg"></p></div>
-   <div class="panel"><h3>System</h3><div class="tblwrap" id="sysTable">—</div></div>
-   <div class="panel"><h3>Payments — PayStation</h3>
-    <p class="muted">Credentials are write-only: masked, stored encrypted on the server,
-    never returned in full.</p>
-    <div id="payState" class="muted">—</div>
-    <div class="row">
-     <div><label for="psId">Merchant ID</label><input id="psId" autocomplete="off"></div>
-     <div><label for="psPw">Password</label><input id="psPw" type="password" autocomplete="new-password"></div>
-     <div><label for="psEnv">Environment</label>
-      <select id="psEnv"><option value="live">Live</option><option value="sandbox">Sandbox</option></select></div>
-    </div>
-    <button class="btn v" id="psSave" style="margin-top:16px">Save PayStation</button>
-    <button class="btn" id="psTest" style="margin-top:16px">Test connection</button>
-    <p class="msg" id="psMsg"></p></div>
+   </div>
   </section>
- </div>
+ </main>
 </div>
+<div id="toast"></div>
 <script>
 let GW='https://doivo-gateway.loomreply.workers.dev';
 fetch('ads.json').then(r=>r.json()).then(c=>{if(c.settings?.gatewayUrl)GW=c.settings.gatewayUrl.replace(/\/$/,'')}).catch(()=>{});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(+n||0).toLocaleString();
 const tok=()=>localStorage.getItem('doivo_admin')||sessionStorage.getItem('doivo_admin')||'';
 const saveTok=t=>{localStorage.setItem('doivo_admin',t);sessionStorage.setItem('doivo_admin',t);};
 const clearTok=()=>{localStorage.removeItem('doivo_admin');sessionStorage.removeItem('doivo_admin');};
-(function(){const h=new URLSearchParams(location.hash.slice(1));
- if(h.get('admin_token')){saveTok(h.get('admin_token'));history.replaceState(null,'',location.pathname+location.search);}
- else if(h.get('admin_error')){sessionStorage.setItem('doivo_admin_error',h.get('admin_error'));history.replaceState(null,'',location.pathname+location.search);}})();
+let toastT;function toast(m){$('toast').textContent=m;$('toast').classList.add('show');
+ clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),3400);}
 async function api(path,opts={}){
  const r=await fetch(GW+path,{...opts,headers:{'Content-Type':'application/json',
   Authorization:'Bearer '+tok(),...(opts.headers||{})}});
  const j=await r.json().catch(()=>({}));
- if(r.status===401&&j.error==='admin login required'){clearTok();showLogin('Session expired — log in again.');}
+ if(r.status===401&&j.error==='admin login required'){clearTok();showLogin('Session expired, log in again.');}
  if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
  return j;}
-function showLogin(msg){$('app').classList.add('hidden');$('loginCard').classList.remove('hidden');
- $('logout').classList.add('hidden');if(msg){$('loginMsg').textContent=msg;$('loginMsg').className='msg err';}}
+function showLogin(msg){$('shell').classList.add('hidden');$('loginWrap').classList.remove('hidden');
+ if(msg){$('loginMsg').textContent=msg;$('loginMsg').className='msg err';}}
 async function login(){
  $('loginBtn').disabled=true;$('loginMsg').textContent='';
  try{const r=await fetch(GW+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({id:$('adminId').value.trim(),password:$('pw').value})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.setupPending?'Admin setup pending — set your password below.':(j.error||'Login failed'));
+  if(!r.ok)throw new Error(j.error||'Login failed');
   saveTok(j.token);$('pw').value='';await enter();
  }catch(e){$('loginMsg').textContent=e.message;$('loginMsg').className='msg err';}
  $('loginBtn').disabled=false;}
 $('loginBtn').onclick=login;
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 $('logout').onclick=()=>{clearTok();showLogin('Logged out.');};
+const titles={overview:'Overview',users:'Users',providers:'Providers',usage:'Usage',feedback:'Feedback',ads:'Ads & money',email:'Email',settings:'Settings'};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
- document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',x.dataset.s!==b.dataset.t));});
+ document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',x.dataset.s!==b.dataset.t));
+ $('pageTitle').textContent=titles[b.dataset.t]||'Admin';});
 const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
-const userRow=u=>`<tr><td><b>${esc(u.name||'—')}</b><br><span class="muted">${esc(u.email)}</span></td>
- <td>${esc(u.provider||'email')}</td>
- <td>${u.disabled?pill('disabled','bad'):u.verified?pill('verified','ok'):pill('unverified','warn')} ${pill(u.consentStatus||'unknown',u.consentStatus==='opted_in'?'ok':u.consentStatus==='opted_out'?'bad':'grey')}</td>
+const initials=u=>esc(((u.name||u.email||'?').trim()[0]||'?').toUpperCase());
+const userRow=u=>`<tr><td><span class="avatar">${initials(u)}</span><b>${esc(u.name||'—')}</b><br><span class="muted" style="margin-left:43px">${esc(u.email)}</span></td>
+ <td>${pill(u.provider||'email','vio')}</td>
+ <td>${u.disabled?pill('disabled','bad'):u.verified?pill('verified','ok'):pill('unverified','warn')}
+  ${pill(u.consentStatus||'unknown',u.consentStatus==='opted_in'?'ok':u.consentStatus==='opted_out'?'bad':'grey')}
+  ${u.disposable?pill('disposable','bad'):''}</td>
  <td class="muted">${esc((u.createdAt||'').slice(0,10))}</td>
  <td style="white-space:nowrap">
-  ${u.verified?'':`<button class="btn sm" data-act="verify" data-email="${esc(u.email)}">Verify</button>`}
+  ${u.verified?'':`<button class="btn sm" data-act="verify" data-email="${esc(u.email)}">Verify</button>
+  <button class="btn sm" data-act="resend" data-email="${esc(u.email)}">Resend mail</button>`}
   <button class="btn sm" data-act="${u.disabled?'enable':'disable'}" data-email="${esc(u.email)}">${u.disabled?'Enable':'Disable'}</button>
+  <button class="btn sm danger" data-act="delete" data-email="${esc(u.email)}">Delete</button>
  </td></tr>`;
-const userTable=us=>us.length?`<table><tr><th>User</th><th>Via</th><th>Status</th><th>Joined</th><th></th></tr>${us.map(userRow).join('')}</table>`:'<p class="muted">No users yet.</p>';
+const userTable=us=>us.length?`<table><tr><th>User</th><th>Via</th><th>Status</th><th>Joined</th><th>Actions</th></tr>${us.map(userRow).join('')}</table>`:'<p class="muted">No users match.</p>';
+let page=0;const PAGE=50;
 async function loadUsers(){
  const q=encodeURIComponent($('userQ').value.trim());
- const j=await api('/admin/users'+(q?'?q='+q:''));
- $('userCount').textContent='· '+j.total+' total · '+j.matched+' matched · showing '+j.users.length;
- $('userTable').innerHTML=userTable(j.users);}
+ const f=$('userFilter').value;
+ const j=await api(`/admin/users?limit=${PAGE}&offset=${page*PAGE}&filter=${f}`+(q?'&q='+q:''));
+ $('userCount').textContent='· '+fmt(j.total)+' total · '+fmt(j.matched)+' matched';
+ $('userTable').innerHTML=userTable(j.users);
+ $('pageInfo').textContent='Page '+(page+1)+' of '+Math.max(1,Math.ceil(j.matched/PAGE));
+ $('prevPage').disabled=page===0;$('nextPage').disabled=(page+1)*PAGE>=j.matched;
+ return j;}
 async function exportUsers(optIn){const q=encodeURIComponent($('userQ').value.trim());
  const r=await fetch(GW+'/admin/users/export?format=csv'+(optIn?'&optIn=1':'')+(q?'&q='+q:''),
   {headers:{Authorization:'Bearer '+tok()}});
  if(!r.ok)throw new Error('Export failed: HTTP '+r.status);
  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
- a.download=optIn?'doivo-users-opt-in.csv':'doivo-users.csv';a.click();URL.revokeObjectURL(a.href);}
-$('exportOptIn').onclick=()=>exportUsers(true).catch(e=>{$('userMsg').textContent=e.message;$('userMsg').className='msg err';});
-$('exportAll').onclick=()=>exportUsers(false).catch(e=>{$('userMsg').textContent=e.message;$('userMsg').className='msg err';});
-$('userSearch').onclick=()=>loadUsers().catch(e=>{$('userMsg').textContent=e.message;$('userMsg').className='msg err';});
+ a.download=optIn?'doivo-users-opt-in.csv':'doivo-users.csv';a.click();URL.revokeObjectURL(a.href);
+ toast('CSV downloaded');}
+$('exportOptIn').onclick=()=>exportUsers(true).catch(e=>toast(e.message));
+$('exportAll').onclick=()=>exportUsers(false).catch(e=>toast(e.message));
+$('userSearch').onclick=()=>{page=0;loadUsers().catch(e=>toast(e.message));};
+$('userQ').addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;loadUsers().catch(err=>toast(err.message));}});
+$('userFilter').onchange=()=>{page=0;loadUsers().catch(e=>toast(e.message));};
+$('prevPage').onclick=()=>{if(page>0){page--;loadUsers().catch(e=>toast(e.message));}};
+$('nextPage').onclick=()=>{page++;loadUsers().catch(e=>toast(e.message));};
 document.addEventListener('click',async e=>{
- const b=e.target.closest('[data-act]');if(!b)return;b.disabled=true;
+ const b=e.target.closest('[data-act]');if(!b)return;
+ if(b.dataset.act==='delete'&&!confirm('Delete user '+b.dataset.email+' permanently?'))return;
+ b.disabled=true;
  try{
-  if(b.dataset.act==='approve'){
-   await api('/admin/ads/approve-topup',{method:'POST',body:JSON.stringify({id:b.dataset.id})});
-   $('adsMsg').textContent='Top-up approved and credited.';$('adsMsg').className='msg ok';await enter();return;}
+  if(b.dataset.act==='approve'||b.dataset.act==='reject'){
+   await api('/admin/ads/'+b.dataset.act+'-topup',{method:'POST',body:JSON.stringify({id:b.dataset.id})});
+   toast('Top-up '+b.dataset.act+'d');await enter();return;}
+  if(b.dataset.act==='fbdelete'){
+   await api('/admin/feedback/delete',{method:'POST',body:JSON.stringify({id:b.dataset.id})});
+   toast('Feedback deleted');await loadFeedback();return;}
+  if(b.dataset.act==='delete'){
+   await api('/admin/users/delete',{method:'POST',body:JSON.stringify({email:b.dataset.email})});
+   toast('Deleted '+b.dataset.email);await loadUsers();return;}
+  if(b.dataset.act==='resend'){
+   const j=await api('/admin/users/resend-verify',{method:'POST',body:JSON.stringify({email:b.dataset.email})});
+   toast(j.emailSent?'Verification mail sent':'Mail not sent: '+(j.error||'pending setup'));b.disabled=false;return;}
   const body={email:b.dataset.email};
   if(b.dataset.act==='disable')body.disabled=true;
   if(b.dataset.act==='enable')body.disabled=false;
   if(b.dataset.act==='verify')body.verified=true;
   await api('/admin/users/update',{method:'POST',body:JSON.stringify(body)});
-  $('userMsg').textContent='Updated '+body.email;$('userMsg').className='msg ok';
-  await loadUsers().catch(e=>{$('userMsg').textContent=e.message;$('userMsg').className='msg err';});
- loadFeedback();
- try{const fb=await api('/admin/feedback');$('fbCount').textContent='('+fb.total+')';
-  $('fbList').innerHTML=fb.items.length?fb.items.map(x=>'<p><b>'+esc(x.kind)+'</b> · '+esc(x.os||'')+' · '+esc(String(x.at).slice(0,16).replace('T',' '))+(x.rating?' · ★'+x.rating:'')+'<br>'+esc(x.message)+(x.contact?'<br><span class="muted">'+esc(x.contact)+'</span>':'')+'</p>').join('<hr>'):'No feedback yet.';}catch(e){$('fbList').textContent=e.message;}
- }catch(err){const m=b.dataset.act==='approve'?$('adsMsg'):$('userMsg');
-  m.textContent=err.message;m.className='msg err';b.disabled=false;}});
-async function loadFeedback(){try{const fb=await api('/admin/feedback');$('fbCount').textContent='('+fb.total+')';
- $('fbList').innerHTML=fb.items.length?fb.items.map(x=>'<p><b>'+esc(x.kind)+'</b> · '+esc(x.os||'')+' · '+esc(String(x.at).slice(0,16).replace('T',' '))+(x.rating?' · ★'+x.rating:'')+'<br>'+esc(x.message)+(x.contact?'<br><span class="muted">'+esc(x.contact)+'</span>':'')+'</p>').join('<hr>'):'No feedback yet.';}catch(e){$('fbList').textContent=e.message;}}
+  toast('Updated '+body.email);await loadUsers();
+ }catch(err){toast(err.message);b.disabled=false;}});
+async function loadFeedback(){try{const fb=await api('/admin/feedback');
+ $('fbCount').textContent='('+fb.total+')';
+ $('fbList').innerHTML=fb.items.length?fb.items.map(x=>'<p><b>'+esc(x.kind)+'</b> · '+esc(x.os||'')+' · '+esc(String(x.at).slice(0,16).replace('T',' '))+(x.rating?' · ★'+x.rating:'')+'<br>'+esc(x.message)+(x.contact?'<br><span class="muted">'+esc(x.contact)+'</span>':'')+' <button class="btn sm danger" data-act="fbdelete" data-id="'+esc(x.id||'')+'">Delete</button></p>').join('<hr>'):'No feedback yet.';
+ }catch(e){$('fbList').textContent=e.message;}}
+async function ensureIndex(stats){
+ if(!stats||stats.indexComplete)return;
+ $('indexBanner').classList.remove('hidden');
+ let cursor=null,guard=0;
+ while(guard++<300){
+  const j=await api('/admin/users/backfill',{method:'POST',body:JSON.stringify({cursor})});
+  cursor=j.cursor;
+  const pct=stats.total?Math.min(100,Math.round(100*j.indexed/stats.total)):100;
+  $('indexBar').style.width=pct+'%';
+  $('indexCount').textContent=fmt(j.indexed)+' of '+fmt(stats.total)+' users indexed ('+pct+'%)';
+  if(j.done)break;}
+ $('indexNote').textContent='User index complete. Counts below are exact, deduplicated by email.';
+ setTimeout(()=>$('indexBanner').classList.add('hidden'),4000);}
 async function enter(){
  const settled=await Promise.allSettled([
   api('/admin/overview'),api('/admin/providers'),api('/admin/usage'),
-  api('/admin/settings/general'),api('/admin/settings/payments')]);
+  api('/admin/settings/general'),api('/admin/settings/payments'),api('/admin/settings/email'),api('/admin/promo/preview')]);
  if(settled[0].status!=='fulfilled')throw settled[0].reason;
  const ov=settled[0].value,prov=settled[1].value||{providers:[]},
   usage=settled[2].value||{totals14d:{requests:0,ok:0,failed:0,calls:0,tokensIn:0,tokensOut:0},quality:{avgScore:null,samples:0},days:[],note:''},
   gen=settled[3].value||{settings:{},system:{oauth:{}}},
-  pay=settled[4].value||{paystation:{}};
- $('loginCard').classList.add('hidden');$('app').classList.remove('hidden');
- $('logout').classList.remove('hidden');
- $('kUsers').textContent=ov.users.total;
- $('kUsersSub').textContent=(ov.users.verified??ov.users.verifiedSample)+' verified'+(ov.users.sampled?' in sample of '+ov.users.sampled:'');
+  pay=settled[4].value||{paystation:{}},
+  em=settled[5].value||{email:{}},
+  promo=settled[6].value||{};
+ $('loginWrap').classList.add('hidden');$('shell').classList.remove('hidden');
+ const u=ov.users;
+ $('sideUsers').textContent=fmt(u.total)+' users · '+fmt(u.verified)+' verified';
+ $('kUsers').textContent=fmt(u.total);
+ $('kUsersSub').textContent=fmt(u.uniqueEmails)+' unique emails · '+fmt(u.indexed)+' indexed';
+ $('kVerified').textContent=fmt(u.verified);
+ $('kVerifiedSub').textContent=fmt(u.unverified)+' unverified · '+fmt(u.disabled)+' disabled';
+ $('kJoined').textContent=fmt(u.joined7d);
+ $('kJoinedSub').textContent=fmt(u.joinedToday)+' today · '+fmt(u.joined30d)+' in 30 days';
  $('kProv').textContent=ov.providers.ready+' / '+ov.providers.total;
  $('kProvSub').textContent=ov.providers.keyed+' keyed · '+ov.providers.noKey+' no-key';
  const t=ov.usageToday||{requests:0,ok:0,failed:0};
- $('kReq').textContent=t.requests;$('kReqSub').textContent=t.ok+' ok · '+t.failed+' failed';
+ $('kReq').textContent=fmt(t.requests);$('kReqSub').textContent=t.ok+' ok · '+t.failed+' failed';
  $('kRev').textContent='$'+ov.money.revenueUsd.toFixed(2);
  $('kRevSub').textContent='$'+ov.money.outstandingBalanceUsd.toFixed(2)+' advertiser balance';
- $('recentUsers').innerHTML=userTable(ov.users.recent.slice(0,10));
- await loadUsers();
+ $('kOptIn').textContent=fmt(u.optIn);
+ $('kOptInSub').textContent=fmt(u.optOut)+' opted out · '+fmt(u.disposable)+' disposable';
+ $('kEmail').textContent=ov.email.configured?'Resend on':'Pending setup';
+ $('kEmailSub').textContent=ov.email.configured?(ov.email.from||''):'Add Resend key in Email tab';
+ const maxS=Math.max(1,...u.signupDays.map(d=>d.signups));
+ $('signupBar').innerHTML=u.signupDays.map(d=>`<div title="${d.date}: ${d.signups}" style="height:${Math.max(3,100*d.signups/maxS)}%"></div>`).join('');
+ $('signupLbl').innerHTML=u.signupDays.map(d=>`<span>${d.date.slice(8)}</span>`).join('');
+ $('signupNote').textContent=u.indexComplete?'Exact from the full user index.':'Index building, numbers update when complete.';
+ $('byProvider').innerHTML='<table><tr><th>Method</th><th>Users</th></tr>'+
+  Object.entries(u.byProvider).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${pill(k,'vio')}</td><td><b>${fmt(v)}</b></td></tr>`).join('')+'</table>';
+ $('recentUsers').innerHTML=userTable(u.recent.slice(0,10));
+ await ensureIndex(u);
+ if(!u.indexComplete){await enter();return;}
+ await loadUsers();await loadFeedback();
  $('provTable').innerHTML=`<table><tr><th>Provider</th><th>Model</th><th>Keys</th><th>Status</th></tr>${
   prov.providers.map(p=>`<tr><td><b>${esc(p.id)}</b><br><span class="muted">${esc(p.base)}</span></td>
    <td>${esc(p.model)}</td><td>${p.needsKey?p.keyCount:'—'}${p.coolingDown?` <span class="muted">(${p.coolingDown} cooling)</span>`:''}</td>
    <td>${pill(p.status,p.status.startsWith('live')?'ok':p.status==='cooling down'?'warn':'grey')}</td></tr>`).join('')}</table>`;
  const tot=usage.totals14d;
- $('uReq').textContent=tot.requests;$('uReqSub').textContent=tot.ok+' ok · '+tot.failed+' failed · '+tot.calls+' model calls';
- $('uIn').textContent=tot.tokensIn.toLocaleString();$('uOut').textContent=tot.tokensOut.toLocaleString();
+ $('uReq').textContent=fmt(tot.requests);$('uReqSub').textContent=tot.ok+' ok · '+tot.failed+' failed · '+tot.calls+' model calls';
+ $('uIn').textContent=fmt(tot.tokensIn);$('uOut').textContent=fmt(tot.tokensOut);
  $('uQ').textContent=usage.quality.avgScore??'—';
- $('uQSub').textContent=usage.quality.samples+' scored answers / 20';
+ $('uQSub').textContent=usage.quality.samples+' scored answers';
  const max=Math.max(1,...usage.days.map(d=>d.requests));
  $('uBar').innerHTML=usage.days.map(d=>`<div title="${d.date}: ${d.requests}" style="height:${Math.max(3,100*d.requests/max)}%"></div>`).join('');
  $('uBarLbl').innerHTML=usage.days.map(d=>`<span>${d.date.slice(8)}</span>`).join('');
@@ -277,56 +416,87 @@ async function enter(){
  $('uProv').innerHTML=bp.length?`<table><tr><th>Provider</th><th>Answers today</th></tr>${
   bp.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</table>`
   :'<p class="muted">No chat usage recorded yet today.</p>';
- $('topupTable').innerHTML=ov.pendingTopups.length?`<table><tr><th>Advertiser</th><th>Amount</th><th>Method / ref</th><th>When</th><th></th></tr>${
-  ov.pendingTopups.map(x=>`<tr><td><b>${esc(x.advertiser)}</b><br><span class="muted">${esc(x.email||'')}</span></td>
+ $('aRev').textContent='$'+ov.money.revenueUsd.toFixed(2);
+ $('aSpend').textContent='$'+ov.money.adSpendUsd.toFixed(2);
+ $('aBal').textContent='$'+ov.money.outstandingBalanceUsd.toFixed(2);
+ $('aPend').textContent=ov.pendingTopups.length;
+ $('topupTable').innerHTML=ov.topups.length?`<table><tr><th>Advertiser</th><th>Amount</th><th>Method / ref</th><th>Status</th><th>When</th><th></th></tr>${
+  ov.topups.map(x=>`<tr><td><b>${esc(x.advertiser)}</b><br><span class="muted">${esc(x.email||'')}</span></td>
    <td>$${(+x.amountUsd).toFixed(2)}</td><td>${esc(x.method)}<br><span class="muted">${esc(x.ref||'')}</span></td>
+   <td>${pill(x.status,x.status==='approved'?'ok':x.status==='pending'?'warn':'bad')}</td>
    <td class="muted">${esc((x.at||'').slice(0,10))}</td>
-   <td><button class="btn sm v" data-act="approve" data-id="${esc(x.id)}">Approve</button></td></tr>`).join('')}</table>`
-  :'<p class="muted">No pending top-ups.</p>';
+   <td style="white-space:nowrap">${x.status==='pending'?`<button class="btn sm v" data-act="approve" data-id="${esc(x.id)}">Approve</button>
+   <button class="btn sm danger" data-act="reject" data-id="${esc(x.id)}">Reject</button>`:''}</td></tr>`).join('')}</table>`
+  :'<p class="muted">No top-up requests yet.</p>';
  $('advTable').innerHTML=ov.advertisers.length?`<table><tr><th>Advertiser</th><th>Balance</th><th>Last activity</th></tr>${
   ov.advertisers.map(a=>`<tr><td><b>${esc(a.advertiser)}</b></td><td>$${(+a.balanceUsd).toFixed(2)}</td>
    <td class="muted">${a.ledger[0]?esc(a.ledger[0].type+' · '+a.ledger[0].at.slice(0,10)):'—'}</td></tr>`).join('')}</table>`
   :'<p class="muted">No advertisers yet.</p>';
  $('campTable').innerHTML=ov.campaigns.length?`<table><tr><th>Campaign</th><th>Advertiser</th><th>CPC</th></tr>${
   ov.campaigns.map(c=>`<tr><td>${esc(c.campaign)}</td><td>${esc(c.advertiser)}</td><td>$${(+c.cpcUsd||0).toFixed(2)}</td></tr>`).join('')}</table>`
-  :'<p class="muted">No paid campaigns mapped yet — house ads run meanwhile.</p>';
+  :'<p class="muted">No paid campaigns mapped yet, house ads run meanwhile.</p>';
+ $('eState').textContent=em.email.configured?'Resend on':'Pending setup';
+ $('eStateSub').textContent=em.email.configured?(em.email.from||''):'Verification mail not sending yet';
+ $('eOptIn').textContent=fmt(promo.eligible??u.optIn);
+ $('eUnv').textContent=fmt(u.unverified);$('eDisp').textContent=fmt(u.disposable);
+ $('emailState').innerHTML=em.email.configured
+  ?'Configured · from <b>'+esc(em.email.from)+'</b> · '+esc(em.email.source||'')
+  :'Not configured. Verification codes are generated but cannot be emailed until the Resend key is saved.';
+ $('promoTable').innerHTML='<table>'+
+  [['Total indexed',fmt(promo.totalIndexed??u.indexed)],['Promotion eligible (opt-in)',fmt(promo.eligible??0)],
+   ['Opted out',fmt(u.optOut)],['Disposable excluded',fmt(u.disposable)]]
+  .map(([k,v])=>`<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')+'</table>';
  $('setAds').checked=gen.settings.adsEnabled!==false;
+ $('setSignups').checked=gen.settings.signupsEnabled!==false;
  $('setAnn').value=gen.settings.announcement||'';
  const sy=gen.system;
- $('sysTable').innerHTML=`<table>${[
+ $('sysTable').innerHTML='<table>'+[
   ['Auth storage',sy.authStorage],['Ads storage',sy.adsStorage],
   ['Verification email',sy.verificationEmail],
   ['Google login',sy.oauth.google?'configured':'pending'],
   ['GitHub login',sy.oauth.github?'configured':'pending'],
   ['Access tokens',sy.accessTokensConfigured?'configured':'not set'],
   ['Admin password',sy.adminPasswordSet?'set':'not set']]
-  .map(([k,v])=>`<tr><td><b>${k}</b></td><td>${pill(v,['kv','resend','configured','set'].includes(v)?'ok':'warn')}</td></tr>`).join('')}</table>`;
+  .map(([k,v])=>`<tr><td><b>${k}</b></td><td>${pill(v,['kv','resend','configured','set'].includes(v)?'ok':'warn')}</td></tr>`).join('')+'</table>';
  const ps=pay.paystation;
  $('payState').textContent=ps.configured
-  ?`Configured (${ps.environment}, ${ps.source}) · merchant ${ps.merchantId||'—'}`
-  :'Not configured yet — ads stay house-only until credentials are saved.';
+  ?'Configured ('+ps.environment+', '+ps.source+') · merchant '+(ps.merchantId||'—')
+  :'Not configured yet, ads stay house-only until credentials are saved.';
  $('psEnv').value=ps.environment||'live';}
-$('cpSave').onclick=async()=>{try{
- await api('/admin/change-password',{method:'POST',body:JSON.stringify(
-  {current:$('cpCur').value,password:$('cpNew').value})});
- $('cpCur').value=$('cpNew').value='';
- $('cpMsg').textContent='Password updated.';$('cpMsg').className='msg ok';
-}catch(e){$('cpMsg').textContent=e.message;$('cpMsg').className='msg err';}};
+$('refreshBtn').onclick=()=>enter().then(()=>toast('Refreshed')).catch(e=>toast(e.message));
+$('campSave').onclick=async()=>{try{
+ await api('/admin/ads/set-campaign',{method:'POST',body:JSON.stringify(
+  {campaign:$('campName').value.trim(),advertiser:$('campAdv').value.trim(),cpcUsd:+$('campCpc').value||0.1})});
+ toast('Campaign saved');await enter();}catch(e){toast(e.message);}};
+$('refSave').onclick=async()=>{try{
+ await api('/admin/ads/refund',{method:'POST',body:JSON.stringify(
+  {advertiser:$('refAdv').value.trim(),amountUsd:+$('refAmt').value,note:'admin adjustment'})});
+ toast('Balance adjusted');await enter();}catch(e){toast(e.message);}};
+$('emailSave').onclick=async()=>{try{
+ await api('/admin/settings/email',{method:'POST',body:JSON.stringify(
+  {apiKey:$('resendKey').value.trim(),fromEmail:$('fromEmail').value.trim()})});
+ $('resendKey').value='';$('emailMsg').textContent='Email settings saved. Send a test mail next.';
+ $('emailMsg').className='msg ok';await enter();
+}catch(e){$('emailMsg').textContent=e.message;$('emailMsg').className='msg err';}};
+$('emailTest').onclick=async()=>{try{
+ const j=await api('/admin/settings/email/test',{method:'POST',body:JSON.stringify({to:$('testEmail').value.trim()})});
+ $('emailMsg').textContent=j.sent?'Test email sent. Check inbox and spam.':('Not sent: '+(j.error||'pending setup'));
+ $('emailMsg').className='msg '+(j.sent?'ok':'err');
+}catch(e){$('emailMsg').textContent=e.message;$('emailMsg').className='msg err';}};
 $('setSave').onclick=async()=>{try{
  await api('/admin/settings/general',{method:'POST',body:JSON.stringify(
-  {adsEnabled:$('setAds').checked,announcement:$('setAnn').value})});
+  {adsEnabled:$('setAds').checked,signupsEnabled:$('setSignups').checked,announcement:$('setAnn').value})});
  $('setMsg').textContent='Settings saved.';$('setMsg').className='msg ok';
 }catch(e){$('setMsg').textContent=e.message;$('setMsg').className='msg err';}};
 $('psSave').onclick=async()=>{try{
  await api('/admin/settings/payments',{method:'POST',body:JSON.stringify(
   {merchantId:$('psId').value.trim(),password:$('psPw').value,environment:$('psEnv').value})});
- $('psPw').value='';$('psMsg').textContent='Saved encrypted — checkout active.';$('psMsg').className='msg ok';
+ $('psPw').value='';$('psMsg').textContent='Saved encrypted, checkout active.';$('psMsg').className='msg ok';
  await enter();
 }catch(e){$('psMsg').textContent=e.message;$('psMsg').className='msg err';}};
 $('psTest').onclick=async()=>{try{
  const j=await api('/admin/settings/payments/test',{method:'POST',body:'{}'});
  $('psMsg').textContent=j.note;$('psMsg').className='msg ok';
 }catch(e){$('psMsg').textContent=e.message;$('psMsg').className='msg err';}};
-const savedErr=sessionStorage.getItem('doivo_admin_error');sessionStorage.removeItem('doivo_admin_error');
-if(tok())enter().catch(e=>showLogin(tok()?'Could not load admin data: '+e.message+' Your session is still saved — refresh to retry.':''));else if(savedErr)showLogin(savedErr);
+if(tok())enter().catch(e=>showLogin(tok()?'Could not load admin data: '+e.message+' Session still saved, refresh to retry.':''));
 </script></body></html>

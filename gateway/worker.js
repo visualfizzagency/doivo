@@ -130,35 +130,88 @@ async function oauthStateVerify(env,state){try{const[body,sig]=String(state||'')
   const key=await crypto.subtle.importKey('raw',enc.encode(env.AUTH_JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['verify']);
   if(!await crypto.subtle.verify('HMAC',key,unb64u(sig),enc.encode(body)))return null;
   const p=JSON.parse(new TextDecoder().decode(unb64u(body)));return p.exp>Date.now()?p:null;}catch(e){return null;}}
+let mailCredsCache=null,mailCredsAt=0;
+async function mailCreds(env){
+  if(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)return {key:env.RESEND_API_KEY,from:env.AUTH_FROM_EMAIL,source:'gateway secrets'};
+  if(mailCredsCache&&Date.now()-mailCredsAt<60000)return mailCredsCache;
+  try{const raw=await kvGet(env,'settings:email');
+    if(raw){const d=await decryptJson(env,JSON.parse(raw));
+      if(d?.apiKey&&d?.fromEmail){mailCredsCache={key:d.apiKey,from:d.fromEmail,source:'admin settings (encrypted KV)'};mailCredsAt=Date.now();return mailCredsCache;}}}catch(e){}
+  return null;}
 async function sendMail(env,email,subject,html){
-  if(!env.RESEND_API_KEY||!env.AUTH_FROM_EMAIL) return {sent:false,pendingSetup:true};
+  const creds=await mailCreds(env);
+  if(!creds) return {sent:false,pendingSetup:true};
   const r=await fetch('https://api.resend.com/emails',{method:'POST',
-    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({from:env.AUTH_FROM_EMAIL,to:[email],subject,html})});
-  return {sent:r.ok,pendingSetup:false};}
+    headers:{Authorization:'Bearer '+creds.key,'Content-Type':'application/json'},
+    body:JSON.stringify({from:creds.from,to:[email],subject,html,
+      headers:{'List-Unsubscribe':'<https://doivoai.com/settings>'}})});
+  const j=await r.json().catch(()=>null);
+  return {sent:r.ok,pendingSetup:false,id:j?.id||null,error:r.ok?null:(j?.message||('HTTP '+r.status))};}
 const siteBase=(env,origin)=>(env.SITE_URL||origin||'https://visualfizzagency.github.io/doivo/').replace(/\/?$/,'/');
 async function sendVerifyEmail(env,email,token,code,origin){
-  const link=siteBase(env,origin)+'login.html?verify='+token+'&email='+encodeURIComponent(email);
+  const link='https://doivoai.com/login?verify='+token+'&email='+encodeURIComponent(email);
   return sendMail(env,email,'Your Doivo verification code',
    `<p>Welcome to Doivo. Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
     <p>Enter it on the login page, or verify with one click:</p><p><a href="${link}">Verify account</a></p>
     <p>Code and link expire in 24 hours. If you did not create this account, ignore this mail.</p>`);}
 async function sendWelcomeEmail(env,email,name,origin){
-  const chat=siteBase(env,origin)+'chat.html';
+  const chat='https://doivoai.com/chat';
   return sendMail(env,email,'Welcome to Doivo — your account is ready',
    `<p>Hi${name?' '+name:''},</p><p>Your Doivo account is created and verified. Chat is free, in every language — no key, no card.</p>
     <p><a href="${chat}">Open your chat</a></p><p>— Doivo</p>`);}
+
+// --- User index: one KV record with a summary per user so admin can list,
+// search, count and export 4000+ users in ONE subrequest (KV get per user
+// blows the Worker subrequest limit). Backfilled in chunks by admin.
+const DISPOSABLE=new Set(['maildrop.cc','tempmail.com','temp-mail.org','10minutemail.com','guerrillamail.com','yopmail.com','throwaway.email','fakeinbox.com','sharklasers.com','getnada.com','mailinator.com','dispostable.com','trashmail.com','emailondeck.com','moakt.com','tempinbox.com','burnermail.io','inboxkitten.com','mohmal.com','tempail.com','luxusmail.org','mail.tm','tempmailo.com','anonbox.net','disposablemail.com','spamgourmet.com','mytemp.email','tmpmail.org','tmpmail.net','mailnesia.com','armyspy.com','cuvox.de','dayrep.com','einrot.com','fleckens.hu','gustr.com','jourrapide.com','rhyta.com','superrito.com','teleworm.us']);
+const userSummary=usr=>({email:String(usr.email||'').toLowerCase(),name:usr.name||'',
+  verified:!!usr.verified,disabled:!!usr.disabled,provider:usr.provider||'email',
+  createdAt:usr.createdAt||null,marketingOptIn:usr.marketingOptIn===true,
+  marketingOptOut:usr.marketingOptOut===true,
+  consentStatus:usr.marketingOptOut?'opted_out':usr.marketingOptIn?'opted_in':'unknown',
+  consentUpdatedAt:usr.consentUpdatedAt||null,
+  disposable:DISPOSABLE.has(String(usr.email||'').split('@')[1]||'')});
+async function readUserIndex(env){try{const raw=await kvGet(env,'uindex:all');
+  const j=raw?JSON.parse(raw):null;return j&&Array.isArray(j.users)?j:{users:[],updatedAt:null};}catch(e){return {users:[],updatedAt:null};}}
+async function writeUserIndex(env,idx){idx.updatedAt=new Date().toISOString();
+  await kvPut(env,'uindex:all',JSON.stringify(idx));}
+async function indexUpsert(env,usr){try{const idx=await readUserIndex(env);
+  const sum=userSummary(usr);const i=idx.users.findIndex(x=>x.email===sum.email);
+  if(i>=0)idx.users[i]=sum;else idx.users.push(sum);await writeUserIndex(env,idx);}catch(e){}}
+async function indexRemove(env,email){try{const idx=await readUserIndex(env);
+  idx.users=idx.users.filter(x=>x.email!==email);await writeUserIndex(env,idx);}catch(e){}}
+function userStats(users,totalKeys){
+  const byProvider={},byDay={};let verified=0,disabled=0,disposable=0,optIn=0,optOut=0;
+  const now=Date.now();let today=0,d7=0,d30=0;
+  for(const x of users){if(x.verified)verified++;if(x.disabled)disabled++;
+    if(x.disposable)disposable++;if(x.marketingOptIn)optIn++;if(x.marketingOptOut)optOut++;
+    byProvider[x.provider]=(byProvider[x.provider]||0)+1;
+    const t=Date.parse(x.createdAt||'');if(t){const day=new Date(t).toISOString().slice(0,10);
+      byDay[day]=(byDay[day]||0)+1;const age=now-t;
+      if(age<86400000)today++;if(age<7*86400000)d7++;if(age<30*86400000)d30++;}}
+  const days=[];for(let i=13;i>=0;i--){const d=new Date(now-i*86400000).toISOString().slice(0,10);
+    days.push({date:d,signups:byDay[d]||0});}
+  return {total:totalKeys,indexed:users.length,uniqueEmails:new Set(users.map(x=>x.email)).size,
+    verified,unverified:users.length-verified,disabled,disposable,optIn,optOut,
+    byProvider,joinedToday:today,joined7d:d7,joined30d:d30,signupDays:days,
+    indexComplete:users.length>=totalKeys};}
+
 async function handleAuth(req,env,u){
   const body=req.method==='POST'?await req.json().catch(()=>null):null;
   if(u.pathname==='/auth/register'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||''),name=String(body?.name||'').slice(0,80);
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
       return json({error:'valid email + password (8+ chars) required'},400);
+    const genRaw=await kvGet(env,'settings:general');
+    if(genRaw&&JSON.parse(genRaw).signupsEnabled===false)
+      return json({error:'new signups are temporarily closed'},403);
     if(await kvGet(env,'user:'+email)) return json({error:'account already exists — log in'},409);
     const salt=randHex(16),hash=await pbkdf2(pw,salt),token=randHex(32),code=String(Math.floor(100000+Math.random()*900000));
     const user={email,name,salt,hash,verified:false,createdAt:new Date().toISOString(),
+      marketingOptIn:body?.marketingOptIn===true,marketingOptOut:false,
+      consentUpdatedAt:body?.marketingOptIn===true?new Date().toISOString():null,
       verifyHash:await sha256hex(token),codeHash:await sha256hex(code),verifyExp:Date.now()+86400000};
-    await kvPut(env,'user:'+email,JSON.stringify(user));
+    await kvPut(env,'user:'+email,JSON.stringify(user));await indexUpsert(env,user);
     const mail=await sendVerifyEmail(env,email,token,code,req.headers.get('Origin'));
     return json({ok:true,email,verified:false,emailSent:mail.sent,
       verificationPendingSetup:mail.pendingSetup,
@@ -174,10 +227,33 @@ async function handleAuth(req,env,u){
     if((!okToken&&!okCode)||Date.now()>user.verifyExp)
       return json({error:'verification code/link invalid or expired'},400);
     user.verified=true;delete user.verifyHash;delete user.codeHash;delete user.verifyExp;
-    await kvPut(env,'user:'+email,JSON.stringify(user));
+    await kvPut(env,'user:'+email,JSON.stringify(user));await indexUpsert(env,user);
     const welcome=await sendWelcomeEmail(env,email,user.name,req.headers.get('Origin'));
     return json({ok:true,verified:true,welcomeEmailSent:welcome.sent,
       welcomePendingSetup:welcome.pendingSetup});}
+  if(u.pathname==='/auth/resend-verify'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase();
+    const raw=await kvGet(env,'user:'+email);
+    if(!raw||JSON.parse(raw).verified)
+      return json({ok:true,note:'If that account needs verification, a new code is on its way.'});
+    const user=JSON.parse(raw);
+    if(user.verifySentAt&&Date.now()-user.verifySentAt<60000)
+      return json({error:'wait a minute before requesting another code'},429);
+    const token=randHex(32),code=String(Math.floor(100000+Math.random()*900000));
+    user.verifyHash=await sha256hex(token);user.codeHash=await sha256hex(code);
+    user.verifyExp=Date.now()+86400000;user.verifySentAt=Date.now();
+    await kvPut(env,'user:'+email,JSON.stringify(user));
+    const mail=await sendVerifyEmail(env,email,token,code,req.headers.get('Origin'));
+    return json({ok:true,emailSent:mail.sent,verificationPendingSetup:mail.pendingSetup,
+      note:mail.sent?'New verification code emailed.':(mail.pendingSetup?'Verification email pending setup (owner must add Resend key in Admin > Settings > Email).':'Verification email failed: '+mail.error)});}
+  if(u.pathname==='/auth/unsubscribe'&&req.method==='POST'){
+    const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
+    if(!payload)return json({error:'not logged in'},401);
+    const raw=await kvGet(env,'user:'+payload.sub);if(!raw)return json({error:'account not found'},404);
+    const user=JSON.parse(raw);user.marketingOptOut=true;user.marketingOptIn=false;
+    user.consentUpdatedAt=new Date().toISOString();
+    await kvPut(env,'user:'+payload.sub,JSON.stringify(user));await indexUpsert(env,user);
+    return json({ok:true,unsubscribed:true});}
   if(u.pathname==='/auth/login'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||'');
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'invalid email or password'},401);
@@ -252,7 +328,7 @@ async function handleAuth(req,env,u){
     const existing=await kvGet(env,'user:'+email);
     const user=existing?JSON.parse(existing):{email,name,verified:true,provider,createdAt:new Date().toISOString()};
     user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
-    try{await kvPut(env,'user:'+email,JSON.stringify(user));}catch(e){/* KV quota: login still succeeds, record retried next login */}
+    try{await kvPut(env,'user:'+email,JSON.stringify(user));await indexUpsert(env,user);}catch(e){/* KV quota: login still succeeds, record retried next login */}
     if(!existing){try{await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));}catch(e){}}
     if(st.admin){
       const aret0=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'admin.html';
@@ -280,7 +356,7 @@ async function handleAuth(req,env,u){
   if(u.pathname==='/me/account'&&req.method==='DELETE'){
     const payload=await jwtVerify(env,(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''));
     if(!payload)return json({error:'not logged in'},401);
-    await kvDel(env,'data:'+payload.sub);await kvDel(env,'user:'+payload.sub);
+    await kvDel(env,'data:'+payload.sub);await kvDel(env,'user:'+payload.sub);await indexRemove(env,payload.sub);
     return json({ok:true,deleted:true});}
   // Per-account saved data: chat history, settings, custom assistant name,
   // language. Stored in AUTH_KV under data:<email>; JWT required.
@@ -793,38 +869,31 @@ async function handleAdmin(req,env,u){
   if(u.pathname==='/admin/change-password'&&req.method==='POST')
     return json({error:'Admin credential is deploy-managed. Ask Muse to rotate it.'},409);
   if(u.pathname==='/admin/overview'&&req.method==='GET'){
-    const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,qualityKeys]=await Promise.all(
-      ['user:','wallet:','campaign:','topup:','psorder:','quality:'].map(p=>kvList(env,p)));
-    let verified=0;const users=[];
-    for(const raw of await kvGetMany(env,userKeys.slice(0,30))){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
-      if(usr.verified)verified++;
-      users.push({email:usr.email,name:usr.name||'',verified:!!usr.verified,disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt});}
-    users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    const [userKeys,walletKeys,campaignKeys,topupKeys,orderKeys,idx]=await Promise.all(
+      [...['user:','wallet:','campaign:','topup:','psorder:'].map(p=>kvList(env,p)),readUserIndex(env)]);
+    const stats=userStats(idx.users,userKeys.length);
+    const recent=[...idx.users].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,15);
     let balance=0,revenue=0,spend=0;const advertisers=[];
-    for(const k of walletKeys.slice(0,10)){const raw=await kvGet(env,k);if(!raw)continue;const w=JSON.parse(raw);
+    for(const raw of await kvGetMany(env,walletKeys.slice(0,20))){if(!raw)continue;let w;try{w=JSON.parse(raw);}catch(e){continue;}
       balance+=w.balanceUsd||0;
       for(const e of w.ledger||[]){if(e.type==='topup')revenue+=e.amountUsd;
         if(e.type==='click')spend+=-e.amountUsd;}
       advertisers.push({advertiser:w.advertiser,balanceUsd:w.balanceUsd,
         ledger:(w.ledger||[]).slice(-20).reverse()});}
     const campaigns=[];
-    for(const k of campaignKeys.slice(0,10)){const raw=await kvGet(env,k);if(raw)campaigns.push(JSON.parse(raw));}
-    const pendingTopups=[];
-    for(const k of topupKeys){const raw=await kvGet(env,k);if(!raw)continue;const t=JSON.parse(raw);
-      if(t.status==='pending')pendingTopups.push(t);}
-    let chatSamples=0,chatScore=0;
-    for(const k of qualityKeys.slice(0,10)){const raw=await kvGet(env,k);if(!raw)continue;
-      try{const q=JSON.parse(raw);chatSamples+=q.n||q.count||0;
-        chatScore+=(q.avgScore||0)*(q.n||q.count||0);}catch(e){}}
+    for(const raw of await kvGetMany(env,campaignKeys.slice(0,20))){if(raw)try{campaigns.push(JSON.parse(raw));}catch(e){}}
+    const pendingTopups=[],allTopups=[];
+    for(const raw of await kvGetMany(env,topupKeys.slice(-30))){if(!raw)continue;let t;try{t=JSON.parse(raw);}catch(e){continue;}
+      allTopups.push(t);if(t.status==='pending')pendingTopups.push(t);}
     const creds=await paystationCreds(env);
-    return json({ok:true,users:{total:userKeys.length,verified:null,verifiedSample:verified,sampled:users.length,recent:users.slice(0,30)},
-      chat:{samples:chatSamples,avgQuality:chatSamples?+(chatScore/chatSamples).toFixed(2):null,
-        note:'aggregate quality counters only, no prompt/answer text stored'},
-      advertisers,campaigns,pendingTopups,
+    const mail=await mailCreds(env);
+    return json({ok:true,users:{...stats,recent},
+      advertisers,campaigns,pendingTopups,topups:allTopups.slice(-30).reverse(),
       money:{revenueUsd:+revenue.toFixed(2),adSpendUsd:+spend.toFixed(2),
         outstandingBalanceUsd:+balance.toFixed(2)},
       payments:{paystationConfigured:!!creds,environment:creds?.env||null,source:creds?.source||null,
         orders:orderKeys.length},
+      email:{configured:!!mail,from:mail?.from||null,source:mail?.source||null},
       providers:{ready:PROVIDERS.filter(p=>providerReady(env,p)).length,
         total:PROVIDERS.length,
         keyed:PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).length,
@@ -847,40 +916,59 @@ async function handleAdmin(req,env,u){
       calls:a.calls+x.calls,tokensIn:a.tokensIn+x.tokensIn,tokensOut:a.tokensOut+x.tokensOut}),
       {requests:0,ok:0,failed:0,calls:0,tokensIn:0,tokensOut:0});
     const qualityKeys=await kvList(env,'quality:');let qs=0,qn=0;
-    for(const k of qualityKeys){const raw=await kvGet(env,k);if(!raw)continue;
+    for(const k of qualityKeys.slice(-20)){const raw=await kvGet(env,k);if(!raw)continue;
       try{const q=JSON.parse(raw);qn+=q.count||0;qs+=q.sum||0;}catch(e){}}
     return json({ok:true,days,totals14d:tot,
       quality:{samples:qn,avgScore:qn?+(qs/qn).toFixed(2):null},
       note:'Aggregate counters from today onward; no prompt/answer text stored.'});}
   if(u.pathname==='/admin/feedback'&&req.method==='GET'){
     const keys=await kvList(env,'feedback:');const items=[];
-    for(const k of keys.slice(-200)){const raw=await kvGet(env,k);if(raw)items.push(JSON.parse(raw));}
+    for(const raw of await kvGetMany(env,keys.slice(-60))){if(raw)try{items.push(JSON.parse(raw));}catch(e){}}
     items.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     return json({ok:true,total:keys.length,items:items.slice(0,100)});}
+  if(u.pathname==='/admin/users/backfill'&&req.method==='POST'){
+    // Chunked index build: 40 users per call stays under subrequest limits.
+    if(!env.AUTH_KV)return json({error:'AUTH_KV not bound'},503);
+    const cursor=body?.cursor||undefined;
+    const r=await env.AUTH_KV.list({prefix:'user:',cursor,limit:40});
+    const idx=await readUserIndex(env);
+    const map=new Map(idx.users.map(x=>[x.email,x]));
+    let added=0;
+    for(const raw of await kvGetMany(env,r.keys.map(k=>k.name))){
+      if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
+      const sum=userSummary(usr);if(!map.has(sum.email))added++;map.set(sum.email,sum);}
+    idx.users=[...map.values()];
+    await writeUserIndex(env,idx);
+    return json({ok:true,indexed:idx.users.length,added,
+      cursor:r.list_complete?null:r.cursor,done:!!r.list_complete});}
   if((u.pathname==='/admin/users'||u.pathname==='/admin/users/export')&&req.method==='GET'){
     const q=(u.searchParams.get('q')||'').toLowerCase();
-    const userKeys=await kvList(env,'user:');const users=[];
-    for(const raw of await kvGetMany(env,userKeys.slice(0,30))){if(!raw)continue;let usr;try{usr=JSON.parse(raw);}catch(e){continue;}
-      const rec={email:usr.email,name:usr.name||'',verified:!!usr.verified,
-        disabled:!!usr.disabled,provider:usr.provider||'email',createdAt:usr.createdAt||null,
-        marketingOptIn:usr.marketingOptIn===true,marketingOptOut:usr.marketingOptOut===true,
-        consentStatus:usr.marketingOptOut?'opted_out':usr.marketingOptIn?'opted_in':'unknown',
-        consentUpdatedAt:usr.consentUpdatedAt||null};
-      if(q&&!(rec.email.includes(q)||rec.name.toLowerCase().includes(q)))continue;
-      users.push(rec);}
+    const filter=u.searchParams.get('filter')||'all';
+    const [idx,userKeys]=await Promise.all([readUserIndex(env),kvList(env,'user:')]);
+    let users=[...idx.users];
+    if(filter==='verified')users=users.filter(x=>x.verified);
+    if(filter==='unverified')users=users.filter(x=>!x.verified);
+    if(filter==='disabled')users=users.filter(x=>x.disabled);
+    if(filter==='disposable')users=users.filter(x=>x.disposable);
+    if(filter==='optin')users=users.filter(x=>x.marketingOptIn&&!x.marketingOptOut);
+    if(q)users=users.filter(x=>x.email.includes(q)||(x.name||'').toLowerCase().includes(q));
     users.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    const stats=userStats(idx.users,userKeys.length);
     if(u.pathname.endsWith('/export')){
       const onlyOptIn=u.searchParams.get('optIn')==='1';
-      const rows=users.filter(x=>!x.disabled&&!x.marketingOptOut&&(!onlyOptIn||x.marketingOptIn));
+      const rows=users.filter(x=>!x.disabled&&!x.marketingOptOut&&!x.disposable&&(!onlyOptIn||x.marketingOptIn));
       if(u.searchParams.get('format')==='json')
-        return json({ok:true,total:allUserKeys.length,matched:matchedKeys.length,exported:rows.length,limit:pageLimit,offset:pageOffset,users:rows,
-          note:'Unknown consent is not opt-in. For promotion, use optIn=1 or obtain consent; always honour opt-out.'});
+        return json({ok:true,total:stats.total,indexed:stats.indexed,matched:users.length,exported:rows.length,users:rows,
+          note:'Unknown consent is not opt-in. Disposable addresses excluded. For promotion use optIn=1.'});
       const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-      const csv=['email,name,verified,provider,createdAt,consentStatus,marketingOptIn,marketingOptOut,consentUpdatedAt',
-        ...rows.map(x=>[x.email,x.name,x.verified,x.provider,x.createdAt,x.consentStatus,x.marketingOptIn,x.marketingOptOut,x.consentUpdatedAt].map(cell).join(','))].join('\n');
+      const csv=['email,name,verified,provider,createdAt,consentStatus,marketingOptIn,marketingOptOut,consentUpdatedAt,disposable',
+        ...rows.map(x=>[x.email,x.name,x.verified,x.provider,x.createdAt,x.consentStatus,x.marketingOptIn,x.marketingOptOut,x.consentUpdatedAt,x.disposable].map(cell).join(','))].join('\n');
       return new Response(csv,{headers:{...CORS,'Content-Type':'text/csv; charset=utf-8',
         'Content-Disposition':'attachment; filename="doivo-users.csv"'}});}
-    return json({ok:true,total:allUserKeys.length,matched:matchedKeys.length,limit:pageLimit,offset:pageOffset,users});}
+    const limit=Math.min(200,Math.max(1,+(u.searchParams.get('limit')||50)));
+    const offset=Math.max(0,+(u.searchParams.get('offset')||0));
+    return json({ok:true,total:stats.total,indexed:stats.indexed,indexComplete:stats.indexComplete,
+      stats,matched:users.length,limit,offset,users:users.slice(offset,offset+limit)});}
   if(u.pathname==='/admin/users/update'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);
@@ -891,20 +979,74 @@ async function handleAdmin(req,env,u){
       if(body.marketingOptIn)usr.marketingOptOut=false;usr.consentUpdatedAt=new Date().toISOString();}
     if(typeof body.marketingOptOut==='boolean'){usr.marketingOptOut=body.marketingOptOut;
       if(body.marketingOptOut)usr.marketingOptIn=false;usr.consentUpdatedAt=new Date().toISOString();}
-    await kvPut(env,'user:'+email,JSON.stringify(usr));
+    await kvPut(env,'user:'+email,JSON.stringify(usr));await indexUpsert(env,usr);
     return json({ok:true,email,disabled:!!usr.disabled,verified:!!usr.verified,
       marketingOptIn:!!usr.marketingOptIn,marketingOptOut:!!usr.marketingOptOut});}
+
+  if(u.pathname==='/admin/users/delete'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase();
+    if(!email)return json({error:'email required'},400);
+    await kvDel(env,'user:'+email);await kvDel(env,'data:'+email);await indexRemove(env,email);
+    return json({ok:true,deleted:email});}
+  if(u.pathname==='/admin/users/resend-verify'&&req.method==='POST'){
+    const email=String(body?.email||'').trim().toLowerCase();
+    const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);
+    const usr=JSON.parse(raw);if(usr.verified)return json({ok:true,note:'already verified'});
+    const token=randHex(32),code=String(Math.floor(100000+Math.random()*900000));
+    usr.verifyHash=await sha256hex(token);usr.codeHash=await sha256hex(code);
+    usr.verifyExp=Date.now()+86400000;usr.verifySentAt=Date.now();
+    await kvPut(env,'user:'+email,JSON.stringify(usr));
+    const mail=await sendVerifyEmail(env,email,token,code,null);
+    return json({ok:mail.sent,emailSent:mail.sent,pendingSetup:mail.pendingSetup,
+      error:mail.sent?null:(mail.pendingSetup?'Email pending setup: add Resend key in Settings > Email':mail.error)});}
+  if(u.pathname==='/admin/feedback/delete'&&req.method==='POST'){
+    const id=String(body?.id||'');if(!id)return json({error:'id required'},400);
+    await kvDel(env,'feedback:'+id);return json({ok:true,deleted:id});}
+  if(u.pathname==='/admin/ads/reject-topup'&&req.method==='POST'){
+    const raw=await kvGet(env,'topup:'+String(body?.id||''));if(!raw)return json({error:'top-up not found'},404);
+    const rec=JSON.parse(raw);if(rec.status!=='pending')return json({error:'already '+rec.status},409);
+    rec.status='rejected';await kvPut(env,'topup:'+rec.id,JSON.stringify(rec));
+    return json({ok:true,id:rec.id,status:'rejected'});}
+  if(u.pathname==='/admin/settings/email'&&req.method==='GET'){
+    const mail=await mailCreds(env);
+    return json({ok:true,email:{configured:!!mail,from:mail?.from||null,source:mail?.source||null,
+      encryptionReady:!!(await settingsKey(env)),
+      note:'Resend sends verification, welcome and opt-in promotion mail. Key is write-only, stored encrypted, never returned.'}});}
+  if(u.pathname==='/admin/settings/email'&&req.method==='POST'){
+    const apiKey=String(body?.apiKey||'').trim(),fromEmail=String(body?.fromEmail||'').trim();
+    if(!apiKey.startsWith('re_')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fromEmail.replace(/^.*<|>$/g,'')))
+      return json({error:'Resend API key (re_...) + verified from email required'},400);
+    const encRec=await encryptJson(env,{apiKey,fromEmail,updatedAt:new Date().toISOString()});
+    if(!encRec)return json({error:'setup pending: SETTINGS_ENCRYPTION_KEY secret missing',setupPending:true},503);
+    await kvPut(env,'settings:email',JSON.stringify(encRec));
+    mailCredsCache=null;mailCredsAt=0;
+    return json({ok:true,configured:true,from:fromEmail});}
+  if(u.pathname==='/admin/settings/email/test'&&req.method==='POST'){
+    const to=String(body?.to||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))return json({error:'test email required'},400);
+    const mail=await sendMail(env,to,'Doivo email test',
+      '<p>Email is working. Verification codes, welcome mail and opt-in updates will send from this address.</p><p>Doivo</p>');
+    return json({ok:mail.sent,sent:mail.sent,pendingSetup:mail.pendingSetup,
+      error:mail.sent?null:(mail.pendingSetup?'Email pending setup':mail.error)});}
+  if(u.pathname==='/admin/promo/preview'&&req.method==='GET'){
+    const idx=await readUserIndex(env);
+    const eligible=idx.users.filter(x=>x.marketingOptIn&&!x.marketingOptOut&&!x.disabled&&!x.disposable);
+    const mail=await mailCreds(env);
+    return json({ok:true,eligible:eligible.length,totalIndexed:idx.users.length,
+      emailConfigured:!!mail,
+      note:'Promotion sends only to explicit opt-in users. No bulk send from admin yet: use Resend Broadcasts/SES with DKIM, SPF, DMARC, unsubscribe and suppression list.'});}
   if(u.pathname==='/admin/settings/general'&&req.method==='GET'){
     const raw=await kvGet(env,'settings:general');
     return json({ok:true,settings:raw?JSON.parse(raw):{adsEnabled:true,announcement:''},
       system:{authStorage:env.AUTH_KV?'kv':'memory',adsStorage:env.ADS_KV?'kv':'memory',
-        verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?'resend':'pending setup',
+        verificationEmail:(await mailCreds(env))?'resend':'pending setup',
         oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),
                github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},
         accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||'').trim(),
         adminPasswordSet:!!(await adminPwRecord(env))||!!env.ADMIN_PASSWORD}});}
   if(u.pathname==='/admin/settings/general'&&req.method==='POST'){
     const settings={adsEnabled:body?.adsEnabled!==false,
+      signupsEnabled:body?.signupsEnabled!==false,
       announcement:String(body?.announcement||'').slice(0,200),
       updatedAt:new Date().toISOString()};
     await kvPut(env,'settings:general',JSON.stringify(settings));

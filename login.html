@@ -30,6 +30,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <label>Name<input class="field" id="authName" autocomplete="name"></label>
 <label>Email<input class="field" id="authEmail" type="email" required autocomplete="email"></label>
 <label>Password<input class="field" id="authPw" type="password" required minlength="8" autocomplete="current-password"></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0"><input type="checkbox" id="authOptIn" style="width:auto;margin-top:3px"> Email me product updates and tips (optional, unsubscribe anytime)</label>
 <button class="btn v" type="submit" id="authSubmit">Create account</button>
 <button class="btn g" type="button" id="authToggle">Already have an account? Log in</button>
 <p class="meta" id="authMsg" style="margin-top:10px"></p></form>
@@ -37,6 +38,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <h4>Enter verification code</h4><p class="meta">We emailed a 6-digit code (and a verification link). Enter the code to finish creating your account — a welcome mail follows.</p>
 <label>Code<input class="field" id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>
 <button class="btn v" type="submit">Verify account</button>
+<button class="btn g" type="button" id="resendBtn">Resend code</button>
 <p class="meta" id="verifyMsg" style="margin-top:10px"></p></form>
 </div></div></section>
 <footer><div class="foot"><div class="brand"><img src="assets/doivo-logo.svg" alt="Doivo AI"><p>Free AI agent for every language. No key, no card — we provide the APIs.</p></div><div><h4>Product</h4><a href="/chat">Chat</a><a href="/models">Models</a><a href="/desktop">Desktop</a><a href="/skills">Skills</a><a href="/download">Download</a></div><div><h4>Company</h4><a href="https://ads.doivoai.com" target="_blank" rel="noopener">Advertise</a><a href="https://github.com/visualfizzagency/doivo">GitHub</a></div><div><h4>Resources</h4><a href="/docs">Docs</a><a href="/settings">Settings</a><a href="/login">Log in</a></div><div><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div><div class="footbar"><span>© 2026 Doivo · Free forever, $0</span><span class="dir-badges" style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap"><a href="https://twelve.tools" target="_blank" rel="noopener" title="Featured on Twelve Tools"><img src="https://twelve.tools/badge0-light.svg" alt="Featured on Twelve Tools" width="150" height="40" loading="lazy"></a><a href="https://aiagentsdirectory.com" target="_blank" rel="noopener" title="Featured on AI Agents Directory"><img src="https://aiagentsdirectory.com/featured-badge.svg" alt="Featured on AI Agents Directory" width="150" loading="lazy"></a></span></div></footer></div>
@@ -57,13 +59,13 @@ $('authForm').onsubmit=async e=>{e.preventDefault();
  if(!GW){$('authMsg').textContent='Login setup pending — account creation opens once our auth gateway is deployed.';return;}
  const email=$('authEmail').value.trim();
  try{const r=await fetch(GW+'/auth/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({email,password:$('authPw').value,name:$('authName').value.trim()})});
+   body:JSON.stringify({email,password:$('authPw').value,name:$('authName').value.trim(),marketingOptIn:$('authOptIn').checked})});
   const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
   if(mode==='register'){$('authMsg').textContent=j.note||'Account created — check your email for the verification code.';
     $('verifyForm').style.display='block';}
   else{localStorage.setItem('doivo_session',j.token);localStorage.setItem('doivo_user',JSON.stringify(j.user));
     location.href=next;}
- }catch(err){$('authMsg').textContent=err.message;}};
+ }catch(err){$('authMsg').textContent=err.message;if(/not verified/.test(err.message))$('verifyForm').style.display='block';}};
 $('verifyForm').onsubmit=async e=>{e.preventDefault();if(!GW)return;
  try{const r=await fetch(GW+'/auth/verify',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({email:$('authEmail').value.trim(),code:$('verifyCode').value.trim()})});
@@ -71,6 +73,11 @@ $('verifyForm').onsubmit=async e=>{e.preventDefault();if(!GW)return;
   $('verifyMsg').textContent='Verified Welcome mail sent — now log in.';
   if(mode!=='login')$('authToggle').click();
  }catch(err){$('verifyMsg').textContent=err.message;}};
+$('resendBtn').onclick=async()=>{if(!GW)return;$('resendBtn').disabled=true;
+ try{const r=await fetch(GW+'/auth/resend-verify',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({email:$('authEmail').value.trim()})});const j=await r.json();
+  $('verifyMsg').textContent=j.note||j.error||'Done';}catch(e){$('verifyMsg').textContent=e.message;}
+ setTimeout(()=>$('resendBtn').disabled=false,60000);};
 // verification link landing: ?verify=token&email=
 (async()=>{const q=new URLSearchParams(location.search);
  if(q.get('verify')){$('verifyForm').style.display='block';
