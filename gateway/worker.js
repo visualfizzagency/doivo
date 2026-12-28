@@ -163,14 +163,57 @@ async function sendWelcomeEmail(env,email,name,origin){
 // --- User index: one KV record with a summary per user so admin can list,
 // search, count and export 4000+ users in ONE subrequest (KV get per user
 // blows the Worker subrequest limit). Backfilled in chunks by admin.
-const DISPOSABLE=new Set(['maildrop.cc','tempmail.com','temp-mail.org','10minutemail.com','guerrillamail.com','yopmail.com','throwaway.email','fakeinbox.com','sharklasers.com','getnada.com','mailinator.com','dispostable.com','trashmail.com','emailondeck.com','moakt.com','tempinbox.com','burnermail.io','inboxkitten.com','mohmal.com','tempail.com','luxusmail.org','mail.tm','tempmailo.com','anonbox.net','disposablemail.com','spamgourmet.com','mytemp.email','tmpmail.org','tmpmail.net','mailnesia.com','armyspy.com','cuvox.de','dayrep.com','einrot.com','fleckens.hu','gustr.com','jourrapide.com','rhyta.com','superrito.com','teleworm.us']);
+// Disposable / temp-mail blocking. Three layers, checked on registration,
+// email verification, resend and OAuth signup:
+//  1. Upstream community list (112k+ domains), fetched at runtime and
+//     refreshed every 24h per isolate (Cloudflare edge-cached), so new
+//     temp-mail domains are blocked without a redeploy.
+//  2. Embedded core list of well-known services (works if upstream is down).
+//  3. Name patterns for brand-new variants not listed yet.
+// Real mailbox providers are allowlisted so an upstream false positive or a
+// subdomain entry can never block Gmail/Outlook/etc.
+const DISPOSABLE_CORE=new Set(['maildrop.cc','tempmail.com','temp-mail.org','temp-mail.io','tempmail.io','10minutemail.com','10minutemail.net','guerrillamail.com','guerrillamail.net','guerrillamail.org','guerrillamail.biz','guerrillamail.de','guerrillamail.info','yopmail.com','yopmail.fr','yopmail.net','throwaway.email','throwawaymail.com','fakeinbox.com','sharklasers.com','getnada.com','nada.email','mailinator.com','mailinator.net','dispostable.com','trashmail.com','trashmail.net','emailondeck.com','moakt.com','moakt.cc','tempinbox.com','burnermail.io','inboxkitten.com','mohmal.com','tempail.com','luxusmail.org','mail.tm','tempmailo.com','anonbox.net','disposablemail.com','spamgourmet.com','mytemp.email','tmpmail.org','tmpmail.net','mailnesia.com','armyspy.com','cuvox.de','dayrep.com','einrot.com','fleckens.hu','gustr.com','jourrapide.com','rhyta.com','superrito.com','teleworm.us','minuteinbox.com','tempmailaddress.com','tempmail.ninja','tempmail.plus','tempmail.dev','tmpeml.com','tmpmail.com','tempemail.com','tempemail.net','temporarymail.com','temporary-email.com','fakemail.net','fakemailgenerator.com','generator.email','emailfake.com','fake-email.com','disposableemail.com','disposable-email.com','mailcatch.com','mailforspam.com','spambox.us','spamfree24.org','spamgourmet.net','spambog.com','spaml.com','incognitomail.org','anonymbox.com','deadaddress.com','e4ward.com','haltospam.com','kasmail.com','mailexpire.com','mailhazard.com','mailmoat.com','mailshell.com','meltmail.com','mintemail.com','mymail-in.net','no-spam.ws','noclickemail.com','nomail.xl.cx','nospamfor.us','nowmymail.com','pookmail.com','proxymail.eu','rcpt.at','safetymail.info','sendspamhere.com','sneakemail.com','soodonims.com','spamavert.com','spamcon.org','spamex.com','spamhole.com','spamify.com','spaminator.de','spamkill.info','spaml.de','spammotel.com','spamoff.de','spamsalad.in','spamslicer.com','spamspot.com','spamthis.co.uk','spamtrail.com','tempalias.com','tempe-mail.com','tempemail.biz','tempemail.co.za','tempinbox.co.uk','tempmail.eu','tempmail.it','tempmail.us','tempmail2.com','tempmailer.com','tempmailer.de','tempmails.net','temporaryemail.net','temporaryemail.us','temporaryinbox.com','thankyou2010.com','thisisnotmyrealemail.com','throwawayemailaddress.com','tmail.ws','tmpmail.ws','trash-mail.at','trash-mail.com','trash-mail.de','trash2009.com','trashemail.de','trashmail.at','trashmail.de','trashmail.me','trashmail.ws','trashmailer.com','trashmails.com','trbvm.com','trbvo.com','tyldd.com','uggsrock.com','veryrealemail.com','viditag.com','viewcastmedia.com','vomoto.com','wasteland.rfc822.org','weg-werf-email.de','wegwerfemail.de','wegwerfmail.de','wegwerfmail.info','wegwerfmail.net','wegwerfmail.org','wh4f.org','whyspam.me','willselfdestruct.com','winemaven.info','wronghead.com','wuzup.net','wuzupmail.net','xagloo.com','xemaps.com','xents.com','xmaily.com','xoxy.net','xyzfree.net','yapped.net','yeah.net','yep.it','yogamaven.com','yopmail.pp.ua','yuurok.com','za.com','zehnminuten.de','zehnminutenmail.de','zippymail.info','zoemail.com','zoemail.net','zoemail.org','zomg.info']);
+const REAL_MAIL_PROVIDERS=new Set(['gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','msn.com','yahoo.com','yahoo.co.uk','yahoo.in','ymail.com','icloud.com','me.com','mac.com','proton.me','protonmail.com','pm.me','aol.com','gmx.com','gmx.net','mail.com','zoho.com','zohomail.com','yandex.com','yandex.ru','qq.com','163.com','126.com','naver.com','daum.net','fastmail.com','tutanota.com','tuta.io','doivoai.com']);
+const DISPOSABLE_PATTERN=/(tempmail|temp-mail|tmpmail|tmp-mail|10minutemail|10-minutemail|minuteinbox|maildrop|guerrillamail|yopmail|mailinator|throwaway-?mail|disposable-?mail|fake-?inbox|fake-?email|trash-?mail|burner-?mail|emailondeck|inboxkitten|mohmal|getnada|tempinbox|temporary-?mail|temporary-?email|spamgourmet|mailnesia|dispostable|anonbox|mytemp\.|tempmailo|tempail)/;
+const emailDomain=email=>String(email||'').trim().toLowerCase().split('@').pop().replace(/\.$/,'');
+function domainOrParentIn(set,domain){let d=domain;while(d&&d.includes('.')){if(set.has(d))return true;d=d.slice(d.indexOf('.')+1);}return false;}
+function isDisposableDomainSync(domain){
+  domain=String(domain||'').toLowerCase().replace(/\.$/,'');
+  if(!domain||domainOrParentIn(REAL_MAIL_PROVIDERS,domain))return false;
+  return domainOrParentIn(DISPOSABLE_CORE,domain)||DISPOSABLE_PATTERN.test(domain);}
+const DISPOSABLE_LIST_URL='https://disposable.github.io/disposable-email-domains/domains.txt';
+let disposableRemote=null,disposableRemoteAt=0,disposableRemotePromise=null;
+async function loadDisposableRemote(){
+  if(disposableRemote&&Date.now()-disposableRemoteAt<86400000)return disposableRemote;
+  if(disposableRemotePromise)return disposableRemotePromise;
+  disposableRemotePromise=(async()=>{
+    try{
+      const r=await fetch(DISPOSABLE_LIST_URL,{cf:{cacheTtl:86400,cacheEverything:true}});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const text=await r.text();
+      const set=new Set();
+      for(const line of text.split('\n')){const d=line.trim().toLowerCase();if(d&&d.includes('.'))set.add(d);}
+      if(set.size<10000)throw new Error('list too small: '+set.size);
+      disposableRemote=set;disposableRemoteAt=Date.now();
+    }catch(e){/* keep stale list / core fallback; retry next request */}
+    disposableRemotePromise=null;
+    return disposableRemote;
+  })();
+  return disposableRemotePromise;}
+async function isDisposableEmail(email){
+  const domain=emailDomain(email);
+  if(!domain||domainOrParentIn(REAL_MAIL_PROVIDERS,domain))return false;
+  if(isDisposableDomainSync(domain))return true;
+  const remote=await loadDisposableRemote();
+  return !!(remote&&domainOrParentIn(remote,domain));}
+const disposableError=()=>json({error:'Temporary / disposable email addresses are not allowed. Use a real email address or Google login.',code:'disposable_email'},400);
 const userSummary=usr=>({email:String(usr.email||'').toLowerCase(),name:usr.name||'',
   verified:!!usr.verified,disabled:!!usr.disabled,provider:usr.provider||'email',
   createdAt:usr.createdAt||null,marketingOptIn:usr.marketingOptIn===true,
   marketingOptOut:usr.marketingOptOut===true,
   consentStatus:usr.marketingOptOut?'opted_out':usr.marketingOptIn?'opted_in':'unknown',
   consentUpdatedAt:usr.consentUpdatedAt||null,
-  disposable:DISPOSABLE.has(String(usr.email||'').split('@')[1]||'')});
+  disposable:isDisposableDomainSync(emailDomain(usr.email))});
 async function readUserIndex(env){try{const raw=await kvGet(env,'uindex:all');
   const j=raw?JSON.parse(raw):null;return j&&Array.isArray(j.users)?j:{users:[],updatedAt:null};}catch(e){return {users:[],updatedAt:null};}}
 async function writeUserIndex(env,idx){idx.updatedAt=new Date().toISOString();
@@ -202,8 +245,7 @@ async function handleAuth(req,env,u){
     const email=String(body?.email||'').trim().toLowerCase(),pw=String(body?.password||''),name=String(body?.name||'').slice(0,80);
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
       return json({error:'valid email + password (8+ chars) required'},400);
-    if(DISPOSABLE.has(email.split('@')[1]))
-      return json({error:'disposable email addresses are not allowed, use a real email or Google login'},400);
+    if(await isDisposableEmail(email))return disposableError();
     const rip=req.headers.get('cf-connecting-ip')||'unknown';
     const rh=(hits.get('reg:'+rip)||[]).filter(t=>Date.now()-t<3600000);
     if(rh.length>=5)return json({error:'too many signups from this network, try later'},429);
@@ -225,6 +267,7 @@ async function handleAuth(req,env,u){
       ...(env.AUTH_DEV_RETURN_TOKEN==='1'?{devVerifyToken:token}:{})},201);}
   if(u.pathname==='/auth/verify'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase(),token=String(body?.token||''),code=String(body?.code||'').trim();
+    if(await isDisposableEmail(email))return disposableError();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'account not found'},404);
     const user=JSON.parse(raw);
     if(user.verified)return json({ok:true,verified:true});
@@ -239,6 +282,7 @@ async function handleAuth(req,env,u){
       welcomePendingSetup:welcome.pendingSetup});}
   if(u.pathname==='/auth/resend-verify'&&req.method==='POST'){
     const email=String(body?.email||'').trim().toLowerCase();
+    if(await isDisposableEmail(email))return disposableError();
     const raw=await kvGet(env,'user:'+email);
     if(!raw||JSON.parse(raw).verified)
       return json({ok:true,note:'If that account needs verification, a new code is on its way.'});
@@ -331,6 +375,7 @@ async function handleAuth(req,env,u){
       }
     }catch(e){return json({error:String(e.message||e)},502);}
     if(!email)return json({error:'no verified email from '+provider},400);
+    if(await isDisposableEmail(email))return disposableError();
     const existing=await kvGet(env,'user:'+email);
     const user=existing?JSON.parse(existing):{email,name,verified:true,provider,createdAt:new Date().toISOString()};
     user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
@@ -1008,6 +1053,7 @@ async function handleAdmin(req,env,u){
     const email=String(body?.email||'').trim().toLowerCase();
     const raw=await kvGet(env,'user:'+email);if(!raw)return json({error:'user not found'},404);
     const usr=JSON.parse(raw);if(usr.verified)return json({ok:true,note:'already verified'});
+    if(await isDisposableEmail(email))return disposableError();
     const token=randHex(32),code=String(Math.floor(100000+Math.random()*900000));
     usr.verifyHash=await sha256hex(token);usr.codeHash=await sha256hex(code);
     usr.verifyExp=Date.now()+86400000;usr.verifySentAt=Date.now();
@@ -1328,7 +1374,7 @@ export default { async fetch(req,env){ try{
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",stt:"groq+gemini+siliconflow-v3",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
-      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",disposableEmailBlock:{coreDomains:DISPOSABLE_CORE.size,upstreamDomains:disposableRemote?disposableRemote.size:0,upstreamUpdatedAt:disposableRemoteAt?new Date(disposableRemoteAt).toISOString():null,refreshHours:24},oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
       keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0]),providerHealth:Object.fromEntries(Object.entries(provHealth).map(([k,v])=>[k,{ok:+v.ok.toFixed(2),latMs:Math.round(v.lat),samples:v.n}]))});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){
