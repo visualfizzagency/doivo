@@ -122,6 +122,14 @@ async function jwtVerify(env,token){try{const[h,b,s]=token.split('.');if(!h||!b|
   const ok=await crypto.subtle.verify('HMAC',key,unb64u(s),enc.encode(h+'.'+b));if(!ok)return null;
   const payload=JSON.parse(new TextDecoder().decode(unb64u(b)));
   return payload.exp>Math.floor(Date.now()/1000)?payload:null;}catch(e){return null;}}
+async function oauthStateSign(env,payload){const secret=env.AUTH_JWT_SECRET;if(!secret)throw new Error('AUTH_JWT_SECRET not configured');
+  const body=b64u(enc.encode(JSON.stringify({...payload,exp:Date.now()+600000,nonce:randHex(8)})));
+  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return body+'.'+b64u(await crypto.subtle.sign('HMAC',key,enc.encode(body)));}
+async function oauthStateVerify(env,state){try{const[body,sig]=String(state||'').split('.');if(!body||!sig)return null;
+  const key=await crypto.subtle.importKey('raw',enc.encode(env.AUTH_JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('HMAC',key,unb64u(sig),enc.encode(body)))return null;
+  const p=JSON.parse(new TextDecoder().decode(unb64u(body)));return p.exp>Date.now()?p:null;}catch(e){return null;}}
 async function sendMail(env,email,subject,html){
   if(!env.RESEND_API_KEY||!env.AUTH_FROM_EMAIL) return {sent:false,pendingSetup:true};
   const r=await fetch('https://api.resend.com/emails',{method:'POST',
@@ -203,17 +211,16 @@ async function handleAuth(req,env,u){
       return json({error:provider+' login setup pending (owner must add OAuth secrets)',setupPending:true},503);
     const redirectUri=u.origin+'/auth/'+provider+'/callback';
     if(!oauthMatch[2]){
-      const state=randHex(16);
       const ret=u.searchParams.get('return')||site+'chat.html';
-      await kvPut(env,'oauth:'+state,JSON.stringify({provider,ret,admin:u.searchParams.get('admin')==='1',exp:Date.now()+600000}));
+      const state=await oauthStateSign(env,{provider,ret,admin:u.searchParams.get('admin')==='1'});
       const q=new URLSearchParams({client_id:cfg.id,redirect_uri:redirectUri,scope:cfg.scope,state,
         ...(provider==='google'?{response_type:'code',access_type:'online',prompt:'select_account'}:{})});
       return Response.redirect(cfg.auth+'?'+q,302);}
     const code=u.searchParams.get('code'),state=u.searchParams.get('state');
-    const rawState=state?await kvGet(env,'oauth:'+state):null;
-    if(!code||!rawState)return json({error:'oauth state invalid'},400);
-    await kvDel(env,'oauth:'+state);
-    const st=JSON.parse(rawState);
+    let st=await oauthStateVerify(env,state);
+    if(!st&&state){const rawState=await kvGet(env,'oauth:'+state).catch(()=>null);
+      if(rawState){st=JSON.parse(rawState);await kvDel(env,'oauth:'+state).catch(()=>{});}}
+    if(!code||!st)return json({error:'oauth state invalid'},400);
     if(st.provider!==provider||Date.now()>st.exp)return json({error:'oauth state expired'},400);
     let email='',name='';
     try{
@@ -244,7 +251,7 @@ async function handleAuth(req,env,u){
     const existing=await kvGet(env,'user:'+email);
     const user=existing?JSON.parse(existing):{email,name,verified:true,provider,createdAt:new Date().toISOString()};
     user.verified=true;user.provider=user.provider||provider;if(name&&!user.name)user.name=name;
-    await kvPut(env,'user:'+email,JSON.stringify(user));
+    try{await kvPut(env,'user:'+email,JSON.stringify(user));}catch(e){if(!existing)throw e;}
     if(!existing)await sendWelcomeEmail(env,email,name,req.headers.get('Origin'));
     if(st.admin){
       const aret=/^https:\/\/(visualfizzagency\.github\.io|doivoai\.com|www\.doivoai\.com)\//.test(st.ret)?st.ret:site+'admin.html';
