@@ -926,6 +926,16 @@ async function handleAdmin(req,env,u){
     for(const raw of await kvGetMany(env,keys.slice(-60))){if(raw)try{items.push(JSON.parse(raw));}catch(e){}}
     items.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     return json({ok:true,total:keys.length,items:items.slice(0,100)});}
+
+  if(u.pathname==='/admin/users/chunk'&&req.method==='GET'){
+    // Read-only chunk for client-side aggregation when KV writes are quota-blocked.
+    if(!env.AUTH_KV)return json({error:'AUTH_KV not bound'},503);
+    const cursor=u.searchParams.get('cursor')||undefined;
+    const r=await env.AUTH_KV.list({prefix:'user:',cursor,limit:40});
+    const users=[];
+    for(const raw of await kvGetMany(env,r.keys.map(k=>k.name))){
+      if(!raw)continue;try{users.push(userSummary(JSON.parse(raw)));}catch(e){}}
+    return json({ok:true,users,cursor:r.list_complete?null:r.cursor,done:!!r.list_complete});}
   if(u.pathname==='/admin/users/backfill'&&req.method==='POST'){
     // Chunked index build: 40 users per call stays under subrequest limits.
     if(!env.AUTH_KV)return json({error:'AUTH_KV not bound'},503);

@@ -293,8 +293,23 @@ const userRow=u=>`<tr><td><span class="avatar">${initials(u)}</span><b>${esc(u.n
   <button class="btn sm danger" data-act="delete" data-email="${esc(u.email)}">Delete</button>
  </td></tr>`;
 const userTable=us=>us.length?`<table><tr><th>User</th><th>Via</th><th>Status</th><th>Joined</th><th>Actions</th></tr>${us.map(userRow).join('')}</table>`:'<p class="muted">No users match.</p>';
-let page=0;const PAGE=50;
+let page=0;const PAGE=50;let ALL_USERS=null;
 async function loadUsers(){
+ if(ALL_USERS){
+  const q=$('userQ').value.trim().toLowerCase(),f=$('userFilter').value;
+  let us=[...ALL_USERS];
+  if(f==='verified')us=us.filter(x=>x.verified);
+  if(f==='unverified')us=us.filter(x=>!x.verified);
+  if(f==='disabled')us=us.filter(x=>x.disabled);
+  if(f==='disposable')us=us.filter(x=>x.disposable);
+  if(f==='optin')us=us.filter(x=>x.marketingOptIn&&!x.marketingOptOut);
+  if(q)us=us.filter(x=>x.email.includes(q)||(x.name||'').toLowerCase().includes(q));
+  us.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  $('userCount').textContent='· '+fmt(ALL_USERS.length)+' total · '+fmt(us.length)+' matched';
+  $('userTable').innerHTML=userTable(us.slice(page*PAGE,page*PAGE+PAGE));
+  $('pageInfo').textContent='Page '+(page+1)+' of '+Math.max(1,Math.ceil(us.length/PAGE));
+  $('prevPage').disabled=page===0;$('nextPage').disabled=(page+1)*PAGE>=us.length;
+  return;}
  const q=encodeURIComponent($('userQ').value.trim());
  const f=$('userFilter').value;
  const j=await api(`/admin/users?limit=${PAGE}&offset=${page*PAGE}&filter=${f}`+(q?'&q='+q:''));
@@ -303,7 +318,15 @@ async function loadUsers(){
  $('pageInfo').textContent='Page '+(page+1)+' of '+Math.max(1,Math.ceil(j.matched/PAGE));
  $('prevPage').disabled=page===0;$('nextPage').disabled=(page+1)*PAGE>=j.matched;
  return j;}
-async function exportUsers(optIn){const q=encodeURIComponent($('userQ').value.trim());
+async function exportUsers(optIn){
+ if(ALL_USERS){const rows=ALL_USERS.filter(x=>!x.disabled&&!x.marketingOptOut&&!x.disposable&&(!optIn||x.marketingOptIn));
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=['email,name,verified,provider,createdAt,consentStatus,disposable',
+   ...rows.map(x=>[x.email,x.name,x.verified,x.provider,x.createdAt,x.consentStatus,x.disposable].map(cell).join(','))].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=optIn?'doivo-users-opt-in.csv':'doivo-users.csv';a.click();URL.revokeObjectURL(a.href);
+  toast(rows.length+' rows exported');return;}
+ const q=encodeURIComponent($('userQ').value.trim());
  const r=await fetch(GW+'/admin/users/export?format=csv'+(optIn?'&optIn=1':'')+(q?'&q='+q:''),
   {headers:{Authorization:'Bearer '+tok()}});
  if(!r.ok)throw new Error('Export failed: HTTP '+r.status);
@@ -345,19 +368,40 @@ async function loadFeedback(){try{const fb=await api('/admin/feedback');
  $('fbCount').textContent='('+fb.total+')';
  $('fbList').innerHTML=fb.items.length?fb.items.map(x=>'<p><b>'+esc(x.kind)+'</b> · '+esc(x.os||'')+' · '+esc(String(x.at).slice(0,16).replace('T',' '))+(x.rating?' · ★'+x.rating:'')+'<br>'+esc(x.message)+(x.contact?'<br><span class="muted">'+esc(x.contact)+'</span>':'')+' <button class="btn sm danger" data-act="fbdelete" data-id="'+esc(x.id||'')+'">Delete</button></p>').join('<hr>'):'No feedback yet.';
  }catch(e){$('fbList').textContent=e.message;}}
+function clientStats(users,total){
+ const byProvider={},byDay={};let verified=0,disabled=0,disposable=0,optIn=0,optOut=0,today=0,d7=0,d30=0;
+ const now=Date.now();
+ for(const x of users){if(x.verified)verified++;if(x.disabled)disabled++;
+  if(x.disposable)disposable++;if(x.marketingOptIn)optIn++;if(x.marketingOptOut)optOut++;
+  byProvider[x.provider]=(byProvider[x.provider]||0)+1;
+  const t=Date.parse(x.createdAt||'');if(t){const day=new Date(t).toISOString().slice(0,10);
+   byDay[day]=(byDay[day]||0)+1;const age=now-t;
+   if(age<86400000)today++;if(age<7*86400000)d7++;if(age<30*86400000)d30++;}}
+ const days=[];for(let i=13;i>=0;i--){const d=new Date(now-i*86400000).toISOString().slice(0,10);
+  days.push({date:d,signups:byDay[d]||0});}
+ return {total,indexed:users.length,uniqueEmails:new Set(users.map(x=>x.email)).size,
+  verified,unverified:users.length-verified,disabled,disposable,optIn,optOut,byProvider,
+  joinedToday:today,joined7d:d7,joined30d:d30,signupDays:days,indexComplete:true,
+  recent:[...users].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,15)};}
 async function ensureIndex(stats){
- if(!stats||stats.indexComplete)return;
+ if(!stats||stats.indexComplete)return null;
  $('indexBanner').classList.remove('hidden');
- let cursor=null,guard=0;
+ $('indexNote').textContent='Reading every user record so the full list, search and counts are exact.';
+ let cursor=null,guard=0;const map=new Map();
  while(guard++<300){
-  const j=await api('/admin/users/backfill',{method:'POST',body:JSON.stringify({cursor})});
+  const j=await api('/admin/users/chunk'+(cursor?'?cursor='+encodeURIComponent(cursor):''));
+  for(const x of j.users)map.set(x.email,x);
   cursor=j.cursor;
-  const pct=stats.total?Math.min(100,Math.round(100*j.indexed/stats.total)):100;
+  const pct=stats.total?Math.min(100,Math.round(100*map.size/stats.total)):100;
   $('indexBar').style.width=pct+'%';
-  $('indexCount').textContent=fmt(j.indexed)+' of '+fmt(stats.total)+' users indexed ('+pct+'%)';
+  $('indexCount').textContent=fmt(map.size)+' of '+fmt(stats.total)+' users loaded ('+pct+'%)';
   if(j.done)break;}
- $('indexNote').textContent='User index complete. Counts below are exact, deduplicated by email.';
- setTimeout(()=>$('indexBanner').classList.add('hidden'),4000);}
+ ALL_USERS=[...map.values()];
+ $('indexNote').textContent='All users loaded. Counts are exact, deduplicated by email.';
+ setTimeout(()=>$('indexBanner').classList.add('hidden'),3500);
+ // Persist index server-side for next time (best effort, KV quota may block today)
+ api('/admin/users/backfill',{method:'POST',body:JSON.stringify({cursor:null})}).catch(()=>{});
+ return clientStats(ALL_USERS,stats.total);}
 async function enter(){
  const settled=await Promise.allSettled([
   api('/admin/overview'),api('/admin/providers'),api('/admin/usage'),
@@ -395,8 +439,28 @@ async function enter(){
  $('byProvider').innerHTML='<table><tr><th>Method</th><th>Users</th></tr>'+
   Object.entries(u.byProvider).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${pill(k,'vio')}</td><td><b>${fmt(v)}</b></td></tr>`).join('')+'</table>';
  $('recentUsers').innerHTML=userTable(u.recent.slice(0,10));
- await ensureIndex(u);
- if(!u.indexComplete){await enter();return;}
+ const cs=await ensureIndex(u);
+ if(cs){Object.assign(u,cs);
+  $('sideUsers').textContent=fmt(u.total)+' users · '+fmt(u.verified)+' verified';
+  $('kUsersSub').textContent=fmt(u.uniqueEmails)+' unique emails · '+fmt(u.indexed)+' loaded';
+  $('kVerified').textContent=fmt(u.verified);
+  $('kVerifiedSub').textContent=fmt(u.unverified)+' unverified · '+fmt(u.disabled)+' disabled';
+  $('kJoined').textContent=fmt(u.joined7d);
+  $('kJoinedSub').textContent=fmt(u.joinedToday)+' today · '+fmt(u.joined30d)+' in 30 days';
+  $('kOptIn').textContent=fmt(u.optIn);
+  $('kOptInSub').textContent=fmt(u.optOut)+' opted out · '+fmt(u.disposable)+' disposable';
+  $('eOptIn').textContent=fmt(u.optIn);$('eUnv').textContent=fmt(u.unverified);$('eDisp').textContent=fmt(u.disposable);
+  const m2=Math.max(1,...u.signupDays.map(d=>d.signups));
+  $('signupBar').innerHTML=u.signupDays.map(d=>`<div title="${d.date}: ${d.signups}" style="height:${Math.max(3,100*d.signups/m2)}%"></div>`).join('');
+  $('signupNote').textContent='Exact from all '+fmt(u.indexed)+' user records.';
+  $('byProvider').innerHTML='<table><tr><th>Method</th><th>Users</th></tr>'+
+   Object.entries(u.byProvider).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${pill(k,'vio')}</td><td><b>${fmt(v)}</b></td></tr>`).join('')+'</table>';
+  $('recentUsers').innerHTML=userTable(u.recent.slice(0,10));
+  $('promoTable').innerHTML='<table>'+
+   [['Total users',fmt(u.total)],['Unique emails',fmt(u.uniqueEmails)],
+    ['Promotion eligible (opt-in)',fmt(u.optIn)],['Opted out',fmt(u.optOut)],
+    ['Disposable excluded',fmt(u.disposable)],['Unverified',fmt(u.unverified)]]
+   .map(([k,v])=>`<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('')+'</table>';}
  await loadUsers();await loadFeedback();
  $('provTable').innerHTML=`<table><tr><th>Provider</th><th>Model</th><th>Keys</th><th>Status</th></tr>${
   prov.providers.map(p=>`<tr><td><b>${esc(p.id)}</b><br><span class="muted">${esc(p.base)}</span></td>
