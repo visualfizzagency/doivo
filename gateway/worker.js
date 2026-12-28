@@ -35,13 +35,26 @@ const PROVIDERS = [
  ["baidu-qianfan","https://qianfan.baidubce.com/v2","ERNIE-4.5-Turbo-128K","BAIDU_QIANFAN_API_KEY"],
  ["modelscope","https://api-inference.modelscope.cn/v1","Qwen/Qwen3.5-397B-A17B","MODELSCOPE_API_KEY"],
  ["tavily-search","https://api.tavily.com","tavily","TAVILY_API_KEY"], // search only, handled in /search; 1000 credits/mo free
- ["cloudflare-workers-ai","https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1","@cf/meta/llama-3.1-8b-instruct-fast","CLOUDFLARE_API_TOKEN"],
+ ["cloudflare-workers-ai","https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1","@cf/meta/llama-3.3-70b-instruct-fp8-fast","CLOUDFLARE_API_TOKEN"], // 10k Neurons/day free; needs account id too
  ["xai-grok","https://api.x.ai/v1","grok-4.3","XAI_API_KEY"], // NOT free: prepaid credits only
- // no-key lanes (verified live 20 Dec 2026)
+ // PENDING-KEY adapters (added 29 Dec 2026, endpoints verified unauthenticated
+ // 401; NOT live and NOT free tiers — each needs an owner-supplied key with
+ // paid/prepaid credit, so they sit in the fallback tail, never in LANES):
+ ["mistral","https://api.mistral.ai/v1","mistral-small-latest","MISTRAL_API_KEY"], // free Experiment API tier discontinued Nov 2026
+ ["together","https://api.together.ai/v1","Qwen/Qwen3.8-Flash","TOGETHER_API_KEY"], // prepaid, no free trial ($15 first purchase)
+ ["deepseek","https://api.deepseek.com","deepseek-flash","DEEPSEEK_API_KEY"], // prepaid balance, no free tier
+ ["huggingface","https://router.huggingface.co/v1","deepseek-ai/DeepSeek-V4.1-Flash:fastest","HF_TOKEN"], // no free inference credits
+ ["ovh-ai","https://oai.endpoints.kepler.ai.cloud.ovh.net/v1","gpt-oss-120b","OVH_API_KEY"], // anonymous tested 429 unusable; keyed tier is paid
+ // GitHub Models deliberately NOT added: fully retired 30 Jul 2026, its
+ // endpoint now returns HTTP 200 plain-text "OK" — a poison lane.
+ // no-key lanes (verified live 20 Dec 2026; pollinations re-verified 29 Dec)
  ["kilo-gateway","https://ai-gateway.kilo.ai/api/v1","kilo-auto/free",null],
  ["pollinations","https://text.pollinations.ai","openai-fast",null], // POST /openai
 ];
 const SEARCH_ONLY=new Set(['tavily-search']); // never a chat lane
+// Adapters that exist in code but are NOT free/live until the owner adds a
+// key with credit. Reported as pending in /health + /admin/providers.
+const PENDING_KEY_ADAPTERS=new Set(['mistral','together','deepseek','huggingface','ovh-ai','xai-grok']);
 const rr = {}, cooldown = {}, hits = new Map(); // isolate-local state
 const adMem = new Map(); // fallback ad counters if no KV binding (resets on isolate recycle)
 const ALLOWED_ORIGINS = ["https://visualfizzagency.github.io","https://doivoai.com","https://www.doivoai.com","https://ads.doivoai.com","http://localhost:8000","http://127.0.0.1:8000","tauri://localhost","http://tauri.localhost","https://tauri.localhost"];
@@ -68,7 +81,7 @@ async function adStats(env,campaign,from,to){ const days=[]; let d=new Date(from
   const ti=days.reduce((a,x)=>a+x.impressions,0), tc=days.reduce((a,x)=>a+x.clicks,0);
   return {campaign,from,to,storage:env.ADS_KV?"kv":"memory (bind ADS_KV for persistence)",
     totals:{impressions:ti,clicks:tc,ctr:ti?+(100*tc/ti).toFixed(2):0},days}; }
-const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"],CLOUDFLARE_API_TOKEN:["CLOUDFLARE_WORKERS_AI_TOKEN","CF_API_TOKEN"]};
+const ENV_ALIASES={ZAI_API_KEY:["ZHIPU_API_KEY"],VERCEL_AI_GATEWAY_KEY:["VERCEL_API_KEY"],CLOUDFLARE_API_TOKEN:["CLOUDFLARE_WORKERS_AI_TOKEN","CF_API_TOKEN"],HF_TOKEN:["HUGGINGFACE_API_KEY","HF_API_KEY"],OVH_API_KEY:["OVH_AI_API_KEY"]};
 function keys(env,name){if(!name)return[];const names=[name,...(ENV_ALIASES[name]||[])];
  return names.flatMap(n=>env[n]?env[n].split(",").map(s=>s.trim().replace(/^[\"\']|[\"\']$/g,"")).filter(Boolean):[])}
 function providerReady(env,p){return !p[3]||(keys(env,p[3]).length>0&&(p[0]!=="cloudflare-workers-ai"||!!(env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID)))}
@@ -631,14 +644,19 @@ function classifyTask(messages,enabledSkills){
 // strong keyed lanes still get first shot on hard tasks but with a hard
 // per-provider timeout + failure cooldown (below), so a dead lane costs
 // seconds, not the whole request.
-const LANES={website:["groq","kilo-gateway","pollinations","z-ai-glm","openrouter"],coding:["groq","kilo-gateway","pollinations","nvidia-nim","z-ai-glm","openrouter"],
- reasoning:["groq","kilo-gateway","pollinations","openrouter","nvidia-nim"],
- math:["groq","kilo-gateway","pollinations","openrouter","nvidia-nim"],
- writing:["gemini","kilo-gateway","pollinations","cohere","z-ai-glm"],
- translation:["gemini","kilo-gateway","pollinations","z-ai-glm"],
- research:["gemini","kilo-gateway","pollinations","openrouter"],
+// 29 Dec audit: cerebras/sambanova/fireworks/cloudflare were in PROVIDERS
+// but in NO lane, so the fastest silicon sat behind every preferred lane.
+// They are lane members now (inert until their key exists). Paid
+// pending-key adapters stay out of LANES on purpose (fallback tail only).
+const LANES={website:["groq","kilo-gateway","cerebras","pollinations","z-ai-glm","gemini","openrouter"],
+ coding:["groq","cerebras","kilo-gateway","pollinations","nvidia-nim","z-ai-glm","sambanova","openrouter"],
+ reasoning:["groq","cerebras","kilo-gateway","pollinations","openrouter","nvidia-nim","sambanova"],
+ math:["groq","cerebras","kilo-gateway","pollinations","openrouter","nvidia-nim","sambanova"],
+ writing:["gemini","kilo-gateway","pollinations","cohere","z-ai-glm","sambanova"],
+ translation:["gemini","kilo-gateway","pollinations","z-ai-glm","groq"],
+ research:["gemini","kilo-gateway","pollinations","openrouter","groq"],
  "long-doc":["gemini","kilo-gateway","pollinations","dashscope-qwen","openrouter"],
- "fast-chat":["kilo-gateway","pollinations","groq","gemini"]};
+ "fast-chat":["kilo-gateway","groq","cerebras","pollinations","sambanova","gemini","cloudflare-workers-ai","fireworks"]};
 function laneOrder(providers,task){
  const pref=LANES[task]||[];
  return [...providers].sort((a,b)=>{
@@ -721,48 +739,190 @@ async function logUsage(env,rec){
   if(rec.task)cur.byTask[rec.task]=(cur.byTask[rec.task]||0)+1;
   await kv.put(k,JSON.stringify(cur));}catch(e){}}
 const provCooldown={}; // provider id -> until (isolate-local, 22 Dec fix)
-const provHealth={}; // id -> {ok,lat} EWMA, isolate-local; smarter routing free
-function noteHealth(id,ok,ms){const h=provHealth[id]||(provHealth[id]={ok:0.7,lat:8000,n:0});
-  h.ok=h.ok*0.8+(ok?0.2:0); if(ms)h.lat=h.lat*0.8+ms*0.2; h.n++;}
-function healthScore(id){const h=provHealth[id];if(!h||h.n<2)return 0;
-  return h.ok*2-Math.min(1,h.lat/20000);} // -1..2
+const provHealth={}; // id -> {ok,lat,n,at} EWMA, isolate-local (KV writes are
+// quota-scarce, so health is NOT persisted; priors + decay cover cold starts)
+const SPEED_PRIOR_MS={cerebras:2000,groq:2500,sambanova:3000,fireworks:3000,
+ "kilo-gateway":4000,gemini:4500,"cloudflare-workers-ai":4000,"z-ai-glm":5000,
+ pollinations:6000,openrouter:7000,"nvidia-nim":8000};
+function noteHealth(id,ok,ms){const h=provHealth[id]||(provHealth[id]={ok:0.7,lat:SPEED_PRIOR_MS[id]||8000,n:0,at:0});
+  h.ok=h.ok*0.8+(ok?0.2:0); if(ms)h.lat=h.lat*0.8+ms*0.2; h.n++; h.at=Date.now();}
+function healthScore(id){const h=provHealth[id];
+  // Cold start: rank by known-speed prior only (small effect, lane window
+  // in laneOrder still protects task/quality preference).
+  if(!h||h.n<2)return 0.4-Math.min(0.8,(SPEED_PRIOR_MS[id]||8000)/15000);
+  // Stale health decays back toward the prior over ~10 min so a provider
+  // that recovered is not pinned to the back forever.
+  const stale=Math.min(1,(Date.now()-h.at)/600000);
+  const lat=h.lat*(1-stale)+(SPEED_PRIOR_MS[id]||8000)*stale;
+  const ok=h.ok*(1-stale)+0.7*stale;
+  return ok*2-Math.min(1.5,lat/12000);} // roughly -1.5..2
 const failLog=[]; // last failure reasons this isolate (admin/debug, no secrets)
-async function tryProvider(env,p,body){
-  const [id,base,model,envVar]=p;
-  const attempts = envVar ? Math.max(1,keys(env,envVar).length) : 1;
+function logFail(s){failLog.push(s); if(failLog.length>50)failLog.splice(0,failLog.length-50);}
+const FAST_TIMEOUT=new Set(['groq','cerebras','sambanova','fireworks','kilo-gateway','cloudflare-workers-ai','gemini']);
+// Only fields every OpenAI-compatible lane accepts; unknown client fields
+// were a source of provider 400s + pointless cooldowns.
+function providerPayload(body,id,model,stream){
+  const p={messages:body.messages,model,stream:!!stream};
+  for(const k of ['temperature','top_p','stop','presence_penalty','frequency_penalty','seed','tools','tool_choice','response_format'])
+    if(body[k]!==undefined)p[k]=body[k];
+  // Respect the client's cap (was forced to >=1500: slow bloated answers);
+  // floor 512 because reasoning lanes burn tokens before visible content.
+  p.max_tokens=Math.max(512,Math.min(4096,+body.max_tokens||1200));
+  return p;}
+function providerUrl(env,p){const realBase=p[1].replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID||"");
+  if(realBase.includes("{"))return null;
+  return p[0]==="pollinations"?realBase+"/openai":realBase+"/chat/completions";}
+function contentText(content){
+  if(typeof content==='string')return content;
+  if(Array.isArray(content))return content.map(c=>typeof c==='string'?c:(c?.text||'')).join('');
+  return '';}
+// One provider, at most 2 keys (was: every key sequentially, 20s each).
+// opts.signal = caller abort (hedge loser / deadline): never penalised in
+// health or cooldown, because the provider did nothing wrong.
+async function tryProvider(env,p,body,opts={}){
+  const [id,,model,envVar]=p;
+  const url=providerUrl(env,p); if(!url)return null;
+  const attempts=envVar?Math.min(2,Math.max(1,keys(env,envVar).length)):1;
+  const timeoutMs=opts.timeoutMs||Math.max(4000,Math.min(30000,
+    +env.DOIVO_PROVIDER_TIMEOUT_MS||(FAST_TIMEOUT.has(id)?12000:18000)));
   for(let a=0;a<attempts;a++){
-    let auth={};
-    if(envVar){ const pk=pickKey(env,envVar); if(!pk) return null;
-      auth={Authorization:"Bearer "+pk.k}; var keyIdx=pk.idx; }
-    const realBase=base.replace("{CLOUDFLARE_ACCOUNT_ID}",env.CLOUDFLARE_ACCOUNT_ID||env.CF_ACCOUNT_ID||""); if(realBase.includes("{"))return null;
-    const url = id==="pollinations" ? realBase+"/openai" : realBase+"/chat/completions";
-    // Client-pinned model names only make sense on their own provider;
-    // sending e.g. a kilo model id to groq guaranteed failure. Always use
-    // the lane's own default model unless body pins this provider.
-    const payload={...body,model:(body.doivo?.pinProvider===id&&body.model)?body.model:model,stream:false};
-    delete payload.doivo;
-    if(!payload.max_tokens||payload.max_tokens<500) payload.max_tokens=1500;
-    let r; const t0=Date.now(); const ctl=new AbortController();
-    const timer=setTimeout(()=>ctl.abort(),20000); // dead lane = 20s max, not a hang
-    try{ r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)}); }
-    catch(e){ clearTimeout(timer); noteHealth(id,false,Date.now()-t0); failLog.push(id+":"+(e.name==="AbortError"?"timeout":"net")); provCooldown[id]=Date.now()+3*60*1000; continue; }
-    clearTimeout(timer);
-    if(r.status===429||r.status===402||r.status===403){
-      if(envVar) cooldown[envVar+":"+keyIdx]=Date.now()+10*60*1000; // 10-min per-key cooldown
-      failLog.push(id+":"+r.status); provCooldown[id]=Date.now()+5*60*1000;
-      continue; // next key, then next provider
-    }
-    if(!r.ok){ failLog.push(id+":"+r.status); provCooldown[id]=Date.now()+3*60*1000; continue; }
-    const j=await r.json().catch(()=>null);
-    const msg=j?.choices?.[0]?.message;
-    const content=msg?.content;
-    if(content){ delete msg.reasoning; delete msg.reasoning_details;
-      noteHealth(id,true,Date.now()-t0); j.provider=id; j.model=j.model||model; j.cost=0; j.note="Answered by "+j.model+" via "+id+" · $0"; return j; }
-    failLog.push(id+":empty"); provCooldown[id]=Date.now()+2*60*1000;
+    if(opts.signal?.aborted)return null;
+    let auth={},keyIdx=-1;
+    if(envVar){const pk=pickKey(env,envVar); if(!pk)return null;
+      auth={Authorization:"Bearer "+pk.k}; keyIdx=pk.idx;}
+    // Client-pinned model names only make sense on their own provider.
+    const useModel=(body.doivo?.pinProvider===id&&body.model)?body.model:model;
+    const payload=providerPayload(body,id,useModel,false);
+    const t0=Date.now(); const ctl=new AbortController();
+    const onAbort=()=>ctl.abort();
+    if(opts.signal)opts.signal.addEventListener('abort',onAbort,{once:true});
+    const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+    try{
+      const r=await fetch(url,{method:"POST",signal:ctl.signal,
+        headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(payload)});
+      if(opts.signal?.aborted)return null;
+      if(!r.ok){
+        logFail(id+":"+r.status); noteHealth(id,false,Date.now()-t0);
+        if(r.status===429||r.status===402){ // quota: cool this key; provider
+          // only briefly when keyed (another key may be fine), longer no-key
+          if(envVar){cooldown[envVar+":"+keyIdx]=Date.now()+10*60*1000;
+            provCooldown[id]=Date.now()+60*1000; continue;}
+          provCooldown[id]=Date.now()+2*60*1000; return null;}
+        if(r.status===401||r.status===403){ // bad key: cool key hard, try next
+          if(envVar){cooldown[envVar+":"+keyIdx]=Date.now()+30*60*1000; continue;}
+          provCooldown[id]=Date.now()+5*60*1000; return null;}
+        if(r.status===404)provCooldown[id]=Date.now()+10*60*1000; // model gone
+        else if(r.status>=500)provCooldown[id]=Date.now()+90*1000;
+        return null; // 400/404/5xx: next key would fail the same way
+      }
+      const j=await r.json().catch(()=>null); // timer still armed: a slow
+      // body can no longer hang past the provider timeout
+      if(opts.signal?.aborted)return null;
+      const msg=j?.choices?.[0]?.message;
+      const content=contentText(msg?.content);
+      if(content){msg.content=content;
+        delete msg.reasoning; delete msg.reasoning_details;
+        noteHealth(id,true,Date.now()-t0); j.provider=id;
+        j.model=j.model||model; j.cost=0;
+        j.note="Answered by "+j.model+" via "+id+" · $0"; return j;}
+      logFail(id+":empty"); noteHealth(id,false,Date.now()-t0);
+      provCooldown[id]=Date.now()+2*60*1000; return null;
+    }catch(e){
+      if(opts.signal?.aborted)return null; // hedge loser: no penalty
+      logFail(id+":"+(e.name==="AbortError"?"timeout":"net"));
+      noteHealth(id,false,Date.now()-t0);
+      provCooldown[id]=Date.now()+90*1000; return null;
+    }finally{clearTimeout(timer);
+      if(opts.signal)opts.signal.removeEventListener('abort',onAbort);}
   }
   return null;
 }
-
+// --- Streaming (SSE) passthrough -------------------------------------------
+// Upstream stream:true, first content token wins the race, losers aborted.
+// Reasoning deltas are dropped; <think> blocks are suppressed. Only used
+// for simple asks — hard asks keep the quality/critic pipeline and are
+// emitted as chunked SSE afterwards (see handler).
+function sseChunk(content,extra={}){return "data: "+JSON.stringify(
+  {id:"chatcmpl-doivo",object:"chat.completion.chunk",model:"doivo",
+   choices:[{index:0,delta:content?{content}:{},finish_reason:null}],...extra})+"\n\n";}
+function sseResponse(stream){return new Response(stream,{headers:{...CORS,
+  "Content-Type":"text/event-stream","Cache-Control":"no-cache",
+  "X-Accel-Buffering":"no"}});}
+function sseFromText(text,extra={}){const enc=new TextEncoder();
+  return sseResponse(new ReadableStream({start(c){
+    for(let i=0;i<text.length;i+=60)c.enqueue(enc.encode(sseChunk(text.slice(i,i+60))));
+    c.enqueue(enc.encode(sseChunk("",extra)));
+    c.enqueue(enc.encode("data: [DONE]\n\n")); c.close();}}));}
+// Opens one upstream stream; resolves {reader,firstText,...} once the first
+// visible content token arrives, or null on any failure before that.
+async function openProviderStream(env,p,body,signal){
+  const [id,,model,envVar]=p;
+  const url=providerUrl(env,p); if(!url)return null;
+  let auth={};
+  if(envVar){const pk=pickKey(env,envVar); if(!pk)return null;
+    auth={Authorization:"Bearer "+pk.k};}
+  const useModel=(body.doivo?.pinProvider===id&&body.model)?body.model:model;
+  const ctl=new AbortController();
+  const onAbort=()=>ctl.abort();
+  if(signal)signal.addEventListener('abort',onAbort,{once:true});
+  const firstTimer=setTimeout(()=>ctl.abort(),9000); // first-token deadline
+  const t0=Date.now();
+  try{
+    const r=await fetch(url,{method:"POST",signal:ctl.signal,
+      headers:{"Content-Type":"application/json",...auth},
+      body:JSON.stringify(providerPayload(body,id,useModel,true))});
+    if(!r.ok||!r.body){clearTimeout(firstTimer); logFail(id+":stream"+r.status);
+      noteHealth(id,false,Date.now()-t0);
+      if(r.status===429)provCooldown[id]=Date.now()+(envVar?60*1000:2*60*1000);
+      else if(r.status>=500)provCooldown[id]=Date.now()+90*1000;
+      return null;}
+    const reader=r.body.getReader(),dec=new TextDecoder();
+    let buf="",pending="";
+    const nextText=async()=>{ // next visible content piece, or null at end
+      while(true){
+        const nl=buf.indexOf("\n");
+        if(nl>=0){const line=buf.slice(0,nl).trim(); buf=buf.slice(nl+1);
+          if(!line.startsWith("data:"))continue;
+          const d=line.slice(5).trim(); if(d==="[DONE]")return null;
+          try{const j=JSON.parse(d);
+            const c=contentText(j.choices?.[0]?.delta?.content);
+            if(c)return c;}catch(e){} continue;}
+        const {done,value}=await reader.read();
+        if(done){buf+="\n"; if(buf.trim())continue; return null;}
+        buf+=dec.decode(value,{stream:true});}};
+    // <think> suppression across chunk boundaries
+    let inThink=false,carry="";
+    const visible=async()=>{while(true){
+      const raw=await nextText();
+      if(raw===null){const c=carry; carry=""; return inThink?null:(c||null);}
+      let t=carry+raw; carry="";
+      if(inThink){const e=t.indexOf("</think>");
+        if(e<0)continue; t=t.slice(e+8); inThink=false;
+        if(!t)continue;}
+      while(true){const s=t.indexOf("<think>"); if(s<0)break;
+        const e=t.indexOf("</think>",s);
+        if(e<0){inThink=true; t=t.slice(0,s); break;}
+        t=t.slice(0,s)+t.slice(e+8);}
+      if(!t)continue;
+      // hold back a possible partial "<thi" at the tail (incl. whole chunk)
+      const m=t.match(/<(?:t(?:h(?:i(?:n(?:k>?)?)?)?)?)?$/);
+      if(m){carry=m[0]; const pre=t.slice(0,-m[0].length);
+        if(pre)return pre; continue;}
+      return t;}};
+    const first=await visible();
+    clearTimeout(firstTimer);
+    if(!first){logFail(id+":stream-empty"); noteHealth(id,false,Date.now()-t0);
+      ctl.abort(); return null;}
+    noteHealth(id,true,Date.now()-t0);
+    return {id,model,first,visible,abort:()=>ctl.abort(),
+      cleanup:()=>{if(signal)signal.removeEventListener('abort',onAbort);}};
+  }catch(e){clearTimeout(firstTimer);
+    if(!signal?.aborted){logFail(id+":stream-net");
+      noteHealth(id,false,Date.now()-t0);
+      provCooldown[id]=Date.now()+90*1000;}
+    return null;}
+  finally{if(signal&&ctl.signal.aborted)signal.removeEventListener('abort',onAbort);}
+}
 // --- Unified admin backend: users, chat aggregate, ads, payments (one backend).
 // Admin login: POST /admin/login {password} vs secret ADMIN_PASSWORD -> JWT
 // (role:admin, 12h). Legacy X-Admin-Token (ADMIN_TOKEN) also accepted.
@@ -957,7 +1117,9 @@ async function handleAdmin(req,env,u){
         const n=envVar?keys(env,envVar).length:0;
         const cooling=envVar?Array.from({length:n},(_,i)=>(cooldown[envVar+':'+i]||0)>now).filter(Boolean).length:0;
         return {id,model,base,needsKey:!!envVar,keyCount:n,coolingDown:cooling,
-          status:!envVar?'live (no key)':n?(cooling>=n?'cooling down':'live'):'no key yet'};})});}
+          pendingKeyAdapter:PENDING_KEY_ADAPTERS.has(id),
+          status:!envVar?'live (no key)':n?(cooling>=n?'cooling down':'live')
+            :PENDING_KEY_ADAPTERS.has(id)?'pending key (not a free tier)':'no key yet'};})});}
   if(u.pathname==='/admin/usage'&&req.method==='GET'){
     const days=[];const today=new Date();
     for(let i=13;i>=0;i--){const d=new Date(today.getTime()-i*86400000).toISOString().slice(0,10);
@@ -1336,7 +1498,7 @@ async function handleFeedback(req,env){
     contact:String(body.contact||'').slice(0,120),message,page:String(body.page||'').slice(0,200)};
   await kvPut(env,'feedback:'+id,JSON.stringify(item));
   return json({ok:true,id});}
-export default { async fetch(req,env){ try{
+export default { async fetch(req,env,ctx){ try{
   CORS=corsFor(req);
   if(req.method==="OPTIONS") return new Response(null,{headers:CORS});
   const u=new URL(req.url);
@@ -1374,7 +1536,7 @@ export default { async fetch(req,env){ try{
   if(u.pathname==="/"||u.pathname==="/health"){
     const ready=PROVIDERS.filter(p=>providerReady(env,p)).map(p=>p[0]);
     return json({ok:true,service:"doivo-gateway",stt:"groq+gemini+siliconflow-v3",keyedPool:hasValidToken(req,env)?"unlocked for this request":"locked (access token required)",
-      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",disposableEmailBlock:{coreDomains:DISPOSABLE_CORE.size,upstreamDomains:disposableRemote?disposableRemote.size:0,upstreamUpdatedAt:disposableRemoteAt?new Date(disposableRemoteAt).toISOString():null,refreshHours:24},oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,
+      accessTokensConfigured:!!(env.DOIVO_ACCESS_TOKENS||"").trim(),authJwtConfigured:!!env.AUTH_JWT_SECRET,adsStorage:env.ADS_KV?"kv":"memory",authStorage:env.AUTH_KV?"kv":"memory (bind AUTH_KV)",verificationEmail:(env.RESEND_API_KEY&&env.AUTH_FROM_EMAIL)?"resend":"pending setup",disposableEmailBlock:{coreDomains:DISPOSABLE_CORE.size,upstreamDomains:disposableRemote?disposableRemote.size:0,upstreamUpdatedAt:disposableRemoteAt?new Date(disposableRemoteAt).toISOString():null,refreshHours:24},oauth:{google:!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),github:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET)},providersReady:ready,providersPendingKey:PROVIDERS.filter(p=>PENDING_KEY_ADAPTERS.has(p[0])&&!providerReady(env,p)).map(p=>p[0]),
       keyPools:Object.fromEntries([...PROVIDERS.filter(p=>p[3]&&providerReady(env,p)).map(p=>[p[0],keys(env,p[3]).length]),...AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>[a[0],keys(env,a[1]).length])]),auxProvidersReady:AUX_PROVIDERS.filter(a=>keys(env,a[1]).length).map(a=>a[0]),providerHealth:Object.fromEntries(Object.entries(provHealth).map(([k,v])=>[k,{ok:+v.ok.toFixed(2),latMs:Math.round(v.lat),samples:v.n}]))});
   }
   if(u.pathname==="/skills"&&req.method==="GET"){
@@ -1503,6 +1665,8 @@ export default { async fetch(req,env){ try{
   else msgs.unshift({role:"system",content:sysText});
   const callBody={...body,messages:msgs};
   delete callBody.doivo;
+  if(!body.max_tokens)callBody.max_tokens=meta.complexity===1?900:1500;
+  const wantStream=body.stream===true;
   // Call budget protects free quota: fast 1 (repair on hard defect),
   // medium <=2, hard <=3. Critic/retry/repair share the same budget.
   let budget=meta.complexity>=3?3:2; // cap only; a passing answer costs 1 call
@@ -1510,33 +1674,47 @@ export default { async fetch(req,env){ try{
   if(body.doivo?.critic===true)budget=3; // draft + critic + revise
   if(Number.isFinite(+body.doivo?.maxCalls))budget=Math.max(1,Math.min(3,+body.doivo.maxCalls));
   let callsUsed=0,escalations=0,criticRan=false;
-  // 22 Dec fix (root cause of 73% failures): budget counts SUCCESSFUL model
-  // calls only. Before, each FAILED provider attempt ate budget, so two
-  // dead lanes exhausted budget=2 and returned 503 while 10 ready
-  // providers (incl. kilo, the only one answering) were never tried.
-  // Failed attempts are capped separately to bound latency/quota burn.
-  const callLane=async(payload,excludeId)=>{
-    if(callsUsed>=budget)return null;
-    let lanes=excludeId?[...order.filter(p=>p[0]!==excludeId),...order.filter(p=>p[0]===excludeId)]:order;
-    const nowMs=Date.now();
-    const warm=lanes.filter(p=>(provCooldown[p[0]]||0)<nowMs);
-    if(warm.length)lanes=warm; // skip cooling providers unless all cooling
-    let attempts=0;
-    const tryOne=async p=>{attempts++;const r=await tryProvider(env,p,payload);
-      if(r)callsUsed++;return r;};
-    if(meta.complexity>=2&&lanes.length>1){
-      // Hedge: lane 2 joins only if lane 1 is slow (>5s). First success
-      // wins; quota cost is bounded (max one extra call, hard tasks only).
-      const first=tryOne(lanes[0]);
-      const hedged=new Promise(res=>setTimeout(()=>res(tryOne(lanes[1])),5000));
-      const winner=await Promise.race([first.then(r=>r||hedged),hedged.then(r=>r||first)]);
-      if(winner)return winner;
-      for(const p of lanes.slice(2)){ if(attempts>=12)break;
-        const r=await tryOne(p); if(r)return r; }
-      return null;}
-    for(const p of lanes){ if(attempts>=12)break;
-      const r=await tryOne(p); if(r)return r; }
-    return null;};
+  // Budget counts SUCCESSFUL model calls only (22 Dec fix). Failed attempts
+  // are capped separately. 29 Dec: hedged scheduler for every complexity
+  // (was: sequential for simple asks, one 5s hedge for hard, then a full
+  // second sequential pass — worst case minutes). Lane 1 starts now, the
+  // next lane joins after hedgeMs if still no answer, a failed lane is
+  // replaced immediately, first success aborts the losers (no penalty to
+  // their health/cooldown), max 3 in flight, max 8 attempts, hard deadline.
+  const reqDeadline=Date.now()+(meta.complexity>=3?65000:50000);
+  const hedgeMs=Math.max(400,Math.min(10000,
+    +env.DOIVO_HEDGE_MS||(meta.complexity===1?3000:2500)));
+  const warmLanes=(excludeId)=>{let lanes=excludeId
+      ?[...order.filter(p=>p[0]!==excludeId),...order.filter(p=>p[0]===excludeId)]:order;
+    const warm=lanes.filter(p=>(provCooldown[p[0]]||0)<Date.now());
+    return warm.length?warm:lanes;};
+  const callLane=(payload,excludeId)=>{
+    if(callsUsed>=budget)return Promise.resolve(null);
+    const lanes=warmLanes(excludeId).slice(0,8);
+    if(!lanes.length)return Promise.resolve(null);
+    return new Promise(resolve=>{
+      let idx=0,running=0,settled=false;
+      const ctls=new Set(),timers=[];
+      const finish=(r)=>{if(settled)return; settled=true;
+        timers.forEach(clearTimeout);
+        for(const c of ctls)c.abort(); // losers: aborted, unpenalised
+        if(r)callsUsed++;
+        resolve(r||null);};
+      const launch=()=>{if(settled||idx>=lanes.length||running>=3)return;
+        const p=lanes[idx++],ctl=new AbortController(); ctls.add(ctl); running++;
+        tryProvider(env,p,payload,{signal:ctl.signal}).then(r=>{
+          running--; ctls.delete(ctl);
+          if(settled)return;
+          if(r)return finish(r);
+          if(idx<lanes.length)launch(); // failure: next lane immediately
+          else if(running===0)finish(null);
+        });};
+      launch();
+      for(let i=1;i<Math.min(3,lanes.length);i++)
+        timers.push(setTimeout(launch,hedgeMs*i));
+      timers.push(setTimeout(()=>finish(null),
+        Math.max(1000,Math.min(reqDeadline,Date.now()+40000)-Date.now())));
+    });};
   // Free answer cache: identical single-turn public questions answered
   // instantly from KV (hash key only, no user text stored as key; answer
   // stored 6h). Skipped for personal/time-sensitive/multi-turn asks.
@@ -1548,16 +1726,69 @@ export default { async fetch(req,env){ try{
     cacheKey='cache:'+await sha256hex(meta.task+'|'+meta.userText.toLowerCase().replace(/\s+/g,' ').trim());
     const hit=await env.AUTH_KV.get(cacheKey);
     if(hit){const c=JSON.parse(hit);
+      if(wantStream)return sseFromText(c.text,{doivo:{cached:true,task:meta.task}});
       return json({choices:[{message:{role:'assistant',content:c.text}}],
         provider:c.provider,model:c.model,cost:0,doivo:{cached:true,task:meta.task}});}
   }catch(e){cacheKey=null;}}
+  // True streaming passthrough for simple asks: first visible token wins,
+  // losers aborted. Hard/critic asks keep the quality pipeline below and
+  // are emitted as chunked SSE, so the 18-19/20 gate still applies there.
+  if(wantStream&&meta.complexity===1&&body.doivo?.critic!==true){
+    const lanes=warmLanes().slice(0,3);
+    const winner=await new Promise(resolve=>{
+      let idx=0,running=0,settled=false; const ctls=new Set(),timers=[];
+      const finish=(w)=>{if(settled)return; settled=true;
+        timers.forEach(clearTimeout);
+        for(const c of ctls)if(!w||c!==w.ctl)c.abort();
+        resolve(w||null);};
+      const launch=()=>{if(settled||idx>=lanes.length||running>=3)return;
+        const p=lanes[idx++],ctl=new AbortController(); ctls.add(ctl); running++;
+        openProviderStream(env,p,callBody,ctl.signal).then(w=>{
+          running--;
+          if(w&&!settled)return finish({...w,ctl});
+          if(w)w.abort();
+          if(settled)return;
+          if(idx<lanes.length)launch();
+          else if(running===0)finish(null);
+        });};
+      launch();
+      for(let i=1;i<lanes.length;i++)timers.push(setTimeout(launch,hedgeMs*i));
+      timers.push(setTimeout(()=>finish(null),20000));
+    });
+    if(winner){callsUsed=1;
+      const enc=new TextEncoder(); let full="";
+      return sseResponse(new ReadableStream({
+        async start(c){try{
+            full+=winner.first; c.enqueue(enc.encode(sseChunk(winner.first)));
+            while(true){ // 30s idle cap: a hung upstream cannot hold the reply
+              const t=await Promise.race([winner.visible(),
+                new Promise(res=>setTimeout(()=>res(null),30000))]);
+              if(!t){winner.abort(); break;}
+              full+=t; c.enqueue(enc.encode(sseChunk(t)));}
+          }catch(e){/* upstream cut mid-stream: ship what arrived */}
+          c.enqueue(enc.encode(sseChunk("",{provider:winner.id,
+            doivo:{task:meta.task,streamed:true}})));
+          c.enqueue(enc.encode("data: [DONE]\n\n"));
+          winner.cleanup();
+          const done=(async()=>{try{
+            if(cacheKey&&env.AUTH_KV&&scoreAnswer(full,meta).passed)
+              await env.AUTH_KV.put(cacheKey,JSON.stringify(
+                {text:full,provider:winner.id,model:winner.model}),
+                {expirationTtl:21600});
+            await logUsage(env,{ok:true,task:meta.task,provider:winner.id,
+              calls:1,fails:failLog.splice(0)});}catch(e){}})();
+          if(ctx?.waitUntil)ctx.waitUntil(done); else await done;
+          c.close();},
+        cancel(){winner.abort(); winner.cleanup();}}));}
+    // all stream lanes failed before first token: fall through to the
+    // normal pipeline, answer emitted as chunked SSE below
+  }
   let out=await callLane(callBody);
-  if(!out){ // no-fail rule: second pass over every lane, cooldown ignored
-    for(const p of order){ const r=await tryProvider(env,p,callBody);
-      if(r){callsUsed++;out=r;break;} } }
   if(!out){ // graceful answer, never a user-visible error
     await logUsage(env,{ok:false,task:meta.task,calls:callsUsed,fails:failLog.splice(0)});
-    return json({choices:[{message:{role:"assistant",content:"Free providers are all busy this second — your request is not lost. Please send it once more and I will answer it fully. (Tip: shorter requests get through faster during peak.)"}}],doivo:{fallback:true}}); }
+    const busy="Free providers are all busy this second — your request is not lost. Please send it once more and I will answer it fully. (Tip: shorter requests get through faster during peak.)";
+    if(wantStream)return sseFromText(busy,{doivo:{fallback:true}});
+    return json({choices:[{message:{role:"assistant",content:busy}}],doivo:{fallback:true}}); }
   let q=scoreAnswer(out.choices?.[0]?.message?.content||"",meta);
   const wantCritic=body.doivo?.critic===true||(meta.complexity>=3&&authed&&body.doivo?.critic!==false);
   // Escalation ladder while below the 18-19/20 bar and budget remains:
@@ -1615,5 +1846,7 @@ export default { async fetch(req,env){ try{
     coreSkills:CORE_SKILLS,critic:criticRan,callsUsed,budget,
     quality:{score:q.score,max:20,threshold:q.threshold,passed:q.passed,
       components:q.components,defects:q.defects,escalations}};
+  if(wantStream)return sseFromText(out.choices[0].message.content,
+    {provider:out.provider,doivo:out.doivo});
   return json(out);
 }catch(e){return json({error:'gateway error: '+String(e&&e.message||e).slice(0,160)},500);}}};

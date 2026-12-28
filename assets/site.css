@@ -644,3 +644,96 @@ body.chat-page nav{flex:none}
 .dvp-cta{flex:none;font-size:12px;font-weight:700;color:#fff;background:var(--vio);border-radius:99px;padding:7px 13px}
 .chat-page .msgs>*{flex:none}
 .chat-page .dvp-answer{flex:none;width:100%;max-width:640px;border-radius:16px;padding:10px 14px 12px;background:#fff}
+
+/* ===== Mobile polish (home + shared pages, chat page excluded) =====
+   Premium pattern: sticky nav, 44px targets, 16px inputs, stacked
+   full-width CTA, tables scroll with sticky first column, safe-area. */
+.tblwrap{overflow:auto;border:1px solid var(--line);border-radius:16px;-webkit-overflow-scrolling:touch}
+.tblwrap table{border:0;border-radius:0}
+.tbl-tall{max-height:560px}
+.tbl-dark{margin-top:24px;border-color:rgba(255,255,255,.15)}
+#desktop{border-radius:28px;padding-left:28px;padding-right:28px}
+@media(max-width:760px){
+ html,body{overflow-x:clip}
+ img,video{max-width:100%;height:auto}
+ body:not(.chat-page){padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ body:not(.chat-page) .btn{min-height:44px}
+ body:not(.chat-page) input,body:not(.chat-page) select,body:not(.chat-page) textarea{font-size:16px}
+ .wrap{padding:0 16px}
+ /* nav: logo + Log in + Create account, all tappable */
+ nav{padding-top:env(safe-area-inset-top)}
+ .nav{gap:8px;height:58px}
+ .logo img{height:21px}
+ #authArea{gap:4px}
+ #authArea .btn{padding:9px 13px;font-size:13px;white-space:nowrap}
+ #authArea .btn.g{border-color:transparent;background:transparent;padding:9px 6px}
+ /* hero */
+ .hero{padding-top:32px}
+ .eyebrow{font-size:11.5px;padding:6px 12px;text-align:center;max-width:100%}
+ h1{font-size:clamp(31px,8.7vw,38px);line-height:1.1;letter-spacing:-.04em;margin:18px auto 13px}
+ [data-onboard].show{gap:8px;padding:15px 16px!important;font-size:13.5px!important}
+ .sub{font-size:15.5px;line-height:1.6}
+ .hero .cta{flex-direction:column;align-items:stretch;gap:10px;margin:22px 0 12px}
+ .hero .cta .btn{width:100%;min-height:52px;font-size:15px;border-radius:999px}
+ .note{font-size:12px;line-height:1.65}
+ .auth-card{padding:22px 18px;border-radius:18px;margin:20px auto}
+ .auth-card input{min-height:50px}
+ .auth-card .btn{width:100%;min-height:50px;justify-content:center;margin-bottom:9px}
+ /* demo chat window */
+ .chatwin{margin-top:28px;border-radius:18px}
+ .win-bar{padding:10px 13px;gap:6px}
+ .win-bar .url{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .app{height:auto;min-height:0}
+ .main{padding:16px 14px 14px}
+ .msgs{max-height:360px;min-height:150px}
+ .empty h3{font-size:18px}
+ .prompt-card{min-height:64px;padding:15px 16px}
+ .prompt-card b{font-size:14px}
+ .msg.user{max-width:90%}
+ .composer2{border-radius:20px;padding:12px 13px 10px}
+ .composer2 textarea{font-size:16px}
+ .iconbtn{width:44px;height:44px}
+ .sendbtn{width:44px;height:44px}
+ .chip{min-height:40px;display:inline-flex;align-items:center}
+ .follow button{min-height:44px;padding:9px 15px}
+ .model-pill{padding:7px 11px}
+ /* sections + cards */
+ section{padding-top:44px}
+ section>h2{font-size:26px;line-height:1.16;padding-top:20px}
+ section>.lead,.lead{font-size:15px;line-height:1.62}
+ .card{padding:19px 17px;border-radius:16px}
+ .demo{padding:17px 16px;border-radius:15px;max-width:100%}
+ .demo code{font-size:12px;line-height:1.65}
+ .stats div{padding:17px 15px}
+ .stats b{font-size:25px}
+ /* provider search + tables */
+ .search{gap:9px}
+ .search input{flex:1 1 100%;min-width:0;min-height:50px}
+ .search select{flex:1;min-height:50px;min-width:0}
+ .search b{align-self:center}
+ .tblwrap{scrollbar-width:thin}
+ .tbl-tall{max-height:480px}
+ .tblwrap table{min-width:620px;font-size:13px}
+ .tbl-dark table{min-width:540px}
+ .tblwrap th,.tblwrap td{padding:11px 12px;overflow-wrap:anywhere}
+ .tblwrap th:first-child,.tblwrap td:first-child{position:sticky;left:0;z-index:1;
+  background:var(--card);box-shadow:10px 0 14px -12px rgba(60,45,20,.35);max-width:170px}
+ .tbl-dark th:first-child,.tbl-dark td:first-child{background:#201d16}
+ /* dark desktop section + CTA */
+ #desktop{border-radius:22px;padding:30px 19px}
+ .dark .btn{width:100%;min-height:52px;white-space:normal;text-align:center;line-height:1.35;padding:13px 18px}
+ #free>p .btn{display:flex;width:100%;min-height:50px;justify-content:center;margin:0 0 10px}
+ .cta-box{padding:34px 19px;border-radius:20px}
+ .cta-box .btn{width:min(330px,100%);min-height:52px;font-size:15px}
+ details summary{min-height:48px;display:flex;align-items:center}
+ /* footer */
+ footer{margin-top:56px;padding-bottom:34px}
+ .foot a{padding:6px 0}
+ .footbar{flex-direction:column;gap:14px}
+ .dir-badges img{width:138px}
+ /* bottom tab bar */
+ .tabbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tabbar a{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px}
+ .tabbar a.on{background:var(--vio-bg)}
+}
+@media(hover:none){.actbar{opacity:1}.actbar button{min-height:40px;padding:8px 12px}}

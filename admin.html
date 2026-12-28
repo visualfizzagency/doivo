@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171126">
 <title>Admin | Doivo</title><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="assets/doivo-icon.svg">
 <style>
@@ -52,8 +53,85 @@ td{padding:9px 10px;border-bottom:1px solid #f0ece1;vertical-align:middle}tr:las
 #toast.show{opacity:1}
 .avatar{width:34px;height:34px;border-radius:50%;background:#ede9fe;color:var(--violet);display:inline-grid;place-items:center;font-weight:800;font-size:13px;margin-right:9px;vertical-align:middle}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}
-@media(max-width:920px){#shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
- aside button{width:auto}.sideFoot{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}main{padding:18px 14px 50px}}
+/* ===== Mobile admin (phone first, Linear/Vercel pattern) =====
+   Sticky dark app bar + horizontal scroll tab pills, KPI 2-col,
+   tables scroll with sticky first column, 44px tap targets,
+   16px inputs (no iOS zoom), safe-area, no page overflow. */
+html{-webkit-text-size-adjust:100%}
+img{max-width:100%}
+@media(max-width:920px){
+ html,body{overflow-x:clip}
+ body{font-size:15px}
+ #shell{grid-template-columns:minmax(0,1fr)}
+ /* sticky app bar: logo row + scrollable tabs */
+ aside{position:sticky;top:0;z-index:40;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;
+  gap:6px 10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  box-shadow:0 10px 28px -18px rgba(23,17,38,.65)}
+ aside img{height:24px;margin:0}
+ .sideTag{margin:0;font-size:10px}
+ aside .sp{display:none}
+ .sideFoot{display:none}
+ #logout{margin-left:auto;width:auto;min-height:44px;padding:8px 14px;border:1px solid #ffffff33;border-radius:999px}
+ #tabs{order:3;flex:1 1 100%;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;
+  padding:4px 2px 6px;margin:2px -2px 0;scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+ #tabs::-webkit-scrollbar{display:none}
+ #tabs button{width:auto;flex:none;scroll-snap-align:start;min-height:44px;padding:9px 16px;
+  border-radius:999px;background:#ffffff12;color:#ddd3ff;font-size:14px;white-space:nowrap}
+ #tabs button.on{background:var(--violet);color:#fff;box-shadow:0 8px 18px -8px rgba(109,40,217,.9)}
+ main{padding:18px 14px calc(34px + env(safe-area-inset-bottom));max-width:none;min-width:0}
+ .topbar{gap:8px;margin-bottom:14px}
+ .topbar h1{font-size:25px;letter-spacing:-.02em;margin-right:auto}
+ .topbar .sp{display:none}
+ .btn{min-height:44px;padding:10px 17px;justify-content:center}
+ .btn.sm{min-height:44px;padding:9px 15px;font-size:13.5px}
+ input,select,textarea{font-size:16px;min-height:50px;border-radius:13px}
+ label{margin-top:12px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+ .kpi{padding:15px 14px;border-radius:16px;min-width:0}
+ .kpi b{font-size:25px;overflow-wrap:anywhere}
+ .kpi span{font-size:10.5px}
+ .kpi small{font-size:12px;line-height:1.45;display:block;margin-top:2px}
+ .grid2{grid-template-columns:minmax(0,1fr);gap:12px}
+ .panel{padding:17px 15px;border-radius:16px;margin-bottom:12px;min-width:0}
+ .panel h3{font-size:16.5px}
+ /* tables: scroll inside card, first column stays put */
+ .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  margin:0 -15px;padding:0 15px}
+ .tblwrap table{font-size:13.5px}
+ .tblwrap table:has(tr>th:nth-child(3)){min-width:600px}
+ th,td{padding:10px 9px}
+ td{overflow-wrap:anywhere}
+ .tblwrap td{white-space:normal!important}
+ .tblwrap th:first-child,.tblwrap td:first-child{position:sticky;left:0;z-index:1;
+  background:var(--card);box-shadow:10px 0 14px -12px rgba(23,17,38,.35);max-width:215px}
+ .tblwrap td .btn{margin:2px 2px 2px 0}
+ .pill{margin:1px 0}
+ .avatar{width:30px;height:30px;margin-right:7px}
+ .bar{height:96px;gap:4px}
+ .barlbl span:nth-child(even){visibility:hidden}
+ .row{gap:10px}
+ .row>*{flex:1 1 100%;min-width:0;max-width:none!important}
+ .row{align-items:stretch}
+ .row>.fix{flex:1 1 0}
+ .row>.fix .btn{width:100%;height:100%;font-size:13px;line-height:1.25;padding:9px 8px}
+ .switch{min-height:48px;margin:6px 0}
+ .switch input{width:22px;height:22px;transform:none;flex:none}
+ .pager{justify-content:space-between}
+ .pager .btn{flex:1}
+ #toast{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:none;text-align:center}
+ #loginWrap{padding:16px;min-height:100dvh}
+ #loginCard{padding:26px 22px;border-radius:20px}
+ #loginCard h2{font-size:24px}
+ #loginBtn{min-height:52px;font-size:15.5px}
+}
+@media(max-width:400px){
+ .kpi b{font-size:23px}
+ .topbar h1{font-size:23px}
+ .topbar .btn.sm{padding:9px 12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 
 <div id="loginWrap">
@@ -277,7 +355,8 @@ const titles={overview:'Overview',users:'Users',providers:'Providers',usage:'Usa
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',x.dataset.s!==b.dataset.t));
- $('pageTitle').textContent=titles[b.dataset.t]||'Admin';});
+ $('pageTitle').textContent=titles[b.dataset.t]||'Admin';
+ b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});window.scrollTo({top:0});});
 const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
 const initials=u=>esc(((u.name||u.email||'?').trim()[0]||'?').toUpperCase());
 const userRow=u=>`<tr><td><span class="avatar">${initials(u)}</span><b>${esc(u.name||'—')}</b><br><span class="muted" style="margin-left:43px">${esc(u.email)}</span></td>
