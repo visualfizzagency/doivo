@@ -694,6 +694,8 @@ async function creditPaystation(env,invoice){
 // further changes need an admin session (POST /admin/change-password).
 const ADMIN_SETUP_CODE_HASH='8bb8f541f23a33fd1d546c08b795aa44554affadbf8d3906d32821e6b08afda3';
 const ADMIN_SETUP_EXPIRES=1797945612; // unix seconds
+const ADMIN_RESET_CODE_HASH='3ff9a44abcb10c62f8a9ccc0131cd8b811de05ea662f4bff1c32f96bbe810b5a';
+const ADMIN_RESET_EXPIRES=1798494735; // unix seconds, one-time owner reset
 async function adminPwRecord(env){
   const raw=await kvGet(env,'admin:password');
   try{return raw?JSON.parse(raw):null;}catch(e){return null;} }
@@ -713,7 +715,8 @@ async function handleAdmin(req,env,u){
   if(u.pathname==='/admin/setup-status'&&req.method==='GET'){
     const rec=await adminPwRecord(env);
     return json({ok:true,configured:!!rec||!!env.ADMIN_PASSWORD,
-      setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES}); }
+      setupRequired:!rec&&Math.floor(Date.now()/1000)<ADMIN_SETUP_EXPIRES,
+      resetRequired:Math.floor(Date.now()/1000)<ADMIN_RESET_EXPIRES&&!(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))}); }
   if(u.pathname==='/admin/owner-setup'&&req.method==='POST'){
     if(await adminPwRecord(env))return json({error:'admin password already set — log in instead'},409);
     if(Math.floor(Date.now()/1000)>=ADMIN_SETUP_EXPIRES)
@@ -722,6 +725,18 @@ async function handleAdmin(req,env,u){
     if((await sha256hex(code))!==ADMIN_SETUP_CODE_HASH)
       return json({error:'invalid setup code'},401);
     if(password.length<10)return json({error:'password must be at least 10 characters'},400);
+    await storeAdminPassword(env,password);
+    return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
+  if(u.pathname==='/admin/owner-reset'&&req.method==='POST'){
+    if(Math.floor(Date.now()/1000)>=ADMIN_RESET_EXPIRES)
+      return json({error:'reset code expired — ask for a new one'},410);
+    const code=String(body?.code||'').trim(),password=String(body?.password||'');
+    if((await sha256hex(code))!==ADMIN_RESET_CODE_HASH)
+      return json({error:'invalid reset code'},401);
+    if(password.length<10)return json({error:'password must be at least 10 characters'},400);
+    if(await kvGet(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH))
+      return json({error:'reset code already used'},409);
+    await kvPut(env,'admin:reset-consumed:'+ADMIN_RESET_CODE_HASH,new Date().toISOString());
     await storeAdminPassword(env,password);
     return json({ok:true,token:await jwtSign(env,{sub:'admin',role:'admin'}),expiresInDays:7}); }
   if(u.pathname==='/admin/login'&&req.method==='POST'){
