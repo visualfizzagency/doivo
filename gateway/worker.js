@@ -6,13 +6,14 @@
 const PROVIDERS = [
  // [id, baseUrl, defaultModel, envVar]  — tried in order; no-key lanes last-resort + first when no keys set
  ["openrouter","https://openrouter.ai/api/v1","openrouter/free","OPENROUTER_API_KEY"],
+ ["nemotron-3.5-free","https://openrouter.ai/api/v1","nvidia/nemotron-3.5-lightning:free","OPENROUTER_API_KEY"], // $0 verified 30 Dec 2026; shares OpenRouter key/quota, inert until that secret exists
  ["gemini","https://generativelanguage.googleapis.com/v1beta/openai","gemini-3.5-flash-lite","GEMINI_API_KEY"],
  ["groq","https://api.groq.com/openai/v1","openai/gpt-oss-120b","GROQ_API_KEY"],
  ["nvidia-nim","https://integrate.api.nvidia.com/v1","nvidia/nemotron-3-ultra-550b-a55b","NVIDIA_API_KEY"],
  ["z-ai-glm","https://api.z.ai/api/paas/v4","glm-4.7-flash","ZAI_API_KEY"],
  ["sambanova","https://api.sambanova.ai/v1","gpt-oss-120b","SAMBANOVA_API_KEY"],
  ["cohere","https://api.cohere.ai/compatibility/v1","command-a-03-2025","COHERE_API_KEY"],
- ["requesty","https://router.requesty.ai/v1","nvidia/nemotron-3.5-lightning-30b-a3b","REQUESTY_API_KEY"],
+ ["requesty","https://router.requesty.ai/v1","nvidia/nemotron-3.5-lightning-30b-a3b","REQUESTY_API_KEY"], // Nemotron 3.5 Lightning free lane (key already server-side)
  ["novita","https://api.novita.ai/openai/v1","inclusionai/ling-3.0-flash","NOVITA_API_KEY"],
  ["siliconflow","https://api.siliconflow.com/v1","THUDM/GLM-4-9B-0414","SILICONFLOW_API_KEY"],
  ["vercel-ai-gateway","https://ai-gateway.vercel.sh/v1","openai/gpt-oss-120b","VERCEL_AI_GATEWAY_KEY"],
@@ -649,14 +650,14 @@ function classifyTask(messages,enabledSkills){
 // They are lane members now (inert until their key exists). Paid
 // pending-key adapters stay out of LANES on purpose (fallback tail only).
 const LANES={website:["groq","kilo-gateway","cerebras","pollinations","z-ai-glm","gemini","openrouter"],
- coding:["groq","cerebras","kilo-gateway","pollinations","nvidia-nim","z-ai-glm","sambanova","openrouter"],
- reasoning:["groq","cerebras","kilo-gateway","pollinations","openrouter","nvidia-nim","sambanova"],
- math:["groq","cerebras","kilo-gateway","pollinations","openrouter","nvidia-nim","sambanova"],
+ coding:["groq","cerebras","kilo-gateway","pollinations","nvidia-nim","requesty","nemotron-3.5-free","z-ai-glm","sambanova","openrouter"],
+ reasoning:["groq","cerebras","kilo-gateway","pollinations","openrouter","requesty","nemotron-3.5-free","nvidia-nim","sambanova"],
+ math:["groq","cerebras","kilo-gateway","pollinations","openrouter","requesty","nemotron-3.5-free","nvidia-nim","sambanova"],
  writing:["gemini","kilo-gateway","pollinations","cohere","z-ai-glm","sambanova"],
  translation:["gemini","kilo-gateway","pollinations","z-ai-glm","groq"],
- research:["gemini","kilo-gateway","pollinations","openrouter","groq"],
- "long-doc":["gemini","kilo-gateway","pollinations","dashscope-qwen","openrouter"],
- "fast-chat":["kilo-gateway","groq","cerebras","pollinations","sambanova","gemini","cloudflare-workers-ai","fireworks"]};
+ research:["gemini","kilo-gateway","pollinations","openrouter","requesty","nemotron-3.5-free","groq"],
+ "long-doc":["gemini","kilo-gateway","pollinations","dashscope-qwen","requesty","nemotron-3.5-free","openrouter"],
+ "fast-chat":["kilo-gateway","groq","cerebras","requesty","nemotron-3.5-free","pollinations","sambanova","gemini","cloudflare-workers-ai","fireworks"]};
 function laneOrder(providers,task){
  const pref=LANES[task]||[];
  return [...providers].sort((a,b)=>{
@@ -743,7 +744,7 @@ const provHealth={}; // id -> {ok,lat,n,at} EWMA, isolate-local (KV writes are
 // quota-scarce, so health is NOT persisted; priors + decay cover cold starts)
 const SPEED_PRIOR_MS={cerebras:2000,groq:2500,sambanova:3000,fireworks:3000,
  "kilo-gateway":4000,gemini:4500,"cloudflare-workers-ai":4000,"z-ai-glm":5000,
- pollinations:6000,openrouter:7000,"nvidia-nim":8000};
+ pollinations:6000,openrouter:7000,"nemotron-3.5-free":7000,requesty:6000,"nvidia-nim":8000};
 function noteHealth(id,ok,ms){const h=provHealth[id]||(provHealth[id]={ok:0.7,lat:SPEED_PRIOR_MS[id]||8000,n:0,at:0});
   h.ok=h.ok*0.8+(ok?0.2:0); if(ms)h.lat=h.lat*0.8+ms*0.2; h.n++; h.at=Date.now();}
 function healthScore(id){const h=provHealth[id];
